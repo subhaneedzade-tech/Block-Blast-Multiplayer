@@ -1,0 +1,658 @@
+import {
+  ArrowLeft,
+  ChevronRight,
+  Crown,
+  Globe,
+  Grid2X2,
+  Lock,
+  Palette,
+  Plus,
+  RefreshCw,
+  Search,
+  Users,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import type { Translations } from '../game/i18n';
+import type { RoomDetail, RoomGameType, RoomSummary } from '../game/useRoomClient';
+
+type MultiplayerStep = 'CHOICE' | 'CREATE' | 'SEARCH';
+
+interface MultiplayerViewProps {
+  t: Translations;
+  connected: boolean;
+  rooms: RoomSummary[];
+  currentRoom: RoomDetail | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  onClearError: () => void;
+  playerName: string;
+  onPlayerNameChange: (name: string) => void;
+  onCreateRoom: (
+    roomName: string,
+    playerName: string,
+    gameType: RoomGameType,
+    isPrivate: boolean,
+    passcode: string
+  ) => void;
+  onJoinRoom: (roomId: string, playerName: string, passcode?: string) => void;
+  onLeaveRoom: () => void;
+  onRefreshRooms: () => void;
+  onResumeCurrentRoom: () => void;
+  onBackToMenu: () => void;
+}
+
+function getGameMeta(gameType: RoomGameType, t: Translations) {
+  switch (gameType) {
+    case 'chess':
+      return {
+        label: t.chessTitle,
+        Icon: Crown,
+        iconClass: 'text-amber-300',
+        badgeBg: 'bg-amber-400/15 border-amber-400/30 text-amber-200',
+      };
+    case 'color_match':
+      return {
+        label: t.colorMatchTitle,
+        Icon: Palette,
+        iconClass: 'text-rose-300',
+        badgeBg: 'bg-rose-400/15 border-rose-400/30 text-rose-200',
+      };
+    default:
+      return {
+        label: t.appTitle,
+        Icon: Grid2X2,
+        iconClass: 'text-sky-300',
+        badgeBg: 'bg-sky-400/15 border-sky-400/30 text-sky-200',
+      };
+  }
+}
+
+export function MultiplayerView({
+  t,
+  connected,
+  rooms,
+  currentRoom,
+  errorCode,
+  errorMessage,
+  onClearError,
+  playerName,
+  onPlayerNameChange,
+  onCreateRoom,
+  onJoinRoom,
+  onLeaveRoom,
+  onRefreshRooms,
+  onResumeCurrentRoom,
+  onBackToMenu,
+}: MultiplayerViewProps) {
+  const [step, setStep] = useState<MultiplayerStep>('CHOICE');
+  const [roomNameInput, setRoomNameInput] = useState('Subhan Room');
+  const [selectedGameType, setSelectedGameType] =
+    useState<RoomGameType>('block_blast');
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [passcodeInput, setPasscodeInput] = useState('');
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [joiningPrivateRoom, setJoiningPrivateRoom] =
+    useState<RoomSummary | null>(null);
+  const [joinPasscodeInput, setJoinPasscodeInput] = useState('');
+
+  const filteredRooms = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return rooms;
+    return rooms.filter((r) => {
+      const meta = getGameMeta(r.gameType, t);
+      return (
+        r.name.toLowerCase().includes(q) ||
+        r.hostName.toLowerCase().includes(q) ||
+        meta.label.toLowerCase().includes(q)
+      );
+    });
+  }, [rooms, searchQuery, t]);
+
+  const resolvedError = useMemo(() => {
+    if (localError) return localError;
+    if (!errorCode && !errorMessage) return null;
+    switch (errorCode) {
+      case 'PASSCODE_TOO_SHORT':
+        return t.errPasscodeTooShort;
+      case 'INVALID_PASSCODE':
+        return t.errInvalidPasscode;
+      case 'ROOM_NOT_FOUND':
+        return t.errRoomNotFound;
+      case 'ROOM_FULL':
+        return t.errRoomFull;
+      default:
+        return errorMessage;
+    }
+  }, [localError, errorCode, errorMessage, t]);
+
+  const handleBack = () => {
+    setLocalError(null);
+    onClearError();
+    if (joiningPrivateRoom) {
+      setJoiningPrivateRoom(null);
+      setJoinPasscodeInput('');
+      return;
+    }
+    if (step !== 'CHOICE') {
+      setStep('CHOICE');
+    } else {
+      onBackToMenu();
+    }
+  };
+
+  const handleCreateSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLocalError(null);
+    onClearError();
+    const trimmedPass = passcodeInput.trim();
+    if (isPrivate && trimmedPass.length < 2) {
+      setLocalError(t.errPasscodeTooShort);
+      return;
+    }
+    const cleanRoom = roomNameInput.trim() || 'Subhan Room';
+    const cleanPlayer = playerName.trim() || 'Subhan';
+    onCreateRoom(cleanRoom, cleanPlayer, selectedGameType, isPrivate, trimmedPass);
+  };
+
+  const handleJoinClick = (room: RoomSummary) => {
+    setLocalError(null);
+    onClearError();
+    if (room.isPrivate) {
+      setJoiningPrivateRoom(room);
+      setJoinPasscodeInput('');
+      return;
+    }
+    onJoinRoom(room.id, playerName.trim() || 'Subhan', '');
+  };
+
+  const handlePrivateJoinSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!joiningPrivateRoom) return;
+    setLocalError(null);
+    onClearError();
+    onJoinRoom(
+      joiningPrivateRoom.id,
+      playerName.trim() || 'Subhan',
+      joinPasscodeInput.trim()
+    );
+  };
+
+  const gameOptions: { id: RoomGameType; label: string; Icon: typeof Grid2X2 }[] = [
+    { id: 'block_blast', label: t.appTitle, Icon: Grid2X2 },
+    { id: 'chess', label: t.chessTitle, Icon: Crown },
+    { id: 'color_match', label: t.colorMatchTitle, Icon: Palette },
+  ];
+
+  return (
+    <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center px-4 py-5 sm:py-8 overflow-hidden">
+      <div className="relative z-10 w-full max-w-[460px] flex flex-col gap-5">
+        {/* Top Header */}
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label={t.back}
+              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 inline-flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="font-display text-2xl font-bold text-white truncate">
+                {step === 'CREATE'
+                  ? t.createRoomBtn
+                  : step === 'SEARCH'
+                  ? t.searchRoomsBtn
+                  : t.roomsTitle}
+              </h1>
+              <p className="text-xs text-slate-400 truncate">
+                {connected ? t.serverConnected : t.serverConnecting}
+              </p>
+            </div>
+          </div>
+
+          {step === 'SEARCH' && !joiningPrivateRoom && (
+            <button
+              type="button"
+              onClick={onRefreshRooms}
+              aria-label={t.refresh}
+              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 inline-flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          )}
+        </header>
+
+        {resolvedError && (
+          <div className="px-4 py-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs font-medium text-rose-200">
+            {resolvedError}
+          </div>
+        )}
+
+        {/* Active Room Card */}
+        {currentRoom && (() => {
+          const activeMeta = getGameMeta(currentRoom.gameType, t);
+          const ActiveGameIcon = activeMeta.Icon;
+          return (
+            <div className="p-4 rounded-2xl bg-[#161F33]/95 border border-emerald-500/40 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[11px] font-medium text-emerald-400 flex items-center gap-1.5">
+                  <span>{t.activeRoomLabel}</span>
+                  <span aria-hidden="true">·</span>
+                  <ActiveGameIcon className="w-3.5 h-3.5" />
+                  <span>{activeMeta.label}</span>
+                </div>
+                <div className="font-display text-base font-bold text-white truncate flex items-center gap-1.5 mt-0.5">
+                  {currentRoom.isPrivate && (
+                    <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  )}
+                  <span className="truncate">{currentRoom.name}</span>
+                </div>
+                <div className="text-xs text-slate-400 tabular-nums">
+                  {currentRoom.players.length}/{currentRoom.maxPlayers}{' '}
+                  {t.playersCount} · {t.roomCode}: {currentRoom.id}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={onResumeCurrentRoom}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+                >
+                  {t.continueGame}
+                </button>
+                <button
+                  type="button"
+                  onClick={onLeaveRoom}
+                  className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+                >
+                  {t.leaveRoom}
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* STEP 1: CHOICE SCREEN */}
+        {step === 'CHOICE' && (
+          <div className="space-y-4">
+            <div className="bg-[#161F33]/95 border border-slate-800/90 rounded-2xl p-4">
+              <label
+                htmlFor="mp-player-name"
+                className="block text-xs font-medium text-slate-300 mb-2"
+              >
+                {t.playerNameLabel}
+              </label>
+              <input
+                id="mp-player-name"
+                type="text"
+                maxLength={20}
+                value={playerName}
+                onChange={(e) => onPlayerNameChange(e.target.value)}
+                placeholder={t.playerNamePlaceholder}
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[#0D1321] border border-slate-700/80 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setLocalError(null);
+                  onClearError();
+                  setStep('CREATE');
+                }}
+                className="group w-full p-5 rounded-2xl bg-slate-100 hover:bg-white active:scale-[0.985] text-slate-950 transition-all cursor-pointer flex items-center justify-between gap-4 text-left shadow-[0_10px_28px_rgba(255,255,255,0.1)]"
+              >
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-12 h-12 rounded-xl bg-slate-950 text-white flex items-center justify-center shrink-0">
+                    <Plus className="w-6 h-6" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-display text-lg font-extrabold leading-tight">
+                      {t.createRoomBtn}
+                    </div>
+                    <div className="text-xs text-slate-600 mt-1">
+                      {t.createRoomDesc}
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight className="w-5 h-5 text-slate-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setLocalError(null);
+                  onClearError();
+                  onRefreshRooms();
+                  setStep('SEARCH');
+                }}
+                className="group w-full p-5 rounded-2xl bg-[#161F33]/95 hover:bg-[#1D2942] active:scale-[0.985] border border-slate-700/70 text-white transition-all cursor-pointer flex items-center justify-between gap-4 text-left"
+              >
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-12 h-12 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center shrink-0">
+                    <Search className="w-6 h-6" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-display text-lg font-extrabold leading-tight flex items-center gap-2">
+                      <span>{t.searchRoomsBtn}</span>
+                      {rooms.length > 0 && (
+                        <span className="text-xs font-semibold text-sky-400 tabular-nums">
+                          · {rooms.length}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-slate-400 mt-1">
+                      {t.searchRoomsDesc}
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight className="w-5 h-5 text-slate-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: CREATE ROOM (GAME TYPE + PUBLIC/PRIVATE) */}
+        {step === 'CREATE' && (
+          <form
+            onSubmit={handleCreateSubmit}
+            className="bg-[#161F33]/95 border border-slate-800/90 rounded-2xl p-5 space-y-4"
+          >
+            {/* Select Game for Room */}
+            <div>
+              <div className="block text-xs font-medium text-slate-300 mb-2">
+                {t.selectRoomGameLabel}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {gameOptions.map((opt) => {
+                  const active = selectedGameType === opt.id;
+                  const Icon = opt.Icon;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setSelectedGameType(opt.id)}
+                      className={`min-h-[68px] p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 text-center transition-all cursor-pointer ${
+                        active
+                          ? 'bg-slate-100 text-slate-950 border-white shadow-md'
+                          : 'bg-[#0D1321] text-slate-300 border-slate-800 hover:border-slate-700'
+                      }`}
+                    >
+                      <Icon
+                        className={`w-5 h-5 shrink-0 ${
+                          active ? 'text-slate-950' : 'text-sky-300'
+                        }`}
+                      />
+                      <span className="text-[11px] font-bold leading-tight truncate max-w-full">
+                        {opt.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="mp-room-name"
+                className="block text-xs font-medium text-slate-300 mb-2"
+              >
+                {t.roomNameLabel}
+              </label>
+              <input
+                id="mp-room-name"
+                type="text"
+                maxLength={32}
+                value={roomNameInput}
+                onChange={(e) => setRoomNameInput(e.target.value)}
+                placeholder={t.roomNamePlaceholder}
+                autoFocus
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#0D1321] border border-slate-700/80 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-white/80"
+              />
+            </div>
+
+            {/* Public vs Private segmented toggle */}
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0D1321] border border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPrivate(false);
+                  setLocalError(null);
+                }}
+                className={`min-h-[42px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  !isPrivate
+                    ? 'bg-slate-100 text-slate-950'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Globe className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.publicRoom}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPrivate(true);
+                  setLocalError(null);
+                }}
+                className={`min-h-[42px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  isPrivate
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.privateRoom}</span>
+              </button>
+            </div>
+
+            {/* Custom Passcode input when Private */}
+            {isPrivate && (
+              <div>
+                <label
+                  htmlFor="mp-room-passcode"
+                  className="block text-xs font-medium text-amber-300 mb-2"
+                >
+                  {t.privateRoomPasscodeLabel}
+                </label>
+                <input
+                  id="mp-room-passcode"
+                  type="text"
+                  maxLength={16}
+                  value={passcodeInput}
+                  onChange={(e) => {
+                    setPasscodeInput(e.target.value);
+                    setLocalError(null);
+                  }}
+                  placeholder={t.privateRoomPasscodePlaceholder}
+                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#0D1321] border border-amber-400/50 text-base font-mono-code text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+                />
+              </div>
+            )}
+
+            <div className="text-xs text-slate-400">
+              {t.playerNameLabel}:{' '}
+              <span className="font-semibold text-slate-200">
+                {playerName.trim() || 'Subhan'}
+              </span>
+            </div>
+
+            <button
+              type="submit"
+              disabled={!connected}
+              className="w-full min-h-[52px] px-6 py-3 rounded-xl bg-slate-100 hover:bg-white disabled:opacity-50 active:scale-[0.985] font-display text-base font-bold text-slate-950 transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-2"
+            >
+              {isPrivate ? (
+                <Lock className="w-4 h-4 shrink-0" />
+              ) : (
+                <Plus className="w-5 h-5 shrink-0" />
+              )}
+              <span>{t.openRoomBtn}</span>
+            </button>
+          </form>
+        )}
+
+        {/* STEP 3: SEARCH ROOMS (OR ENTER PRIVATE PASSCODE) */}
+        {step === 'SEARCH' && joiningPrivateRoom && (
+          <form
+            onSubmit={handlePrivateJoinSubmit}
+            className="bg-[#161F33]/95 border border-amber-400/40 rounded-2xl p-5 space-y-4"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-display text-base font-bold text-white truncate">
+                  {joiningPrivateRoom.name}
+                </div>
+                <div className="text-xs text-slate-400">
+                  {t.enterPasscodeDesc}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="mp-join-passcode"
+                className="block text-xs font-medium text-slate-300 mb-2"
+              >
+                {t.enterPasscodeTitle}
+              </label>
+              <input
+                id="mp-join-passcode"
+                type="text"
+                maxLength={16}
+                value={joinPasscodeInput}
+                onChange={(e) => {
+                  setJoinPasscodeInput(e.target.value);
+                  onClearError();
+                }}
+                placeholder={t.privateRoomPasscodePlaceholder}
+                autoFocus
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#0D1321] border border-slate-700/80 text-base font-mono-code text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setJoiningPrivateRoom(null);
+                  setJoinPasscodeInput('');
+                  onClearError();
+                }}
+                className="min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={!connected || joinPasscodeInput.trim().length === 0}
+                className="min-h-[46px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-xs font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+              >
+                {t.confirmJoin}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {step === 'SEARCH' && !joiningPrivateRoom && (
+          <div className="space-y-3.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchInputPlaceholder}
+                autoFocus
+                className="w-full min-h-[48px] pl-11 pr-4 py-2.5 rounded-2xl bg-[#161F33]/95 border border-slate-700/80 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+              />
+            </div>
+
+            {filteredRooms.length === 0 ? (
+              <div className="py-10 px-5 text-center rounded-2xl bg-[#161F33]/95 border border-slate-800/90 space-y-4">
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  {t.noRoomsFound}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setStep('CREATE')}
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-white text-xs font-bold text-slate-950 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t.createRoomBtn}</span>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {filteredRooms.map((room) => {
+                  const isCurrent = currentRoom?.id === room.id;
+                  const isFull = room.playerCount >= room.maxPlayers;
+                  const meta = getGameMeta(room.gameType, t);
+                  const GameIcon = meta.Icon;
+
+                  return (
+                    <div
+                      key={room.id}
+                      className="p-4 rounded-2xl bg-[#161F33]/95 border border-slate-800 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-display text-base font-bold text-white flex items-center gap-1.5">
+                          {room.isPrivate && (
+                            <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+                          )}
+                          <span className="truncate">{room.name}</span>
+                        </div>
+
+                        {/* Game Logo + Game Name directly under Room Name */}
+                        <div className="flex items-center gap-1.5 mt-1 text-xs font-semibold">
+                          <GameIcon className={`w-3.5 h-3.5 shrink-0 ${meta.iconClass}`} />
+                          <span className="text-slate-200">{meta.label}</span>
+                          <span aria-hidden="true" className="text-slate-600">
+                            ·
+                          </span>
+                          <span className="text-slate-400 font-normal truncate">
+                            {room.hostName}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-1">
+                          <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
+                            <Users className="w-3 h-3" />
+                            {room.playerCount}/{room.maxPlayers}
+                          </span>
+                          {room.isPrivate && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-amber-400/90 font-medium">
+                                {t.privateTag}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={!connected || isCurrent || isFull}
+                        onClick={() => handleJoinClick(room)}
+                        className="min-h-[44px] px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-500 text-xs font-bold text-slate-950 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        {isCurrent ? t.joined : isFull ? t.full : t.join}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

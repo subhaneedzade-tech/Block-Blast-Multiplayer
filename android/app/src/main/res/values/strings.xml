@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Blok Blast Multiplayer</string>
+    <string name="title_activity_main">Blok Blast Multiplayer</string>
+    <string name="package_name">com.blokblast.multiplayer</string>
+    <string name="custom_url_scheme">com.blokblast.multiplayer</string>
+</resources>

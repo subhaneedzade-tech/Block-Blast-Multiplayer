@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #0d1321;
+    color: #f1f5f9;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+@keyframes clearBurst {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  38% {
+    transform: scale(1.16);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+}
+
+@keyframes clearSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  35% {
+    transform: rotate(18deg) scale(1.1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: rotate(85deg) scale(0.12);
+    opacity: 0;
+  }
+}
+
+@keyframes clearShatter {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  30% {
+    transform: translate3d(calc(var(--tx, 0px) * 0.25), calc(var(--ty, 0px) * 0.25), 0) scale(1.08);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes clearCascade {
+  0% {
+    transform: scale(1, 1);
+    opacity: 1;
+  }
+  35% {
+    transform: scale(1.12, 0.85);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.22, 0.08);
+    opacity: 0;
+  }
+}
+
+@keyframes tilePlacePop {
+  0% {
+    transform: scale(0.84);
+    opacity: 0.7;
+  }
+  65% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes floatScoreUp {
+  0% {
+    transform: translate(-50%, 6px) scale(0.92);
+    opacity: 0;
+  }
+  20% {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -34px) scale(1);
+    opacity: 0;
+  }
+}
+
+.animate-clear-burst {
+  animation: clearBurst 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-clear-spin {
+  animation: clearSpin 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-clear-shatter {
+  animation: clearShatter 270ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-clear-cascade {
+  animation: clearCascade 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-tile-place {
+  animation: tilePlacePop 170ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-float-score {
+  animation: floatScoreUp 780ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes backdropFloatA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes backdropFloatB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+@keyframes cardShake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  75% {
+    transform: translate3d(5px, 0, 0);
+  }
+}
+
+.animate-backdrop-float-a {
+  animation: backdropFloatA 8s ease-in-out infinite;
+}
+
+.animate-backdrop-float-b {
+  animation: backdropFloatB 9.5s ease-in-out infinite;
+}
+
+.animate-card-shake {
+  animation: cardShake 260ms ease-in-out;
+}
+
+.perspective-800 {
+  perspective: 800px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-clear-burst,
+  .animate-clear-spin,
+  .animate-clear-shatter,
+  .animate-clear-cascade,
+  .animate-tile-place,
+  .animate-float-score,
+  .animate-backdrop-float-a,
+  .animate-backdrop-float-b,
+  .animate-card-shake {
+    animation-duration: 1ms !important;
+  }
+}
+

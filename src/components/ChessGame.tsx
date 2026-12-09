@@ -1,0 +1,663 @@
+import {
+  ArrowLeft,
+  Bot,
+  Crown,
+  LogOut,
+  RotateCcw,
+  Undo2,
+  Users,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ChessDifficulty,
+  type ChessMove,
+  type ChessState,
+  type PieceType,
+  type SquareCoord,
+  applyChessMove,
+  chooseBestChessMove,
+  createInitialChessState,
+  evaluateChessStatus,
+  findKing,
+  getLegalMovesForSquare,
+  getMaterialAdvantage,
+} from '../game/chessEngine';
+import type { Translations } from '../game/i18n';
+import { soundFX } from '../game/soundFx';
+import type { RoomDetail } from '../game/useRoomClient';
+import { ChessPieceSvg } from './ChessPieces';
+
+interface ChessGameProps {
+  t: Translations;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
+  onBack: () => void;
+  // Optional Online Multiplayer Chess props
+  onlineRoom?: RoomDetail | null;
+  clientId?: string | null;
+  onSendOnlineMove?: (move: ChessMove) => void;
+  onLeaveRoom?: () => void;
+  onRestartRoom?: () => void;
+}
+
+const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const PROMO_OPTIONS: Exclude<PieceType, 'p' | 'k'>[] = ['q', 'r', 'b', 'n'];
+
+export function ChessGame({
+  t,
+  soundEnabled,
+  onToggleSound,
+  onBack,
+  onlineRoom = null,
+  clientId = null,
+  onSendOnlineMove,
+  onLeaveRoom,
+  onRestartRoom,
+}: ChessGameProps) {
+  const isOnline = Boolean(onlineRoom && onlineRoom.chess);
+
+  const [mode, setMode] = useState<'bot' | 'local'>('bot');
+  const [difficulty, setDifficulty] = useState<ChessDifficulty>('medium');
+  const [localState, setLocalState] = useState<ChessState>(() =>
+    createInitialChessState()
+  );
+  const [history, setHistory] = useState<ChessState[]>([]);
+  const [selected, setSelected] = useState<SquareCoord | null>(null);
+  const [pendingPromotion, setPendingPromotion] = useState<ChessMove[] | null>(
+    null
+  );
+  const [botThinking, setBotThinking] = useState(false);
+
+  const botTimerRef = useRef<number | null>(null);
+
+  const clearBotTimer = useCallback(() => {
+    if (botTimerRef.current) {
+      window.clearTimeout(botTimerRef.current);
+      botTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearBotTimer();
+  }, [clearBotTimer]);
+
+  const myPlayer = useMemo(() => {
+    if (!onlineRoom || !clientId) return null;
+    return onlineRoom.players.find((p) => p.id === clientId) ?? null;
+  }, [onlineRoom, clientId]);
+
+  const opponentPlayer = useMemo(() => {
+    if (!onlineRoom || !clientId) return null;
+    return onlineRoom.players.find((p) => p.id !== clientId) ?? null;
+  }, [onlineRoom, clientId]);
+
+  const myColor = myPlayer?.chessColor ?? 'w';
+  const waitingForOpponent = isOnline && (onlineRoom?.players.length ?? 0) < 2;
+
+  const state = isOnline ? onlineRoom!.chess!.state : localState;
+  const status = isOnline
+    ? onlineRoom!.chess!.status
+    : evaluateChessStatus(localState);
+
+  const isTerminal =
+    status === 'CHECKMATE' || status === 'STALEMATE' || status === 'DRAW';
+
+  // Clear local selection whenever online board updates
+  useEffect(() => {
+    if (isOnline) {
+      setSelected(null);
+      setPendingPromotion(null);
+    }
+  }, [isOnline, state.fullMoveNumber, state.turn]);
+
+  const legalMovesForSelected = useMemo(() => {
+    if (!selected || isTerminal) return [];
+    if (isOnline) {
+      if (waitingForOpponent || state.turn !== myColor) return [];
+    } else if (mode === 'bot' && state.turn === 'b') {
+      return [];
+    }
+    return getLegalMovesForSquare(state, selected.row, selected.col);
+  }, [
+    selected,
+    isTerminal,
+    isOnline,
+    waitingForOpponent,
+    state,
+    myColor,
+    mode,
+  ]);
+
+  const kingInCheckCoord = useMemo(() => {
+    if (status !== 'CHECK' && status !== 'CHECKMATE') return null;
+    return findKing(state.board, state.turn);
+  }, [status, state.board, state.turn]);
+
+  const materialAdv = useMemo(
+    () => getMaterialAdvantage(state.capturedByWhite, state.capturedByBlack),
+    [state.capturedByWhite, state.capturedByBlack]
+  );
+
+  const executeMove = useCallback(
+    (move: ChessMove) => {
+      if (isOnline) {
+        soundFX.playPlace();
+        onSendOnlineMove?.(move);
+        setSelected(null);
+        setPendingPromotion(null);
+        return;
+      }
+
+      setLocalState((prev) => {
+        setHistory((h) => [...h, prev]);
+        const next = applyChessMove(prev, move);
+        const nextStatus = evaluateChessStatus(next);
+        if (nextStatus === 'CHECKMATE') {
+          soundFX.playClear(2, 2);
+        } else if (nextStatus === 'CHECK') {
+          soundFX.playClear(1, 1);
+        } else if (move.captured) {
+          soundFX.playPlace();
+        } else {
+          soundFX.playPickup();
+        }
+        return next;
+      });
+      setSelected(null);
+      setPendingPromotion(null);
+    },
+    [isOnline, onSendOnlineMove]
+  );
+
+  // Offline Bot turn handler
+  useEffect(() => {
+    if (isOnline || mode !== 'bot' || state.turn !== 'b' || isTerminal) {
+      setBotThinking(false);
+      return;
+    }
+
+    setBotThinking(true);
+    clearBotTimer();
+    botTimerRef.current = window.setTimeout(() => {
+      const botMove = chooseBestChessMove(state, difficulty);
+      setBotThinking(false);
+      if (botMove) {
+        executeMove(botMove);
+      }
+    }, 450);
+
+    return () => clearBotTimer();
+  }, [isOnline, mode, state, difficulty, isTerminal, clearBotTimer, executeMove]);
+
+  const handleRestart = (
+    nextMode: 'bot' | 'local' = mode,
+    nextDiff: ChessDifficulty = difficulty
+  ) => {
+    if (isOnline) {
+      if (myPlayer?.isHost) {
+        onRestartRoom?.();
+      }
+      return;
+    }
+    clearBotTimer();
+    setMode(nextMode);
+    setDifficulty(nextDiff);
+    setBotThinking(false);
+    setLocalState(createInitialChessState());
+    setHistory([]);
+    setSelected(null);
+    setPendingPromotion(null);
+    soundFX.playPickup();
+  };
+
+  const handleUndo = () => {
+    if (isOnline || history.length === 0 || botThinking) return;
+    clearBotTimer();
+    const stepsBack =
+      mode === 'bot' && state.turn === 'w' && history.length >= 2 ? 2 : 1;
+    const targetIdx = Math.max(0, history.length - stepsBack);
+    setLocalState(history[targetIdx]);
+    setHistory(history.slice(0, targetIdx));
+    setSelected(null);
+    setPendingPromotion(null);
+    soundFX.playPickup();
+  };
+
+  const handleSquareTap = (row: number, col: number) => {
+    if (isTerminal || pendingPromotion) return;
+    if (isOnline) {
+      if (waitingForOpponent || state.turn !== myColor) return;
+    } else if (mode === 'bot' && state.turn === 'b') {
+      return;
+    }
+
+    const tappedPiece = state.board[row][col];
+
+    if (selected) {
+      const matchingMoves = legalMovesForSelected.filter(
+        (m) => m.to.row === row && m.to.col === col
+      );
+      if (matchingMoves.length > 0) {
+        if (matchingMoves.some((m) => m.promotion)) {
+          setPendingPromotion(matchingMoves);
+        } else {
+          executeMove(matchingMoves[0]);
+        }
+        return;
+      }
+    }
+
+    const canSelectColor = isOnline ? myColor : state.turn;
+    if (tappedPiece && tappedPiece.color === canSelectColor) {
+      if (selected && selected.row === row && selected.col === col) {
+        setSelected(null);
+      } else {
+        setSelected({ row, col });
+        soundFX.playPickup();
+      }
+    } else {
+      setSelected(null);
+    }
+  };
+
+  const turnLabel = useMemo(() => {
+    if (status === 'CHECKMATE') {
+      return state.turn === 'w' ? t.chessBlackWins : t.chessWhiteWins;
+    }
+    if (status === 'STALEMATE') return t.chessStalemate;
+    if (status === 'DRAW') return t.chessDraw;
+    if (!isOnline && botThinking) return t.chessThinking;
+    return state.turn === 'w' ? t.chessWhiteTurn : t.chessBlackTurn;
+  }, [status, state.turn, isOnline, botThinking, t]);
+
+  // Flip board when playing Black online
+  const flipped = isOnline && myColor === 'b';
+  const rowIndices = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const colIndices = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+
+  const topColor = flipped ? 'w' : 'b';
+  const bottomColor = flipped ? 'b' : 'w';
+  const topCaptured = topColor === 'b' ? state.capturedByBlack : state.capturedByWhite;
+  const bottomCaptured =
+    bottomColor === 'w' ? state.capturedByWhite : state.capturedByBlack;
+  const topAdv = topColor === 'w' ? materialAdv : -materialAdv;
+  const bottomAdv = bottomColor === 'w' ? materialAdv : -materialAdv;
+
+  return (
+    <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center px-3 sm:px-5 py-3 sm:py-6">
+      <div className="w-full max-w-[480px] flex flex-col gap-2.5 sm:gap-3.5">
+        {/* Top Bar */}
+        <header className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label={t.back}
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white truncate">
+                {isOnline ? onlineRoom!.name : t.chessTitle}
+              </h1>
+              {isOnline && (
+                <div className="text-[11px] text-slate-400 truncate">
+                  {t.chessTitle} · {t.roomCode}: {onlineRoom!.id}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {!isOnline && (
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={history.length === 0 || botThinking}
+                aria-label={t.chessUndo}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-40 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              >
+                <Undo2 className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onToggleSound}
+              aria-label={soundEnabled ? t.soundToggleMute : t.soundToggleUnmute}
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+            >
+              {soundEnabled ? (
+                <Volume2 className="w-4 h-4" />
+              ) : (
+                <VolumeX className="w-4 h-4 text-slate-500" />
+              )}
+            </button>
+
+            {(!isOnline || myPlayer?.isHost) && (
+              <button
+                type="button"
+                onClick={() => handleRestart()}
+                aria-label={t.restart}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
+
+            {isOnline && onLeaveRoom && (
+              <button
+                type="button"
+                onClick={onLeaveRoom}
+                aria-label={t.leaveRoom}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-rose-500/20 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Offline Mode & Difficulty Controls */}
+        {!isOnline && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#161F33]/95 border border-slate-800">
+              <button
+                type="button"
+                onClick={() => handleRestart('bot', difficulty)}
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  mode === 'bot'
+                    ? 'bg-slate-100 text-slate-950'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Bot className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.chessVsBot}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRestart('local', difficulty)}
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  mode === 'local'
+                    ? 'bg-slate-100 text-slate-950'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.chessLocal2P}</span>
+              </button>
+            </div>
+
+            {mode === 'bot' && (
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#161F33]/95 border border-slate-800">
+                {(['easy', 'medium', 'hard'] as const).map((diff) => {
+                  const label =
+                    diff === 'easy'
+                      ? t.chessDiffEasy
+                      : diff === 'medium'
+                      ? t.chessDiffMedium
+                      : t.chessDiffHard;
+                  return (
+                    <button
+                      key={diff}
+                      type="button"
+                      onClick={() => handleRestart('bot', diff)}
+                      className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                        difficulty === diff
+                          ? 'bg-sky-400 text-slate-950'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Waiting banner for Online Chess */}
+        {waitingForOpponent && (
+          <div className="px-4 py-2.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-xs font-semibold text-sky-200 text-center">
+            {t.chessOpponentWaiting}
+          </div>
+        )}
+
+        {/* Top Player / Opponent Bar */}
+        <div
+          className={`px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
+            state.turn === topColor && !isTerminal
+              ? 'bg-[#1D2942] border-sky-400/60'
+              : 'bg-[#161F33]/90 border-slate-800'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <div
+              className={`w-4 h-4 rounded-sm border shrink-0 ${
+                topColor === 'w'
+                  ? 'bg-slate-100 border-slate-400'
+                  : 'bg-slate-900 border-slate-500'
+              }`}
+            />
+            <span className="text-xs font-bold text-slate-200 truncate">
+              {isOnline
+                ? opponentPlayer?.name ?? t.waitingFriend
+                : mode === 'bot'
+                ? t.chessVsBot
+                : t.chessBlackTurn}
+            </span>
+            {!isOnline && botThinking && (
+              <span className="text-[11px] font-medium text-sky-400">
+                {t.chessThinking}
+              </span>
+            )}
+            {isOnline && state.turn === topColor && !waitingForOpponent && !isTerminal && (
+              <span className="text-[11px] font-medium text-sky-400">
+                {t.playerTurnSuffix}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1 min-h-[20px]">
+            {topCaptured.slice(-8).map((p, i) => (
+              <div key={i} className="w-4 h-4">
+                <ChessPieceSvg type={p.type} color={p.color} />
+              </div>
+            ))}
+            {topAdv > 0 && (
+              <span className="text-[11px] font-bold text-slate-300 tabular-nums ml-1">
+                +{topAdv}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 8x8 Chessboard */}
+        <div className="relative w-full aspect-square rounded-2xl overflow-hidden border-2 border-slate-700/80 shadow-2xl select-none">
+          <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
+            {rowIndices.map((r, visualRowIdx) =>
+              colIndices.map((c, visualColIdx) => {
+                const piece = state.board[r][c];
+                const isLight = (r + c) % 2 === 0;
+                const isSelected = selected?.row === r && selected?.col === c;
+                const isLegalTarget = legalMovesForSelected.some(
+                  (m) => m.to.row === r && m.to.col === c
+                );
+                const isLastMove =
+                  state.lastMove &&
+                  ((state.lastMove.from.row === r &&
+                    state.lastMove.from.col === c) ||
+                    (state.lastMove.to.row === r &&
+                      state.lastMove.to.col === c));
+                const isKingCheck =
+                  kingInCheckCoord?.row === r && kingInCheckCoord?.col === c;
+
+                let bgClass = isLight ? 'bg-[#DCE3EC]' : 'bg-[#4E647F]';
+                if (isSelected) {
+                  bgClass = isLight ? 'bg-[#FDE68A]' : 'bg-[#CA8A04]';
+                } else if (isLastMove) {
+                  bgClass = isLight ? 'bg-[#CBD9AE]' : 'bg-[#5A755E]';
+                }
+
+                return (
+                  <button
+                    key={`${r}-${c}`}
+                    type="button"
+                    onClick={() => handleSquareTap(r, c)}
+                    aria-label={`${FILES[c]}${8 - r}`}
+                    className={`relative flex items-center justify-center ${bgClass} transition-colors cursor-pointer`}
+                  >
+                    {isKingCheck && (
+                      <div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(239,68,68,0.85) 0%, rgba(239,68,68,0.2) 70%, transparent 100%)',
+                        }}
+                      />
+                    )}
+
+                    {/* Rank / File labels */}
+                    {visualColIdx === 0 && (
+                      <span
+                        className={`absolute top-0.5 left-1 text-[9px] font-bold leading-none pointer-events-none ${
+                          isLight ? 'text-slate-600' : 'text-slate-200/80'
+                        }`}
+                      >
+                        {8 - r}
+                      </span>
+                    )}
+                    {visualRowIdx === 7 && (
+                      <span
+                        className={`absolute bottom-0.5 right-1 text-[9px] font-bold leading-none pointer-events-none ${
+                          isLight ? 'text-slate-600' : 'text-slate-200/80'
+                        }`}
+                      >
+                        {FILES[c]}
+                      </span>
+                    )}
+
+                    {/* Chess Piece */}
+                    {piece && (
+                      <div className="relative z-10 w-[84%] h-[84%]">
+                        <ChessPieceSvg type={piece.type} color={piece.color} />
+                      </div>
+                    )}
+
+                    {/* Legal Move Indicators */}
+                    {isLegalTarget && !piece && (
+                      <div className="relative z-20 w-3 h-3 rounded-full bg-slate-950/35" />
+                    )}
+                    {isLegalTarget && piece && (
+                      <div className="absolute inset-1 z-20 rounded-full border-[3px] border-slate-950/45 pointer-events-none" />
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          {/* Pawn Promotion Picker Modal */}
+          {pendingPromotion && (
+            <div className="absolute inset-0 z-30 bg-[#090E1A]/85 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+              <div className="text-sm font-display font-bold text-white mb-4">
+                {t.chessPromoteTitle}
+              </div>
+              <div className="grid grid-cols-4 gap-2.5">
+                {PROMO_OPTIONS.map((promoType) => {
+                  const move = pendingPromotion.find(
+                    (m) => m.promotion === promoType
+                  );
+                  if (!move) return null;
+                  return (
+                    <button
+                      key={promoType}
+                      type="button"
+                      onClick={() => executeMove(move)}
+                      className="w-16 h-16 p-2 rounded-2xl bg-[#161F33] hover:bg-[#1E2A45] border border-slate-600 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+                    >
+                      <ChessPieceSvg type={promoType} color={state.turn} />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Checkmate / Stalemate / Draw Overlay */}
+          {isTerminal && (
+            <div className="absolute inset-0 z-30 bg-[#090E1A]/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+              <Crown className="w-10 h-10 text-amber-400 mb-3" />
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-1.5">
+                {status === 'CHECKMATE'
+                  ? t.chessCheckmate
+                  : status === 'STALEMATE'
+                  ? t.chessStalemate
+                  : t.chessDraw}
+              </h2>
+              <p className="text-sm text-slate-300 mb-6">{turnLabel}</p>
+              {(!isOnline || myPlayer?.isHost) ? (
+                <button
+                  type="button"
+                  onClick={() => handleRestart()}
+                  className="min-h-[48px] px-7 py-3 rounded-xl bg-slate-100 hover:bg-white font-display text-sm font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+                >
+                  {isOnline ? t.restartForAll : t.playAgain}
+                </button>
+              ) : (
+                <div className="text-xs text-slate-400">{t.waitingForHost}</div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Player / You Bar */}
+        <div
+          className={`px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
+            state.turn === bottomColor && !isTerminal
+              ? 'bg-[#1D2942] border-emerald-400/60'
+              : 'bg-[#161F33]/90 border-slate-800'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <div
+              className={`w-4 h-4 rounded-sm border shrink-0 ${
+                bottomColor === 'w'
+                  ? 'bg-slate-100 border-slate-400'
+                  : 'bg-slate-900 border-slate-500'
+              }`}
+            />
+            <span className="text-xs font-bold text-slate-100 truncate">
+              {isOnline
+                ? `${myPlayer?.name ?? ''} · ${
+                    myColor === 'w' ? t.chessYouWhite : t.chessYouBlack
+                  }`
+                : mode === 'bot'
+                ? t.chessYouWhite
+                : t.chessWhiteTurn}
+            </span>
+            {status === 'CHECK' && (
+              <span className="text-xs font-extrabold text-rose-400">
+                · {t.chessCheck}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1 min-h-[20px]">
+            {bottomCaptured.slice(-8).map((p, i) => (
+              <div key={i} className="w-4 h-4">
+                <ChessPieceSvg type={p.type} color={p.color} />
+              </div>
+            ))}
+            {bottomAdv > 0 && (
+              <span className="text-[11px] font-bold text-emerald-400 tabular-nums ml-1">
+                +{bottomAdv}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

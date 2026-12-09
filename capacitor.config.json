@@ -1,0 +1,8 @@
+{
+  "appId": "com.blokblast.multiplayer",
+  "appName": "Blok Blast Multiplayer",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

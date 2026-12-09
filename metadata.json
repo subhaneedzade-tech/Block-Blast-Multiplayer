@@ -1,0 +1,6 @@
+{
+  "name": "Blok Blast C++",
+  "description": "Telefon (dik rejim) və kompüter üçün C++20 əsaslı Block Blast tipli tapmaca oyunu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
