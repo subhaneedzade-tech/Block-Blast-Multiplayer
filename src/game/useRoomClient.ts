@@ -84,6 +84,12 @@ export interface RoomMoveEvent {
   newCombo: number;
 }
 
+export interface RemoteHoverState {
+  playerId: string;
+  row: number;
+  col: number;
+}
+
 interface UseRoomClientOptions {
   onRoomJoined: (room: RoomDetail) => void;
   onRoomRestarted: (room: RoomDetail) => void;
@@ -140,6 +146,7 @@ export function useRoomClient({
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [currentRoom, setCurrentRoom] = useState<RoomDetail | null>(null);
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
+  const [remoteHover, setRemoteHover] = useState<RemoteHoverState | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -190,6 +197,7 @@ export function useRoomClient({
           const room = msg.room as RoomDetail | undefined;
           if (room) {
             setCurrentRoom(room);
+            setRemoteHover(null);
             setErrorCode(null);
             setErrorMessage(null);
             callbacksRef.current.onRoomJoined(room);
@@ -200,6 +208,7 @@ export function useRoomClient({
           const room = msg.room as RoomDetail | undefined;
           if (room) {
             setCurrentRoom(room);
+            setRemoteHover(null);
             setErrorCode(null);
             setErrorMessage(null);
             callbacksRef.current.onRoomRestarted(room);
@@ -211,7 +220,24 @@ export function useRoomClient({
           const move = msg.move as RoomMoveEvent | undefined;
           if (room && move) {
             setCurrentRoom(room);
+            setRemoteHover(null);
             callbacksRef.current.onRoomPlaced(move, room);
+          }
+          break;
+        }
+        case 'room:hover': {
+          if (
+            typeof msg.playerId === 'string' &&
+            typeof msg.row === 'number' &&
+            typeof msg.col === 'number'
+          ) {
+            setRemoteHover({
+              playerId: msg.playerId,
+              row: msg.row,
+              col: msg.col,
+            });
+          } else {
+            setRemoteHover(null);
           }
           break;
         }
@@ -228,12 +254,18 @@ export function useRoomClient({
           const room = msg.room as RoomDetail | undefined;
           if (room) {
             setCurrentRoom(room);
+            setRemoteHover((prev) =>
+              prev && prev.playerId === room.turnPlayerId && !room.gameOver
+                ? prev
+                : null
+            );
             callbacksRef.current.onRoomState(room);
           }
           break;
         }
         case 'room:left':
           setCurrentRoom(null);
+          setRemoteHover(null);
           break;
         case 'room:error':
           setErrorCode(typeof msg.code === 'string' ? msg.code : null);
@@ -330,6 +362,13 @@ export function useRoomClient({
     [sendPayload]
   );
 
+  const sendHoverInRoom = useCallback(
+    (row: number | null, col: number | null) => {
+      return sendPayload({ type: 'room:hover', row, col });
+    },
+    [sendPayload]
+  );
+
   const sendChessMove = useCallback(
     (move: ChessMove) => {
       return sendPayload({
@@ -359,6 +398,7 @@ export function useRoomClient({
   const leaveRoom = useCallback(() => {
     sendPayload({ type: 'room:leave' });
     setCurrentRoom(null);
+    setRemoteHover(null);
   }, [sendPayload]);
 
   const restartRoomMatch = useCallback(() => {
@@ -371,6 +411,7 @@ export function useRoomClient({
     rooms,
     currentRoom,
     serverOffsetMs,
+    remoteHover,
     errorCode,
     errorMessage,
     clearError,
@@ -378,6 +419,7 @@ export function useRoomClient({
     createRoom,
     joinRoom,
     placePieceInRoom,
+    sendHoverInRoom,
     sendChessMove,
     sendColorDraft,
     sendColorSubmit,

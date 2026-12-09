@@ -772,8 +772,8 @@ async function startServer() {
 
           removeClientFromCurrentRoom(ws);
           const gameType = sanitizeGameType(msg.gameType);
-          const roomName = sanitizeText(msg.roomName, 32, 'Subhan Room');
-          const playerName = sanitizeText(msg.playerName, 20, 'Oyunçu');
+          const playerName = sanitizeText(msg.playerName, 20, 'Player');
+          const roomName = sanitizeText(msg.roomName, 32, `${playerName} Room`);
           const roomId = crypto.randomBytes(3).toString('hex').toUpperCase();
 
           const salt = isPrivate ? crypto.randomBytes(16).toString('hex') : null;
@@ -953,6 +953,50 @@ async function startServer() {
           const col = typeof msg.col === 'number' ? Math.floor(msg.col) : -1;
 
           executeBlockBlastPlacement(room, player, row, col, false);
+          break;
+        }
+
+        case 'room:hover': {
+          if (!meta.roomId) return;
+          const room = rooms.get(meta.roomId);
+          const bb = room?.blockBlast;
+          if (!room || !bb || bb.gameOver || room.playerOrder.length === 0) return;
+
+          const activePlayerId =
+            room.playerOrder[bb.turnIndex % room.playerOrder.length];
+          if (activePlayerId !== clientId) return;
+
+          const row =
+            typeof msg.row === 'number' && Number.isFinite(msg.row)
+              ? Math.floor(msg.row)
+              : null;
+          const col =
+            typeof msg.col === 'number' && Number.isFinite(msg.col)
+              ? Math.floor(msg.col)
+              : null;
+
+          const validCoords =
+            row !== null &&
+            col !== null &&
+            row >= -1 &&
+            row <= GRID_SIZE &&
+            col >= -1 &&
+            col <= GRID_SIZE;
+
+          const payload = {
+            type: 'room:hover',
+            playerId: clientId,
+            row: validCoords ? row : null,
+            col: validCoords ? col : null,
+          };
+
+          for (const pid of room.players.keys()) {
+            if (pid === clientId) continue;
+            const peerWs = clientSockets.get(pid);
+            if (peerWs) {
+              sendJson(peerWs, payload);
+            }
+          }
           break;
         }
 

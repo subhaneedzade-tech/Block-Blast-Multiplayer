@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { type CSSProperties, memo } from 'react';
 import {
   type BlockMaterialTheme,
   THEME_STAGES,
@@ -11,6 +11,7 @@ interface BlockTileProps {
   stage?: ThemeStage;
   material?: BlockMaterialTheme;
   ghost?: boolean;
+  opponentGhost?: boolean;
   highlightClear?: boolean;
   clearing?: boolean;
   clearAnim?: ClearAnimStyle;
@@ -21,10 +22,11 @@ interface BlockTileProps {
   className?: string;
 }
 
-export function BlockTile({
+export const BlockTile = memo(function BlockTile({
   stage = THEME_STAGES[0],
   material = 'ceramic',
   ghost = false,
+  opponentGhost = false,
   highlightClear = false,
   clearing = false,
   clearAnim = 'burst',
@@ -45,9 +47,13 @@ export function BlockTile({
   let background = stage.blockBg;
   let border: string | undefined;
 
-  if (material === 'glass') {
+  if (opponentGhost) {
+    background = 'rgba(56, 189, 248, 0.24)';
+    boxShadow = 'inset 0 0 8px rgba(56, 189, 248, 0.35)';
+    border = '1.5px dashed rgba(125, 211, 252, 0.9)';
+  } else if (material === 'glass') {
     background = `linear-gradient(155deg, ${stage.topBevel} 0%, ${stage.blockBg} 55%, ${stage.bottomBevel} 100%)`;
-    boxShadow = `inset 0 1px 1px rgba(255,255,255,0.65), 0 2px 8px ${stage.glow}`;
+    boxShadow = `inset 0 1px 1px rgba(255,255,255,0.65), 0 2px 6px ${stage.glow}`;
     border = '1px solid rgba(255,255,255,0.35)';
   } else if (material === 'minimal') {
     boxShadow = 'none';
@@ -56,8 +62,8 @@ export function BlockTile({
     boxShadow = `inset 3px 3px 0 ${stage.topBevel}, inset -3px -3px 0 ${stage.bottomBevel}`;
   }
 
-  if (highlightClear) {
-    boxShadow = `${boxShadow !== 'none' ? `${boxShadow}, ` : ''}0 0 14px ${stage.glow}`;
+  if (highlightClear && !opponentGhost) {
+    boxShadow = `${boxShadow !== 'none' ? `${boxShadow}, ` : ''}0 0 12px ${stage.glow}`;
   }
 
   const clearClass = clearing
@@ -75,9 +81,20 @@ export function BlockTile({
   const customVars: CSSProperties & { '--tx'?: string; '--ty'?: string } = {
     background,
     border,
-    opacity: ghost ? 0.45 : dimmed ? 0.35 : material === 'glass' ? 0.92 : 1,
+    opacity: opponentGhost
+      ? 0.92
+      : ghost
+      ? 0.45
+      : dimmed
+      ? 0.35
+      : material === 'glass'
+      ? 0.92
+      : 1,
     boxShadow,
-    outline: highlightClear ? '2px solid rgba(255,255,255,0.8)' : undefined,
+    outline:
+      highlightClear && !opponentGhost
+        ? '2px solid rgba(255,255,255,0.8)'
+        : undefined,
     animationDelay: clearing && clearDelayMs > 0 ? `${clearDelayMs}ms` : undefined,
   };
 
@@ -88,10 +105,10 @@ export function BlockTile({
 
   return (
     <div
-      className={`relative w-full h-full ${radiusClass} select-none transition-[opacity,background-color,box-shadow] duration-300 ${clearClass} ${className}`}
+      className={`relative w-full h-full ${radiusClass} select-none ${clearClass} ${className}`}
       style={customVars}
     >
-      {material === 'ceramic' && (
+      {!opponentGhost && material === 'ceramic' && (
         <div
           className="absolute inset-[18%] rounded-[3px] pointer-events-none"
           style={{
@@ -100,7 +117,7 @@ export function BlockTile({
           }}
         />
       )}
-      {material === 'glass' && (
+      {!opponentGhost && material === 'glass' && (
         <div
           className="absolute inset-x-[12%] top-[10%] h-[32%] rounded-full pointer-events-none"
           style={{
@@ -109,7 +126,7 @@ export function BlockTile({
           }}
         />
       )}
-      {material === 'minimal' && (
+      {!opponentGhost && material === 'minimal' && (
         <div
           className="absolute inset-[24%] rounded-[2px] pointer-events-none"
           style={{
@@ -119,4 +136,4 @@ export function BlockTile({
       )}
     </div>
   );
-}
+});

@@ -77,8 +77,6 @@ interface DragState {
   pointerType: string;
   startX: number;
   startY: number;
-  currentX: number;
-  currentY: number;
   moved: boolean;
 }
 
@@ -100,7 +98,22 @@ interface ScorePopup {
 }
 
 const TOUCH_LIFT_PX = 76;
+const TOUCH_DRAG_SENSITIVITY = 1.55;
 const CLEAR_ANIMS: ClearAnimStyle[] = ['burst', 'spin', 'shatter', 'cascade'];
+
+function computeAmplifiedPoint(
+  startX: number,
+  startY: number,
+  clientX: number,
+  clientY: number,
+  pointerType: string
+): { x: number; y: number } {
+  const mult = pointerType === 'touch' ? TOUCH_DRAG_SENSITIVITY : 1;
+  return {
+    x: startX + (clientX - startX) * mult,
+    y: startY + (clientY - startY) * mult,
+  };
+}
 
 export default function App() {
   const engineRef = useRef<BlockBlastEngine | null>(null);
@@ -144,6 +157,12 @@ export default function App() {
   );
 
   const boardRef = useRef<HTMLDivElement | null>(null);
+  const floatingDragRef = useRef<HTMLDivElement | null>(null);
+  const dragPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const lastHoverSentRef = useRef<{ key: string; at: number }>({
+    key: 'null',
+    at: 0,
+  });
   const clearTimerRef = useRef<number | null>(null);
   const placeTimerRef = useRef<number | null>(null);
   const gameOverTimersRef = useRef<number[]>([]);
@@ -642,40 +661,111 @@ export default function App() {
     ]
   );
 
-  // Global pointer drag listeners
+  // Broadcast local hover coordinates to opponent during our turn in online Block Blast
+  useEffect(() => {
+    if (
+      !isMultiplayer ||
+      activeRoom?.gameType !== 'block_blast' ||
+      screen !== 'PLAYING'
+    ) {
+      return;
+    }
+
+    if (!isMyTurn || activeRoom.gameOver) {
+      if (lastHoverSentRef.current.key !== 'null') {
+        lastHoverSentRef.current = { key: 'null', at: Date.now() };
+        roomClient.sendHoverInRoom(null, null);
+      }
+      return;
+    }
+
+    const nextKey = hoverTarget ? `${hoverTarget.row},${hoverTarget.col}` : 'null';
+    if (nextKey === lastHoverSentRef.current.key) return;
+
+    const now = Date.now();
+    const elapsed = now - lastHoverSentRef.current.at;
+    if (nextKey === 'null' || elapsed >= 50) {
+      lastHoverSentRef.current = { key: nextKey, at: now };
+      roomClient.sendHoverInRoom(
+        hoverTarget ? hoverTarget.row : null,
+        hoverTarget ? hoverTarget.col : null
+      );
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      lastHoverSentRef.current = { key: nextKey, at: Date.now() };
+      roomClient.sendHoverInRoom(
+        hoverTarget ? hoverTarget.row : null,
+        hoverTarget ? hoverTarget.col : null
+      );
+    }, 50 - elapsed);
+    return () => window.clearTimeout(timer);
+  }, [
+    isMultiplayer,
+    activeRoom?.gameType,
+    activeRoom?.gameOver,
+    screen,
+    isMyTurn,
+    hoverTarget,
+    roomClient,
+  ]);
+
+  // Global pointer drag listeners (GPU-transform without per-pixel React re-renders)
   useEffect(() => {
     if (!dragState) return;
+    let isMoved = dragState.moved;
+
+    const applyFloatingTransform = (pt: { x: number; y: number }) => {
+      const el = floatingDragRef.current;
+      if (!el) return;
+      const lift = dragState.pointerType === 'touch' ? TOUCH_LIFT_PX : 0;
+      el.style.transform = `translate3d(${pt.x}px, ${pt.y - lift}px, 0) translate(-50%, -50%) scale(1.03)`;
+    };
+
+    if (isMoved) {
+      applyFloatingTransform(dragPosRef.current);
+    }
 
     const handlePointerMove = (e: PointerEvent) => {
       if (e.pointerId !== dragState.pointerId) return;
       const dx = e.clientX - dragState.startX;
       const dy = e.clientY - dragState.startY;
-      const moved = dragState.moved || Math.hypot(dx, dy) > 8;
+      if (!isMoved && Math.hypot(dx, dy) > 4) {
+        isMoved = true;
+        setDragState((prev) => (prev ? { ...prev, moved: true } : null));
+      }
 
-      setDragState((prev) =>
-        prev
-          ? {
-              ...prev,
-              currentX: e.clientX,
-              currentY: e.clientY,
-              moved,
-            }
-          : null
+      const pt = computeAmplifiedPoint(
+        dragState.startX,
+        dragState.startY,
+        e.clientX,
+        e.clientY,
+        dragState.pointerType
       );
+      dragPosRef.current = pt;
+      if (!isMoved) return;
+
+      applyFloatingTransform(pt);
 
       const piece = getPieceForSlot(dragState.slotIndex);
-      if (piece && moved) {
+      if (piece) {
         const target = computeGridTarget(
-          e.clientX,
-          e.clientY,
+          pt.x,
+          pt.y,
           piece,
           dragState.pointerType
         );
-        if (target && canPlaceActiveSlot(dragState.slotIndex, target.row, target.col)) {
-          setHoverTarget(target);
-        } else {
-          setHoverTarget(null);
-        }
+        const valid =
+          target && canPlaceActiveSlot(dragState.slotIndex, target.row, target.col)
+            ? target
+            : null;
+        setHoverTarget((prev) => {
+          if (prev?.row === valid?.row && prev?.col === valid?.col) {
+            return prev;
+          }
+          return valid;
+        });
       }
     };
 
@@ -683,7 +773,7 @@ export default function App() {
       if (e.pointerId !== dragState.pointerId) return;
 
       const piece = getPieceForSlot(dragState.slotIndex);
-      if (!dragState.moved) {
+      if (!isMoved) {
         if (!isMultiplayer || isMyTurn) {
           setSelectedSlot((prev) =>
             prev === dragState.slotIndex ? null : dragState.slotIndex
@@ -691,9 +781,16 @@ export default function App() {
         }
         setHoverTarget(null);
       } else if (piece) {
-        const target = computeGridTarget(
+        const pt = computeAmplifiedPoint(
+          dragState.startX,
+          dragState.startY,
           e.clientX,
           e.clientY,
+          dragState.pointerType
+        );
+        const target = computeGridTarget(
+          pt.x,
+          pt.y,
           piece,
           dragState.pointerType
         );
@@ -708,7 +805,7 @@ export default function App() {
       setDragState(null);
     };
 
-    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
     return () => {
@@ -781,6 +878,36 @@ export default function App() {
     }
     return set;
   }, [isHoverValid, activePiece, hoverTarget]);
+
+  const remoteGhostCellSet = useMemo(() => {
+    const set = new Set<string>();
+    if (
+      !isMultiplayer ||
+      isMyTurn ||
+      !activeRoom ||
+      activeRoom.gameOver ||
+      !roomClient.remoteHover ||
+      !activeTurnPlayer ||
+      roomClient.remoteHover.playerId !== activeTurnPlayer.id
+    ) {
+      return set;
+    }
+    const { row, col } = roomClient.remoteHover;
+    const remotePiece = activeTurnPlayer.assignedPiece;
+    if (!canPlacePieceOnBoard(activeRoom.board, remotePiece, row, col)) {
+      return set;
+    }
+    for (const off of remotePiece.cells) {
+      set.add(`${row + off.row},${col + off.col}`);
+    }
+    return set;
+  }, [
+    isMultiplayer,
+    isMyTurn,
+    activeRoom,
+    roomClient.remoteHover,
+    activeTurnPlayer,
+  ]);
 
   const clearPreview = useMemo(() => {
     if (!isHoverValid || !activePiece || !hoverTarget) {
@@ -1230,6 +1357,7 @@ export default function App() {
                   rowArr.map((cellColor, c) => {
                     const key = `${r},${c}`;
                     const isGhost = ghostCellSet.has(key);
+                    const isRemoteGhost = !isGhost && remoteGhostCellSet.has(key);
                     const willClear =
                       clearPreview.rows.has(r) || clearPreview.cols.has(c);
                     const justPlaced = justPlacedCells.has(key);
@@ -1238,12 +1366,15 @@ export default function App() {
                     return (
                       <div
                         key={key}
-                        className="relative rounded-[6px] transition-colors duration-500"
+                        className="relative rounded-[6px]"
                         style={
-                          cellColor === 0 && !isGhost && !isGameOverFilled
+                          cellColor === 0 &&
+                          !isGhost &&
+                          !isRemoteGhost &&
+                          !isGameOverFilled
                             ? {
                                 backgroundColor: activeStage.cellEmptyBg,
-                                boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.55)',
+                                boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.5)',
                               }
                             : undefined
                         }
@@ -1272,6 +1403,16 @@ export default function App() {
                               material={settings.materialTheme}
                               ghost
                               highlightClear={willClear}
+                            />
+                          )}
+                        {cellColor === 0 &&
+                          !isGameOverFilled &&
+                          !isGhost &&
+                          isRemoteGhost && (
+                            <BlockTile
+                              stage={activeStage}
+                              material={settings.materialTheme}
+                              opponentGhost
                             />
                           )}
                       </div>
@@ -1426,14 +1567,13 @@ export default function App() {
                             if (!isMyTurn || displayedGameOver) return;
                             e.preventDefault();
                             soundFX.playPickup();
+                            dragPosRef.current = { x: e.clientX, y: e.clientY };
                             setDragState({
                               slotIndex: 0,
                               pointerId: e.pointerId,
                               pointerType: e.pointerType,
                               startX: e.clientX,
                               startY: e.clientY,
-                              currentX: e.clientX,
-                              currentY: e.clientY,
                               moved: false,
                             });
                           }}
@@ -1519,14 +1659,13 @@ export default function App() {
                         if (snapshot.gameOver) return;
                         e.preventDefault();
                         soundFX.playPickup();
+                        dragPosRef.current = { x: e.clientX, y: e.clientY };
                         setDragState({
                           slotIndex: slotIdx,
                           pointerId: e.pointerId,
                           pointerType: e.pointerType,
                           startX: e.clientX,
                           startY: e.clientY,
-                          currentX: e.clientX,
-                          currentY: e.clientY,
                           moved: false,
                         });
                       }}
@@ -1568,19 +1707,19 @@ export default function App() {
         </main>
       )}
 
-      {/* FLOATING DRAGGED PIECE */}
+      {/* FLOATING DRAGGED PIECE (GPU-composited translate3d, zero drop-shadow blur) */}
       {isBlockBlastPlayScreen &&
         dragState?.moved &&
         getPieceForSlot(dragState.slotIndex) && (
           <div
-            className="fixed z-50 pointer-events-none"
+            ref={floatingDragRef}
+            className="fixed top-0 left-0 z-50 pointer-events-none will-change-transform"
             style={{
-              left: dragState.currentX,
-              top:
+              transform: `translate3d(${dragPosRef.current.x}px, ${
                 dragState.pointerType === 'touch'
-                  ? dragState.currentY - TOUCH_LIFT_PX
-                  : dragState.currentY,
-              transform: 'translate(-50%, -50%) scale(1.03)',
+                  ? dragPosRef.current.y - TOUCH_LIFT_PX
+                  : dragPosRef.current.y
+              }px, 0) translate(-50%, -50%) scale(1.03)`,
             }}
           >
             {(() => {
@@ -1592,7 +1731,6 @@ export default function App() {
                   style={{
                     gridTemplateRows: `repeat(${piece.rows}, ${cellPx}px)`,
                     gridTemplateColumns: `repeat(${piece.cols}, ${cellPx}px)`,
-                    filter: `drop-shadow(0 14px 20px ${activeStage.glow})`,
                   }}
                 >
                   {piece.cells.map((cell, idx) => (

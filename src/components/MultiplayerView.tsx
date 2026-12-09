@@ -85,7 +85,9 @@ export function MultiplayerView({
   onBackToMenu,
 }: MultiplayerViewProps) {
   const [step, setStep] = useState<MultiplayerStep>('CHOICE');
-  const [roomNameInput, setRoomNameInput] = useState('Subhan Room');
+  const [roomNameInput, setRoomNameInput] = useState(() =>
+    playerName ? `${playerName} Room` : 'Oyun Otağı'
+  );
   const [selectedGameType, setSelectedGameType] =
     useState<RoomGameType>('block_blast');
   const [isPrivate, setIsPrivate] = useState(false);
@@ -151,9 +153,9 @@ export function MultiplayerView({
       setLocalError(t.errPasscodeTooShort);
       return;
     }
-    const cleanRoom = roomNameInput.trim() || 'Subhan Room';
-    const cleanPlayer = playerName.trim() || 'Subhan';
-    onCreateRoom(cleanRoom, cleanPlayer, selectedGameType, isPrivate, trimmedPass);
+    const fallbackPlayer = playerName.trim() || `player${Math.floor(100000 + Math.random() * 900000)}`;
+    const cleanRoom = roomNameInput.trim() || `${fallbackPlayer} Room`;
+    onCreateRoom(cleanRoom, fallbackPlayer, selectedGameType, isPrivate, trimmedPass);
   };
 
   const handleJoinClick = (room: RoomSummary) => {
@@ -164,7 +166,8 @@ export function MultiplayerView({
       setJoinPasscodeInput('');
       return;
     }
-    onJoinRoom(room.id, playerName.trim() || 'Subhan', '');
+    const cleanPlayer = playerName.trim() || `player${Math.floor(100000 + Math.random() * 900000)}`;
+    onJoinRoom(room.id, cleanPlayer, '');
   };
 
   const handlePrivateJoinSubmit = (e: React.FormEvent) => {
@@ -172,9 +175,10 @@ export function MultiplayerView({
     if (!joiningPrivateRoom) return;
     setLocalError(null);
     onClearError();
+    const cleanPlayer = playerName.trim() || `player${Math.floor(100000 + Math.random() * 900000)}`;
     onJoinRoom(
       joiningPrivateRoom.id,
-      playerName.trim() || 'Subhan',
+      cleanPlayer,
       joinPasscodeInput.trim()
     );
   };
@@ -476,7 +480,7 @@ export function MultiplayerView({
             <div className="text-xs text-slate-400">
               {t.playerNameLabel}:{' '}
               <span className="font-semibold text-slate-200">
-                {playerName.trim() || 'Subhan'}
+                {playerName.trim() || 'player'}
               </span>
             </div>
 

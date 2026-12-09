@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle dark board container card -->
+    <path
+        android:fillColor="#161F33"
+        android:pathData="M30,22 L78,22 A8,8 0 0,1 86,30 L86,78 A8,8 0 0,1 78,86 L30,86 A8,8 0 0,1 22,78 L22,30 A8,8 0 0,1 30,22 Z" />
+    <path
+        android:strokeColor="#2A3B5E"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:pathData="M30,22.75 L78,22.75 A7.25,7.25 0 0,1 85.25,30 L85.25,78 A7.25,7.25 0 0,1 78,85.25 L30,85.25 A7.25,7.25 0 0,1 22.75,78 L22.75,30 A7.25,7.25 0 0,1 30,22.75 Z" />
+
+    <!-- Subtle empty slots on 3x2 grid -->
+    <path
+        android:fillColor="#0E1525"
+        android:pathData="M65,37 L77,37 A3,3 0 0,1 80,40 L80,50 A3,3 0 0,1 77,53 L65,53 A3,3 0 0,1 62,50 L62,40 A3,3 0 0,1 65,37 Z" />
+    <path
+        android:fillColor="#0E1525"
+        android:pathData="M31,55 L43,55 A3,3 0 0,1 46,58 L46,68 A3,3 0 0,1 43,71 L31,71 A3,3 0 0,1 28,68 L28,58 A3,3 0 0,1 31,55 Z" />
+
+    <!-- Top-Left Pure White Ceramic Block -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M31,37 L43,37 A3,3 0 0,1 46,40 L46,50 A3,3 0 0,1 43,53 L31,53 A3,3 0 0,1 28,50 L28,40 A3,3 0 0,1 31,37 Z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M31,37 L43,37 A3,3 0 0,1 46,40 L46,48.5 A2.5,2.5 0 0,1 43.5,51 L30.5,51 A2.5,2.5 0 0,1 28,48.5 L28,40 A3,3 0 0,1 31,37 Z" />
+
+    <!-- Top-Center Pure White Ceramic Block -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M48,37 L60,37 A3,3 0 0,1 63,40 L63,50 A3,3 0 0,1 60,53 L48,53 A3,3 0 0,1 45,50 L45,40 A3,3 0 0,1 48,37 Z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M48,37 L60,37 A3,3 0 0,1 63,40 L63,48.5 A2.5,2.5 0 0,1 60.5,51 L47.5,51 A2.5,2.5 0 0,1 45,48.5 L45,40 A3,3 0 0,1 48,37 Z" />
+
+    <!-- Bottom-Center Pure White Ceramic Block -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M48,55 L60,55 A3,3 0 0,1 63,58 L63,68 A3,3 0 0,1 60,71 L48,71 A3,3 0 0,1 45,68 L45,58 A3,3 0 0,1 48,55 Z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M48,55 L60,55 A3,3 0 0,1 63,58 L63,66.5 A2.5,2.5 0 0,1 60.5,69 L47.5,69 A2.5,2.5 0 0,1 45,66.5 L45,58 A3,3 0 0,1 48,55 Z" />
+
+    <!-- Bottom-Right Sky Blue Multiplayer Accent Block -->
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M65,55 L77,55 A3,3 0 0,1 80,58 L80,68 A3,3 0 0,1 77,71 L65,71 A3,3 0 0,1 62,68 L62,58 A3,3 0 0,1 65,55 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M65,55 L77,55 A3,3 0 0,1 80,58 L80,66.5 A2.5,2.5 0 0,1 77.5,69 L64.5,69 A2.5,2.5 0 0,1 62,66.5 L62,58 A3,3 0 0,1 65,55 Z" />
+</vector>

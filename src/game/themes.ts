@@ -139,6 +139,12 @@ export const MATERIAL_THEMES: {
 import { type LanguageCode } from './i18n';
 
 const SETTINGS_STORAGE_KEY = 'blok_blast_settings_v1';
+const NAME_MIGRATED_KEY = 'blok_blast_name_migrated_v2';
+
+export function generateDefaultPlayerName(): string {
+  const num = Math.floor(100_000_000 + Math.random() * 900_000_000);
+  return `player${num}`;
+}
 
 export interface GameSettings {
   materialTheme: BlockMaterialTheme;
@@ -152,14 +158,23 @@ export const DEFAULT_SETTINGS: GameSettings = {
   materialTheme: 'ceramic',
   shiftColorsOnClear: true,
   soundEnabled: true,
-  playerName: 'Subhan',
+  playerName: 'player000000000',
   language: 'az',
 };
 
 export function loadSettings(): GameSettings {
+  const fallbackName = generateDefaultPlayerName();
   try {
     const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
+    if (!raw) {
+      const initial: GameSettings = {
+        ...DEFAULT_SETTINGS,
+        playerName: fallbackName,
+      };
+      window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(initial));
+      window.localStorage.setItem(NAME_MIGRATED_KEY, '1');
+      return initial;
+    }
     const parsed = JSON.parse(raw) as Partial<GameSettings>;
     const validMaterials: BlockMaterialTheme[] = [
       'ceramic',
@@ -168,7 +183,22 @@ export function loadSettings(): GameSettings {
       'arcade',
     ];
     const validLanguages: LanguageCode[] = ['az', 'tr', 'en', 'ru', 'de'];
-    return {
+
+    let resolvedName =
+      typeof parsed.playerName === 'string' && parsed.playerName.trim()
+        ? parsed.playerName.trim().slice(0, 20)
+        : fallbackName;
+
+    // One-time migration off the old hardcoded 'Subhan' default so each player gets a unique ID
+    const alreadyMigrated = window.localStorage.getItem(NAME_MIGRATED_KEY) === '1';
+    if (!alreadyMigrated) {
+      window.localStorage.setItem(NAME_MIGRATED_KEY, '1');
+      if (resolvedName === 'Subhan') {
+        resolvedName = fallbackName;
+      }
+    }
+
+    const result: GameSettings = {
       materialTheme: validMaterials.includes(
         parsed.materialTheme as BlockMaterialTheme
       )
@@ -182,16 +212,18 @@ export function loadSettings(): GameSettings {
         typeof parsed.soundEnabled === 'boolean'
           ? parsed.soundEnabled
           : DEFAULT_SETTINGS.soundEnabled,
-      playerName:
-        typeof parsed.playerName === 'string' && parsed.playerName.trim()
-          ? parsed.playerName.trim().slice(0, 20)
-          : DEFAULT_SETTINGS.playerName,
+      playerName: resolvedName,
       language: validLanguages.includes(parsed.language as LanguageCode)
         ? (parsed.language as LanguageCode)
         : DEFAULT_SETTINGS.language,
     };
+    saveSettings(result);
+    return result;
   } catch {
-    return DEFAULT_SETTINGS;
+    return {
+      ...DEFAULT_SETTINGS,
+      playerName: fallbackName,
+    };
   }
 }
 
