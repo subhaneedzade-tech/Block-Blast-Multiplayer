@@ -285,15 +285,15 @@ export function MemoryGame({
               type="button"
               onClick={onBack}
               aria-label={t.back}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <div className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight truncate tabular-nums">
+              <div className="font-display text-xl sm:text-2xl font-black text-white drop-shadow-[0_2px_0_rgba(19,28,51,0.55)] leading-tight truncate tabular-nums">
                 {isOnline ? onlineRoom!.name : `${t.memoryLevelLabel} ${level}`}
               </div>
-              <div className="text-xs text-slate-400">
+              <div className="text-xs font-bold text-white/85">
                 {t.memoryTitle} · {spec.cols}×{spec.rows}
               </div>
             </div>
@@ -307,7 +307,7 @@ export function MemoryGame({
                   disabled={level <= 1}
                   onClick={() => onSelectLevel(Math.max(1, level - 1))}
                   aria-label="Previous level"
-                  className="min-w-[40px] min-h-[44px] px-2 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-35 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                  className="min-w-[40px] min-h-[44px] px-2 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] disabled:opacity-45 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -318,7 +318,7 @@ export function MemoryGame({
                     onSelectLevel(Math.min(maxUnlockedLevel, level + 1))
                   }
                   aria-label="Next level"
-                  className="min-w-[40px] min-h-[44px] px-2 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-35 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                  className="min-w-[40px] min-h-[44px] px-2 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] disabled:opacity-45 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -328,12 +328,12 @@ export function MemoryGame({
               type="button"
               onClick={onToggleSound}
               aria-label={soundEnabled ? t.soundToggleMute : t.soundToggleUnmute}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
             >
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-500" />
+                <VolumeX className="w-4 h-4 text-slate-400" />
               )}
             </button>
             {(!isOnline || myPlayer?.isHost) && (
@@ -351,7 +351,7 @@ export function MemoryGame({
                   }
                 }}
                 aria-label={t.restart}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -361,7 +361,7 @@ export function MemoryGame({
                 type="button"
                 onClick={onLeaveRoom}
                 aria-label={t.leaveRoom}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-rose-500/20 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-rose-100 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -372,19 +372,19 @@ export function MemoryGame({
         {/* Stats Strip (Offline) / Player Turn Strip (Online) */}
         {!isOnline ? (
           <section className="grid grid-cols-2 gap-2.5 shrink-0">
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400">
+            <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500">
                 {t.memoryPairs}
               </span>
-              <span className="font-display text-xl font-bold text-emerald-400 tabular-nums">
+              <span className="font-display text-xl font-black text-[#16A34A] tabular-nums">
                 {matchedIndices.size / 2} / {spec.pairs}
               </span>
             </div>
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400">
+            <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500">
                 {t.memoryMoves}
               </span>
-              <span className="font-display text-xl font-bold text-white tabular-nums">
+              <span className="font-display text-xl font-black text-[#131C33] tabular-nums">
                 {moves}
               </span>
             </div>
@@ -399,29 +399,29 @@ export function MemoryGame({
                 return (
                   <div
                     key={p.id}
-                    className={`px-2.5 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-1 tabular-nums ${
+                    className={`px-2.5 py-1.5 rounded-xl border-2 border-[#131C33] shadow-[0_2px_0_#131C33] text-xs flex items-center justify-between gap-1 tabular-nums ${
                       isTurn
-                        ? 'bg-emerald-500/15 border-emerald-400/70 text-white'
-                        : 'bg-[#161F33]/85 border-slate-800 text-slate-300'
+                        ? 'bg-[#FFF6D6] text-[#131C33]'
+                        : 'bg-[#FFFDF5] text-[#131C33]'
                     }`}
                   >
-                    <span className="truncate font-semibold">{p.name}</span>
-                    <span className="font-display font-bold text-emerald-400">
+                    <span className="truncate font-bold">{p.name}</span>
+                    <span className="font-display font-black text-[#16A34A]">
                       {p.score}
                     </span>
                   </div>
                 );
               })}
             </div>
-            <div className="text-center text-xs font-bold">
+            <div className="px-3 py-1.5 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_2px_0_#131C33] text-center text-xs font-extrabold">
               {memOnline?.phase === 'WAITING' ? (
-                <span className="text-amber-300">{t.waitingFriend}</span>
+                <span className="text-[#D97706]">{t.waitingFriend}</span>
               ) : memOnline?.phase === 'FINISHED' ? (
-                <span className="text-emerald-400">{t.colorMatchMatchDone}</span>
+                <span className="text-[#16A34A]">{t.colorMatchMatchDone}</span>
               ) : memOnline?.turnPlayerId === clientId ? (
-                <span className="text-emerald-400">{t.yourTurn}</span>
+                <span className="text-[#16A34A]">{t.yourTurn}</span>
               ) : (
-                <span className="text-slate-300">
+                <span className="text-[#131C33]">
                   {onlineRoom!.players.find(
                     (p) => p.id === memOnline?.turnPlayerId
                   )?.name ?? ''}{' '}
@@ -436,7 +436,7 @@ export function MemoryGame({
         {!isOnline && (
           <div className="h-5 flex items-center justify-center shrink-0">
             {isPeeking && (
-              <span className="text-xs font-semibold text-amber-300">
+              <span className="px-3 py-0.5 rounded-full bg-[#FFD22E] border border-[#131C33] text-xs font-extrabold text-[#131C33] shadow-xs">
                 {t.memoryPeekHint}
               </span>
             )}
@@ -490,42 +490,42 @@ export function MemoryGame({
                   >
                     {/* Card Back (Face Down) */}
                     <div
-                      className="absolute inset-0 backface-hidden rounded-xl sm:rounded-2xl bg-[#1A2640] hover:bg-[#223152] border border-slate-600/70 shadow-lg flex items-center justify-center"
+                      className="absolute inset-0 backface-hidden rounded-xl sm:rounded-2xl bg-[#131C33] hover:bg-[#1B2747] border-2 border-[#0B1120] shadow-[0_4px_0_#0B1120] flex items-center justify-center"
                       style={{
                         backgroundImage:
-                          'radial-gradient(circle at 50% 35%, rgba(255,255,255,0.08) 0%, transparent 68%)',
+                          'radial-gradient(circle at 50% 35%, rgba(6,214,250,0.12) 0%, transparent 68%)',
                       }}
                     >
-                      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-slate-500/45 bg-slate-900/40 rotate-45 flex items-center justify-center">
-                        <div className="w-2.5 h-2.5 rounded-sm bg-slate-400/50" />
+                      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border-2 border-[#FFD22E]/60 bg-[#1B2747] rotate-45 flex items-center justify-center">
+                        <div className="w-2.5 h-2.5 rounded-sm bg-[#FFD22E]" />
                       </div>
                     </div>
 
                     {/* Card Front (Face Up) */}
                     <div
-                      className={`absolute inset-0 backface-hidden rotate-y-180 rounded-xl sm:rounded-2xl border shadow-lg flex items-center justify-center transition-colors ${
+                      className={`absolute inset-0 backface-hidden rotate-y-180 rounded-xl sm:rounded-2xl border-2 border-[#131C33] shadow-[0_4px_0_#131C33] flex items-center justify-center transition-colors ${
                         isMatched
-                          ? 'bg-[#132C28] border-emerald-400/70 animate-match-bounce'
-                          : 'bg-[#F8FAFC] border-white'
+                          ? 'bg-[#E6FCEF] animate-match-bounce'
+                          : 'bg-[#FFFDF5]'
                       }`}
                     >
                       <div
                         className="w-[62%] aspect-square rounded-xl flex items-center justify-center"
                         style={{
                           backgroundColor: isMatched
-                            ? 'rgba(16, 185, 129, 0.2)'
+                            ? 'rgba(52, 211, 102, 0.2)'
                             : sym.bg,
                         }}
                       >
                         <Icon
                           className="w-[62%] h-[62%]"
                           style={{
-                            color: isMatched ? '#34D399' : sym.color,
+                            color: isMatched ? '#16A34A' : sym.color,
                           }}
                         />
                       </div>
                       {isMatched && (
-                        <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-400 text-slate-950 flex items-center justify-center">
+                        <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#34D366] border border-[#131C33] text-[#131C33] flex items-center justify-center">
                           <Check className="w-2.5 h-2.5 stroke-[3]" />
                         </div>
                       )}
@@ -538,12 +538,14 @@ export function MemoryGame({
 
           {/* Online Waiting Overlay */}
           {isOnline && memOnline?.phase === 'WAITING' && (
-            <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center">
-              <div className="font-display text-lg font-bold text-white mb-1">
-                {t.waitingFriend}
-              </div>
-              <div className="text-xs text-slate-400">
-                {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
+            <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center">
+              <div className="w-full max-w-[260px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33]">
+                <div className="font-display text-lg font-extrabold text-[#131C33] mb-1">
+                  {t.waitingFriend}
+                </div>
+                <div className="text-xs font-semibold text-slate-600">
+                  {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
+                </div>
               </div>
             </div>
           )}
@@ -551,85 +553,89 @@ export function MemoryGame({
           {/* Level Complete / Online Match Finished Modal */}
           {((!isOnline && levelCompleted) ||
             (isOnline && memOnline?.phase === 'FINISHED')) && (
-            <div className="absolute inset-0 z-30 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-6 text-center animate-modal-enter">
-              {isOnline && onlineRoom ? (
-                <>
-                  <Crown className="w-10 h-10 text-amber-400 mb-2" />
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-3">
-                    {t.colorMatchMatchDone}
-                  </h2>
-                  <div className="w-full max-w-[260px] mb-5 bg-[#161F33] border border-slate-700 rounded-xl p-3 space-y-1.5 text-left">
-                    {[...onlineRoom.players]
-                      .sort((a, b) => b.score - a.score)
-                      .map((p, idx) => (
-                        <div
-                          key={p.id}
-                          className="flex items-center justify-between text-xs tabular-nums"
-                        >
-                          <span className="truncate text-slate-200">
-                            {idx + 1}. {p.name}
-                          </span>
-                          <span className="font-bold text-amber-400">
-                            {p.score}
-                          </span>
-                        </div>
-                      ))}
-                  </div>
-                  {myPlayer?.isHost ? (
-                    <button
-                      type="button"
-                      onClick={onRestartRoom}
-                      className="w-full max-w-[220px] min-h-[48px] px-5 py-3 rounded-xl bg-slate-100 hover:bg-white font-display text-sm font-bold text-slate-950 cursor-pointer"
-                    >
-                      {t.restartForAll}
-                    </button>
-                  ) : (
-                    <div className="text-xs text-slate-400">
-                      {t.waitingForHost}
+            <div className="absolute inset-0 z-30 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center animate-modal-enter">
+              <div className="w-full max-w-[280px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
+                {isOnline && onlineRoom ? (
+                  <>
+                    <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mb-2 shadow-[0_2px_0_#131C33]">
+                      <Crown className="w-6 h-6 text-[#131C33]" />
                     </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center gap-1.5 mb-3">
-                    {[1, 2, 3].map((s) => (
-                      <Star
-                        key={s}
-                        className={`w-8 h-8 ${
-                          s <= starCount
-                            ? 'text-amber-400 fill-amber-400'
-                            : 'text-slate-700'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <div className="text-xs font-semibold text-emerald-400 mb-1 tabular-nums">
-                    {t.memoryLevelLabel} {level}
-                  </div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-2">
-                    {t.memoryLevelComplete}
-                  </h2>
-                  <p className="text-xs text-slate-300 mb-6 tabular-nums">
-                    {t.memoryMoves}: {moves} · {t.memoryPairs}: {spec.pairs}
-                  </p>
-                  <div className="w-full max-w-[240px] flex flex-col gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => onSelectLevel(level + 1)}
-                      className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 font-display text-sm font-bold text-slate-950 cursor-pointer whitespace-nowrap"
-                    >
-                      {t.memoryNextLevel} · {level + 1}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => initLevel(level)}
-                      className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-display text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
-                    >
-                      {t.memoryReplayLevel}
-                    </button>
-                  </div>
-                </>
-              )}
+                    <h2 className="font-display text-2xl font-black text-[#131C33] mb-3">
+                      {t.colorMatchMatchDone}
+                    </h2>
+                    <div className="w-full mb-4 bg-slate-100 border-2 border-[#131C33] rounded-xl p-3 space-y-1.5 text-left">
+                      {[...onlineRoom.players]
+                        .sort((a, b) => b.score - a.score)
+                        .map((p, idx) => (
+                          <div
+                            key={p.id}
+                            className="flex items-center justify-between text-xs tabular-nums"
+                          >
+                            <span className="truncate font-bold text-[#131C33]">
+                              {idx + 1}. {p.name}
+                            </span>
+                            <span className="font-black text-[#D97706]">
+                              {p.score}
+                            </span>
+                          </div>
+                        ))}
+                    </div>
+                    {myPlayer?.isHost ? (
+                      <button
+                        type="button"
+                        onClick={onRestartRoom}
+                        className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] font-display text-sm font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+                      >
+                        {t.restartForAll}
+                      </button>
+                    ) : (
+                      <div className="text-xs font-semibold text-slate-600">
+                        {t.waitingForHost}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-1.5 mb-3">
+                      {[1, 2, 3].map((s) => (
+                        <Star
+                          key={s}
+                          className={`w-8 h-8 ${
+                            s <= starCount
+                              ? 'text-[#FFD22E] fill-[#FFD22E]'
+                              : 'text-slate-300'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <div className="text-xs font-extrabold uppercase tracking-wide text-[#16A34A] mb-1 tabular-nums">
+                      {t.memoryLevelLabel} {level}
+                    </div>
+                    <h2 className="font-display text-2xl sm:text-3xl font-black text-[#131C33] mb-2">
+                      {t.memoryLevelComplete}
+                    </h2>
+                    <p className="text-xs font-semibold text-slate-600 mb-5 tabular-nums">
+                      {t.memoryMoves}: {moves} · {t.memoryPairs}: {spec.pairs}
+                    </p>
+                    <div className="w-full flex flex-col gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => onSelectLevel(level + 1)}
+                        className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#34D366] hover:bg-[#4ADE80] border-2 border-[#131C33] font-display text-sm font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer whitespace-nowrap"
+                      >
+                        {t.memoryNextLevel} · {level + 1}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => initLevel(level)}
+                        className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-[#131C33] font-display text-xs font-bold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer whitespace-nowrap"
+                      >
+                        {t.memoryReplayLevel}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           )}
         </section>

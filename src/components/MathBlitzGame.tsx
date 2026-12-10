@@ -199,16 +199,16 @@ export function MathBlitzGame({
               type="button"
               onClick={onBack}
               aria-label={t.back}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white truncate">
+              <h1 className="font-display text-xl sm:text-2xl font-black text-white drop-shadow-[0_2px_0_rgba(19,28,51,0.55)] truncate">
                 {isOnline ? onlineRoom!.name : t.mathTitle}
               </h1>
               {isOnline && mb && (
-                <div className="text-[11px] text-slate-400 truncate">
+                <div className="text-[11px] font-bold text-white/85 truncate">
                   {t.mathRoundLabel} {mb.round}/{mb.maxRounds}
                 </div>
               )}
@@ -220,12 +220,12 @@ export function MathBlitzGame({
               type="button"
               onClick={onToggleSound}
               aria-label={soundEnabled ? t.soundToggleMute : t.soundToggleUnmute}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
             >
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-500" />
+                <VolumeX className="w-4 h-4 text-slate-400" />
               )}
             </button>
             {(!isOnline || myPlayer?.isHost) && (
@@ -243,7 +243,7 @@ export function MathBlitzGame({
                   }
                 }}
                 aria-label={t.restart}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -253,7 +253,7 @@ export function MathBlitzGame({
                 type="button"
                 onClick={onLeaveRoom}
                 aria-label={t.leaveRoom}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-rose-500/20 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-rose-100 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -263,20 +263,20 @@ export function MathBlitzGame({
 
         {/* HUD Bar */}
         <section className="grid grid-cols-3 gap-2 shrink-0">
-          <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-3 py-2 flex items-center justify-between">
-            <span className="text-[11px] text-slate-400">{t.score}</span>
-            <span className="font-display text-lg font-extrabold text-white tabular-nums">
+          <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-2xl px-3 py-2 flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-500">{t.score}</span>
+            <span className="font-display text-lg font-black text-[#131C33] tabular-nums">
               {isOnline ? myPlayer?.score ?? 0 : soloScore}
             </span>
           </div>
 
-          <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-3 py-2 flex items-center justify-between">
-            <Clock className="w-4 h-4 text-sky-400" />
+          <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-2xl px-3 py-2 flex items-center justify-between">
+            <Clock className="w-4 h-4 text-[#0284C7]" />
             <span
-              className={`font-display text-lg font-extrabold tabular-nums ${
+              className={`font-display text-lg font-black tabular-nums ${
                 (isOnline ? Math.ceil(onlineMsLeft / 1000) : soloTimeLeft) <= 5
-                  ? 'text-rose-400'
-                  : 'text-sky-300'
+                  ? 'text-rose-600'
+                  : 'text-[#0284C7]'
               }`}
             >
               {isOnline
@@ -285,18 +285,18 @@ export function MathBlitzGame({
             </span>
           </div>
 
-          <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-3 py-2 flex items-center justify-between">
+          <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-2xl px-3 py-2 flex items-center justify-between">
             {isOnline ? (
               <>
-                <Calculator className="w-4 h-4 text-amber-400" />
-                <span className="font-display text-sm font-bold text-amber-300 tabular-nums">
+                <Calculator className="w-4 h-4 text-[#D97706]" />
+                <span className="font-display text-sm font-black text-[#D97706] tabular-nums">
                   {mb?.round ?? 1}/{mb?.maxRounds ?? 10}
                 </span>
               </>
             ) : (
               <>
-                <Flame className="w-4 h-4 text-amber-400" />
-                <span className="font-display text-sm font-bold text-amber-300 tabular-nums">
+                <Flame className="w-4 h-4 text-[#D97706]" />
+                <span className="font-display text-sm font-black text-[#D97706] tabular-nums">
                   x{soloStreak} · {soloBest}
                 </span>
               </>
@@ -312,18 +312,18 @@ export function MathBlitzGame({
               return (
                 <div
                   key={p.id}
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-1 tabular-nums ${
+                  className={`px-2.5 py-1.5 rounded-xl border-2 border-[#131C33] shadow-[0_2px_0_#131C33] text-xs flex items-center justify-between gap-1 tabular-nums ${
                     ans?.answered
                       ? ans.correct === true
-                        ? 'bg-emerald-500/15 border-emerald-400/60 text-white'
+                        ? 'bg-[#E6FCEF] text-[#131C33]'
                         : ans.correct === false
-                        ? 'bg-rose-500/15 border-rose-400/60 text-rose-200'
-                        : 'bg-sky-500/15 border-sky-400/50 text-white'
-                      : 'bg-[#161F33]/85 border-slate-800 text-slate-300'
+                        ? 'bg-rose-100 text-rose-900'
+                        : 'bg-[#E0F7FE] text-[#131C33]'
+                      : 'bg-[#FFFDF5] text-[#131C33]'
                   }`}
                 >
-                  <span className="truncate font-semibold">{p.name}</span>
-                  <span className="font-display font-bold text-amber-400">
+                  <span className="truncate font-bold">{p.name}</span>
+                  <span className="font-display font-black text-[#D97706]">
                     {p.score}
                   </span>
                 </div>
@@ -335,33 +335,35 @@ export function MathBlitzGame({
         {/* Main Question Card */}
         <section className="relative flex-1 flex flex-col justify-center min-h-0">
           {isOnline && mb?.phase === 'WAITING' ? (
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-3xl p-6 text-center space-y-2">
-              <div className="font-display text-lg font-bold text-white">
+            <div className="bg-[#FFFDF5] border-[3px] border-[#131C33] shadow-[0_6px_0_#131C33] rounded-3xl p-6 text-center space-y-2">
+              <div className="font-display text-lg font-extrabold text-[#131C33]">
                 {t.waitingFriend}
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs font-semibold text-slate-600">
                 {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
               </p>
             </div>
           ) : (isOnline && mb?.phase === 'FINISHED') ||
             (!isOnline && soloGameOver) ? (
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-3xl p-6 text-center space-y-4 animate-modal-enter">
-              <Crown className="w-10 h-10 text-amber-400 mx-auto" />
-              <h2 className="font-display text-3xl font-extrabold text-white">
+            <div className="bg-[#FFFDF5] border-[3px] border-[#131C33] shadow-[0_8px_0_#131C33] rounded-3xl p-6 text-center space-y-4 animate-modal-enter">
+              <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mx-auto shadow-[0_2px_0_#131C33]">
+                <Crown className="w-6 h-6 text-[#131C33]" />
+              </div>
+              <h2 className="font-display text-3xl font-black text-[#131C33]">
                 {t.gameOver}
               </h2>
 
               {!isOnline ? (
                 <div className="grid grid-cols-2 gap-3 max-w-[260px] mx-auto">
-                  <div className="bg-[#0D1321] border border-slate-800 rounded-xl p-3">
-                    <div className="text-[11px] text-slate-400">{t.score}</div>
-                    <div className="font-display text-2xl font-bold text-white tabular-nums">
+                  <div className="bg-slate-100 border-2 border-[#131C33] rounded-xl p-3">
+                    <div className="text-[11px] font-bold uppercase text-slate-500">{t.score}</div>
+                    <div className="font-display text-2xl font-black text-[#131C33] tabular-nums">
                       {soloScore}
                     </div>
                   </div>
-                  <div className="bg-[#0D1321] border border-slate-800 rounded-xl p-3">
-                    <div className="text-[11px] text-slate-400">{t.bestScore}</div>
-                    <div className="font-display text-2xl font-bold text-amber-400 tabular-nums">
+                  <div className="bg-[#FFF6D6] border-2 border-[#131C33] rounded-xl p-3">
+                    <div className="text-[11px] font-bold uppercase text-slate-500">{t.bestScore}</div>
+                    <div className="font-display text-2xl font-black text-[#D97706] tabular-nums">
                       {soloBest}
                     </div>
                   </div>
@@ -373,12 +375,12 @@ export function MathBlitzGame({
                     .map((p, idx) => (
                       <div
                         key={p.id}
-                        className="px-3 py-2 rounded-xl bg-[#0D1321] border border-slate-800 flex items-center justify-between text-xs tabular-nums"
+                        className="px-3 py-2 rounded-xl bg-slate-100 border-2 border-[#131C33] flex items-center justify-between text-xs tabular-nums"
                       >
-                        <span className="font-semibold text-slate-200 truncate">
+                        <span className="font-bold text-[#131C33] truncate">
                           {idx + 1}. {p.name}
                         </span>
-                        <span className="font-display font-bold text-amber-400">
+                        <span className="font-display font-black text-[#D97706]">
                           {p.score}
                         </span>
                       </div>
@@ -393,15 +395,15 @@ export function MathBlitzGame({
                     if (isOnline) onRestartRoom?.();
                     else handleRestartSolo();
                   }}
-                  className="w-full max-w-[220px] min-h-[48px] px-5 py-3 rounded-xl bg-slate-100 hover:bg-white font-display text-sm font-bold text-slate-950 cursor-pointer"
+                  className="w-full max-w-[220px] min-h-[48px] px-5 py-3 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] font-display text-sm font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
                 >
                   {isOnline ? t.restartForAll : t.playAgain}
                 </button>
               )}
             </div>
           ) : activeQuestion ? (
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-5 shadow-2xl">
-              <div className="bg-[#0D1321] border border-slate-800 rounded-2xl py-8 px-4 text-center">
+            <div className="bg-[#FFFDF5] border-[3px] border-[#131C33] shadow-[0_6px_0_#131C33] rounded-3xl p-5 sm:p-6 space-y-5">
+              <div className="bg-[#131C33] border-2 border-[#0B1120] rounded-2xl py-8 px-4 text-center shadow-inner">
                 <div className="font-display text-4xl sm:text-5xl font-black text-white tracking-tight tabular-nums">
                   {activeQuestion.prompt}
                 </div>
@@ -410,16 +412,16 @@ export function MathBlitzGame({
               <div className="grid grid-cols-2 gap-3">
                 {activeQuestion.options.map((opt, idx) => {
                   let btnStyle =
-                    'bg-[#0D1321] hover:bg-[#1A2540] border-slate-700/80 text-white';
+                    'bg-white hover:bg-[#FFF6D6] border-[#131C33] text-[#131C33] shadow-[0_3px_0_#131C33]';
                   let IconBadge: typeof Check | null = null;
 
                   if (!isOnline && soloFeedback) {
                     if (idx === soloQuestion.correctIndex) {
                       btnStyle =
-                        'bg-emerald-500/20 border-emerald-400 text-emerald-200';
+                        'bg-[#34D366] border-[#131C33] text-[#131C33] shadow-[0_3px_0_#131C33]';
                       IconBadge = Check;
                     } else if (idx === soloFeedback.idx && !soloFeedback.ok) {
-                      btnStyle = 'bg-rose-500/20 border-rose-400 text-rose-200';
+                      btnStyle = 'bg-[#FF5A4E] border-[#131C33] text-white shadow-[0_3px_0_#131C33]';
                       IconBadge = X;
                     }
                   } else if (isOnline && mb) {
@@ -429,16 +431,16 @@ export function MathBlitzGame({
                     ) {
                       if (idx === mb.question?.correctIndex) {
                         btnStyle =
-                          'bg-emerald-500/25 border-emerald-400 text-emerald-200';
+                          'bg-[#34D366] border-[#131C33] text-[#131C33] shadow-[0_3px_0_#131C33]';
                         IconBadge = Check;
                       } else if (idx === onlinePicked) {
                         btnStyle =
-                          'bg-rose-500/25 border-rose-400 text-rose-200';
+                          'bg-[#FF5A4E] border-[#131C33] text-white shadow-[0_3px_0_#131C33]';
                         IconBadge = X;
                       }
                     } else if (idx === onlinePicked) {
                       btnStyle =
-                        'bg-sky-500/25 border-sky-400 text-sky-200';
+                        'bg-[#06D6FA] border-[#131C33] text-[#131C33] shadow-[0_3px_0_#131C33]';
                     }
                   }
 
@@ -451,7 +453,7 @@ export function MathBlitzGame({
                           ? handleOnlineOptionTap(idx)
                           : handleSoloOptionTap(idx)
                       }
-                      className={`min-h-[68px] rounded-2xl border-2 font-display text-2xl sm:text-3xl font-extrabold tabular-nums flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer ${btnStyle}`}
+                      className={`min-h-[68px] rounded-2xl border-2 font-display text-2xl sm:text-3xl font-black tabular-nums flex items-center justify-center gap-2 transition-all active:translate-y-[1px] active:shadow-none cursor-pointer ${btnStyle}`}
                     >
                       <span>{opt}</span>
                       {IconBadge && <IconBadge className="w-5 h-5" />}

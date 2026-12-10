@@ -4,6 +4,7 @@ import {
   Lock,
   LogOut,
   RotateCcw,
+  Settings,
   Trophy,
   Volume2,
   VolumeX,
@@ -42,10 +43,12 @@ import {
   previewLineClears,
 } from './game/gameCore';
 import { getTranslations } from './game/i18n';
-import { soundFX } from './game/soundFx';
+import { haptics, soundFX } from './game/soundFx';
 import {
+  BLOCK_COLOR_PALETTE,
   type GameSettings,
   THEME_STAGES,
+  getBlockColorStyle,
   loadSettings,
   saveSettings,
 } from './game/themes';
@@ -58,7 +61,6 @@ import {
 type ScreenView =
   | 'MENU'
   | 'PLAYING'
-  | 'SETTINGS'
   | 'MULTIPLAYER'
   | 'MORE_GAMES'
   | 'CHESS'
@@ -97,9 +99,23 @@ interface ClearingTile {
   id: string;
   row: number;
   col: number;
+  color: number;
   anim: ClearAnimStyle;
   delayMs: number;
   scatter: { x: number; y: number };
+}
+
+interface ClearParticle {
+  id: string;
+  xPercent: number;
+  yPercent: number;
+  dx: number;
+  dy: number;
+  rot: number;
+  color: string;
+  size: number;
+  shape: 'dot' | 'diamond' | 'bar';
+  delayMs: number;
 }
 
 interface ScorePopup {
@@ -108,6 +124,56 @@ interface ScorePopup {
   subtext?: string;
   xPercent: number;
   yPercent: number;
+}
+
+function useRollingNumber(
+  target: number,
+  durationMs = 340
+): { display: number; bumping: boolean } {
+  const [display, setDisplay] = useState(target);
+  const [bumping, setBumping] = useState(false);
+  const prevTargetRef = useRef(target);
+  const currentValRef = useRef(target);
+
+  useEffect(() => {
+    const prev = prevTargetRef.current;
+    prevTargetRef.current = target;
+    if (target === currentValRef.current) return;
+
+    if (target > prev) {
+      setBumping(true);
+    }
+
+    const from = currentValRef.current;
+    const diff = target - from;
+    if (target === 0 || Math.abs(diff) < 1) {
+      currentValRef.current = target;
+      setDisplay(target);
+      const timer = window.setTimeout(() => setBumping(false), 240);
+      return () => window.clearTimeout(timer);
+    }
+
+    let rafId = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const nextVal = Math.round(from + diff * eased);
+      currentValRef.current = nextVal;
+      setDisplay(nextVal);
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(step);
+      } else {
+        currentValRef.current = target;
+        setDisplay(target);
+        setBumping(false);
+      }
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [target, durationMs]);
+
+  return { display, bumping };
 }
 
 const TOUCH_LIFT_PX = 76;
@@ -135,9 +201,11 @@ export default function App() {
   }
 
   const [screen, setScreen] = useState<ScreenView>('MENU');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<GameSettings>(() => {
     const loaded = loadSettings();
     soundFX.setEnabled(loaded.soundEnabled);
+    haptics.setEnabled(loaded.hapticsEnabled);
     return loaded;
   });
   const t = useMemo(() => getTranslations(settings.language), [settings.language]);
@@ -155,6 +223,7 @@ export default function App() {
     null
   );
   const [clearingTiles, setClearingTiles] = useState<ClearingTile[]>([]);
+  const [clearParticles, setClearParticles] = useState<ClearParticle[]>([]);
   const [justPlacedCells, setJustPlacedCells] = useState<Set<string>>(new Set());
   const [scorePopups, setScorePopups] = useState<ScorePopup[]>([]);
   const [gameOverPhase, setGameOverPhase] = useState<GameOverPhase>('NONE');
@@ -178,6 +247,7 @@ export default function App() {
     at: 0,
   });
   const clearTimerRef = useRef<number | null>(null);
+  const particleTimerRef = useRef<number | null>(null);
   const placeTimerRef = useRef<number | null>(null);
   const gameOverTimersRef = useRef<number[]>([]);
   const popupIdRef = useRef(0);
@@ -194,6 +264,7 @@ export default function App() {
     return () => {
       clearGameOverTimers();
       if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
+      if (particleTimerRef.current) window.clearTimeout(particleTimerRef.current);
       if (placeTimerRef.current) window.clearTimeout(placeTimerRef.current);
     };
   }, [clearGameOverTimers]);
@@ -246,15 +317,21 @@ export default function App() {
       clearedRows: number[],
       clearedCols: number[],
       originRow: number,
-      originCol: number
+      originCol: number,
+      boardColors?: number[][],
+      fallbackColor = 5
     ) => {
       if (clearedRows.length === 0 && clearedCols.length === 0) return;
       const animStyle =
         CLEAR_ANIMS[clearAnimIndexRef.current % CLEAR_ANIMS.length];
       clearAnimIndexRef.current += 1;
 
+      const stamp = Date.now();
       const clearedList: ClearingTile[] = [];
+      const particles: ClearParticle[] = [];
+      const shapes: ('dot' | 'diamond' | 'bar')[] = ['dot', 'diamond', 'bar'];
       const seen = new Set<string>();
+
       const pushCell = (r: number, c: number) => {
         const key = `${r},${c}`;
         if (seen.has(key)) return;
@@ -262,10 +339,12 @@ export default function App() {
         const dist = Math.hypot(r - originRow, c - originCol);
         const dx = (c - originCol) * 5;
         const dy = (r - originRow) * 5;
+        const cellClr = boardColors?.[r]?.[c] || fallbackColor;
         clearedList.push({
-          id: `${key}-${Date.now()}`,
+          id: `${key}-${stamp}`,
           row: r,
           col: c,
+          color: cellClr,
           anim: animStyle,
           delayMs: Math.min(110, Math.round(dist * 16)),
           scatter: {
@@ -273,6 +352,34 @@ export default function App() {
             y: Math.round(dy === 0 ? -14 : dy),
           },
         });
+
+        if (particles.length < 28) {
+          const paletteEntry =
+            BLOCK_COLOR_PALETTE[(r + c + particles.length) % BLOCK_COLOR_PALETTE.length];
+          const baseXPct = ((c + 0.5) / GRID_SIZE) * 100;
+          const baseYPct = ((r + 0.5) / GRID_SIZE) * 100;
+          const burstCount = particles.length < 16 ? 2 : 1;
+          for (let i = 0; i < burstCount; i++) {
+            const angle = ((r * 7 + c * 11 + i * 5) % 12) * (Math.PI / 6);
+            const radius = 26 + ((r * 3 + c * 5 + i * 17) % 34);
+            const pClr =
+              i === 0
+                ? paletteEntry.blockBg
+                : BLOCK_COLOR_PALETTE[(cellClr + i) % BLOCK_COLOR_PALETTE.length].blockBg;
+            particles.push({
+              id: `pt-${key}-${i}-${stamp}`,
+              xPercent: baseXPct,
+              yPercent: baseYPct,
+              dx: Math.round(Math.cos(angle) * radius),
+              dy: Math.round(Math.sin(angle) * radius - 14),
+              rot: ((r + c + i) % 2 === 0 ? 1 : -1) * (120 + ((r * 19 + i * 47) % 160)),
+              color: pClr,
+              size: i === 0 ? 7 : 5,
+              shape: shapes[(r + c + i) % shapes.length],
+              delayMs: Math.min(90, Math.round(dist * 12)),
+            });
+          }
+        }
       };
 
       for (const r of clearedRows) {
@@ -283,10 +390,15 @@ export default function App() {
       }
 
       setClearingTiles(clearedList);
+      setClearParticles(particles);
       if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
       clearTimerRef.current = window.setTimeout(() => {
         setClearingTiles([]);
       }, 360);
+      if (particleTimerRef.current) window.clearTimeout(particleTimerRef.current);
+      particleTimerRef.current = window.setTimeout(() => {
+        setClearParticles([]);
+      }, 640);
     },
     []
   );
@@ -300,13 +412,13 @@ export default function App() {
           id: popupId,
           text,
           subtext,
-          xPercent: Math.min(86, Math.max(14, (centerCol / GRID_SIZE) * 100)),
-          yPercent: Math.min(86, Math.max(14, (centerRow / GRID_SIZE) * 100)),
+          xPercent: Math.min(84, Math.max(16, (centerCol / GRID_SIZE) * 100)),
+          yPercent: Math.min(84, Math.max(16, (centerRow / GRID_SIZE) * 100)),
         },
       ]);
       window.setTimeout(() => {
         setScorePopups((prev) => prev.filter((p) => p.id !== popupId));
-      }, 800);
+      }, 860);
     },
     []
   );
@@ -314,11 +426,13 @@ export default function App() {
   const resetVisualTransients = useCallback(() => {
     clearGameOverTimers();
     if (clearTimerRef.current) window.clearTimeout(clearTimerRef.current);
+    if (particleTimerRef.current) window.clearTimeout(particleTimerRef.current);
     if (placeTimerRef.current) window.clearTimeout(placeTimerRef.current);
     setSelectedSlot(null);
     setDragState(null);
     setHoverTarget(null);
     setClearingTiles([]);
+    setClearParticles([]);
     setJustPlacedCells(new Set());
     setScorePopups([]);
     setGameOverPhase('NONE');
@@ -350,8 +464,10 @@ export default function App() {
           move.centerCol
         );
         soundFX.playClear(totalLines, move.newCombo);
+        haptics.playClear(totalLines);
       } else {
         soundFX.playPlace();
+        haptics.playPlace();
       }
 
       const subtext = move.autoPlaced
@@ -437,6 +553,7 @@ export default function App() {
   const handleUpdateSettings = useCallback((next: GameSettings) => {
     setSettings(next);
     soundFX.setEnabled(next.soundEnabled);
+    haptics.setEnabled(next.hapticsEnabled);
     saveSettings(next);
   }, []);
 
@@ -514,6 +631,11 @@ export default function App() {
     startSoloWithSeed();
   }, [activeRoom, currentPlayer, roomClient, startSoloWithSeed]);
 
+  const handleResetBestScore = useCallback(() => {
+    engineRef.current!.resetBestScore();
+    syncSnapshot();
+  }, [syncSnapshot]);
+
   const toggleSound = useCallback(() => {
     handleUpdateSettings({
       ...settings,
@@ -587,10 +709,16 @@ export default function App() {
       }
 
       const engine = engineRef.current!;
-      const piece = engine.getSnapshot().tray[slotIndex];
+      const preSnap = engine.getSnapshot();
+      const piece = preSnap.tray[slotIndex];
       if (!piece || !engine.canPlace(slotIndex, row, col)) {
         soundFX.playInvalid();
         return false;
+      }
+
+      const preBoardWithPiece = preSnap.board.map((r) => [...r]);
+      for (const off of piece.cells) {
+        preBoardWithPiece[row + off.row][col + off.col] = piece.color;
       }
 
       const preview = engine.previewClears(slotIndex, row, col);
@@ -622,7 +750,9 @@ export default function App() {
           preview.rows,
           preview.cols,
           row + piece.rows / 2,
-          col + piece.cols / 2
+          col + piece.cols / 2,
+          preBoardWithPiece,
+          piece.color
         );
 
         if (settings.shiftColorsOnClear) {
@@ -631,8 +761,10 @@ export default function App() {
         }
 
         soundFX.playClear(result.linesCleared, result.newCombo);
+        haptics.playClear(result.linesCleared);
       } else {
         soundFX.playPlace();
+        haptics.playPlace();
       }
 
       const centerCol = col + piece.cols / 2;
@@ -886,12 +1018,19 @@ export default function App() {
 
   const ghostCellSet = useMemo(() => {
     const set = new Set<string>();
-    if (!isHoverValid || !activePiece || !hoverTarget) return set;
+    if (
+      !settings.placementGuideEnabled ||
+      !isHoverValid ||
+      !activePiece ||
+      !hoverTarget
+    ) {
+      return set;
+    }
     for (const off of activePiece.cells) {
       set.add(`${hoverTarget.row + off.row},${hoverTarget.col + off.col}`);
     }
     return set;
-  }, [isHoverValid, activePiece, hoverTarget]);
+  }, [settings.placementGuideEnabled, isHoverValid, activePiece, hoverTarget]);
 
   const remoteGhostCellSet = useMemo(() => {
     const set = new Set<string>();
@@ -924,7 +1063,12 @@ export default function App() {
   ]);
 
   const clearPreview = useMemo(() => {
-    if (!isHoverValid || !activePiece || !hoverTarget) {
+    if (
+      !settings.placementGuideEnabled ||
+      !isHoverValid ||
+      !activePiece ||
+      !hoverTarget
+    ) {
       return { rows: new Set<number>(), cols: new Set<number>() };
     }
     const preview = previewLineClears(
@@ -937,7 +1081,13 @@ export default function App() {
       rows: new Set(preview.rows),
       cols: new Set(preview.cols),
     };
-  }, [isHoverValid, activePiece, hoverTarget, displayedBoard]);
+  }, [
+    settings.placementGuideEnabled,
+    isHoverValid,
+    activePiece,
+    hoverTarget,
+    displayedBoard,
+  ]);
 
   const floatingCellPx = useMemo(() => {
     const rect = boardRef.current?.getBoundingClientRect();
@@ -971,7 +1121,16 @@ export default function App() {
     screen === 'PLAYING' &&
     (!isMultiplayer || activeRoom?.gameType === 'block_blast');
   const backdropStage = isBlockBlastPlayScreen ? activeStage : THEME_STAGES[0];
-  const appBgStyle = { backgroundColor: backdropStage.appBg };
+  const colorShiftOffset = settings.shiftColorsOnClear ? effectiveStageIndex : 0;
+  const targetScoreVal = isMultiplayer ? currentPlayer?.score ?? 0 : snapshot.score;
+  const targetSecondaryScoreVal = isMultiplayer
+    ? activeRoom!.teamScore
+    : snapshot.bestScore;
+  const rollingScore = useRollingNumber(targetScoreVal);
+  const rollingSecondaryScore = useRollingNumber(targetSecondaryScoreVal);
+  const activePieceColorStyle = activePiece
+    ? getBlockColorStyle(activePiece.color, colorShiftOffset)
+    : null;
 
   const turnSecondsLeft = Math.ceil(remainingTurnMs / 1000);
   const turnProgressPct = activeRoom?.turnDurationMs
@@ -980,8 +1139,10 @@ export default function App() {
 
   return (
     <div
-      className="relative min-h-[100dvh] text-slate-100 flex flex-col transition-colors duration-700 ease-out"
-      style={appBgStyle}
+      className="relative min-h-[100dvh] text-white flex flex-col transition-colors duration-700 ease-out"
+      style={{
+        backgroundColor: '#2255D6',
+      }}
     >
       <AmbientBackdrop stage={backdropStage} intense={screen === 'PLAYING'} />
 
@@ -999,16 +1160,7 @@ export default function App() {
             setScreen('MULTIPLAYER');
           }}
           onOpenMoreGames={() => setScreen('MORE_GAMES')}
-          onOpenSettings={() => setScreen('SETTINGS')}
-        />
-      )}
-
-      {screen === 'SETTINGS' && (
-        <SettingsView
-          t={t}
-          settings={settings}
-          onUpdateSettings={handleUpdateSettings}
-          onBack={() => setScreen('MENU')}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
       )}
 
@@ -1348,7 +1500,7 @@ export default function App() {
         )}
 
       {isBlockBlastPlayScreen && (
-        <main className="relative z-10 h-[100dvh] sm:min-h-[100dvh] sm:h-auto w-full max-w-[460px] mx-auto px-3 sm:px-5 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] sm:py-6 flex flex-col justify-between gap-2 sm:gap-3.5">
+        <main className="relative z-10 h-[100dvh] sm:min-h-[100dvh] sm:h-auto w-full max-w-[460px] mx-auto px-3 sm:px-5 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] sm:py-6 flex flex-col justify-between gap-2.5 sm:gap-3.5">
           {/* Top Bar */}
           <header className="flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -1359,33 +1511,42 @@ export default function App() {
                   setScreen('MENU');
                 }}
                 aria-label={t.backToMenu}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-white/10 hover:bg-white/10 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
-                style={{ backgroundColor: activeStage.boardBg }}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-white border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none flex items-center justify-center text-[#131C33] transition-all cursor-pointer"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white whitespace-nowrap truncate flex items-baseline gap-1.5">
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_0_#131C33] whitespace-nowrap truncate flex items-baseline gap-1.5">
                 <span>{t.appTitle}</span>
-                <span className="text-[0.5em] font-semibold tracking-normal text-sky-400">
-                  Multiplayer
-                </span>
+                {isMultiplayer && (
+                  <span className="text-[0.52em] font-extrabold tracking-normal text-[#FFD22E] drop-shadow-[0_2px_0_#131C33]">
+                    Multiplayer
+                  </span>
+                )}
               </h1>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-label={t.settings}
+                className="min-w-[42px] min-h-[42px] sm:min-w-[44px] sm:min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-white border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none flex items-center justify-center text-[#131C33] transition-all cursor-pointer"
+              >
+                <Settings className="w-5 h-5" />
+              </button>
+
+              <button
+                type="button"
                 onClick={toggleSound}
                 aria-label={
                   settings.soundEnabled ? t.soundToggleMute : t.soundToggleUnmute
                 }
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-white/10 hover:bg-white/10 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
-                style={{ backgroundColor: activeStage.boardBg }}
+                className="min-w-[42px] min-h-[42px] sm:min-w-[44px] sm:min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-white border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none flex items-center justify-center text-[#131C33] transition-all cursor-pointer"
               >
                 {settings.soundEnabled ? (
                   <Volume2 className="w-5 h-5" />
                 ) : (
-                  <VolumeX className="w-5 h-5 text-slate-500" />
+                  <VolumeX className="w-5 h-5 text-slate-400" />
                 )}
               </button>
 
@@ -1400,8 +1561,7 @@ export default function App() {
                     }
                   }}
                   aria-label={t.restart}
-                  className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-white/10 hover:bg-white/10 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
-                  style={{ backgroundColor: activeStage.boardBg }}
+                  className="min-w-[42px] min-h-[42px] sm:min-w-[44px] sm:min-h-[44px] px-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none flex items-center justify-center text-[#131C33] transition-all cursor-pointer"
                 >
                   <RotateCcw className="w-5 h-5" />
                 </button>
@@ -1409,60 +1569,65 @@ export default function App() {
             </div>
           </header>
 
-          {/* Score & Best/Team Score Strip */}
+          {/* Pop-Art Cream HUD: Score & Best/Team Score Cards */}
           <section
             aria-label={t.score}
             className="grid grid-cols-2 gap-2.5 shrink-0"
           >
-            <div
-              className="border border-white/10 rounded-2xl px-4 py-2 flex items-center justify-between transition-colors duration-700"
-              style={{ backgroundColor: activeStage.boardBg }}
-            >
+            <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between">
               <div>
-                <div className="text-[11px] font-medium text-slate-400">
+                <div className="text-[11px] font-extrabold text-slate-600">
                   {t.score}
                 </div>
-                <div className="font-display text-2xl sm:text-3xl font-bold text-white tabular-nums leading-tight">
-                  {isMultiplayer ? currentPlayer?.score ?? 0 : snapshot.score}
+                <div
+                  className={`font-display text-2xl sm:text-3xl font-extrabold text-[#131C33] tabular-nums leading-tight origin-left ${
+                    rollingScore.bumping ? 'animate-score-bump' : ''
+                  }`}
+                >
+                  {rollingScore.display}
                 </div>
               </div>
               {(isMultiplayer ? activeRoom!.combo : snapshot.combo) > 1 ? (
                 <div className="text-right">
-                  <div className="text-[11px] text-slate-400 font-medium">
+                  <div className="text-[10px] font-bold text-slate-500">
                     {t.combo}
                   </div>
-                  <div
-                    className="font-display text-lg font-bold tabular-nums leading-tight"
-                    style={{ color: activeStage.accentColor }}
-                  >
+                  <div className="font-display text-lg font-extrabold tabular-nums leading-tight text-[#D62E22]">
                     x{isMultiplayer ? activeRoom!.combo : snapshot.combo}
                   </div>
                 </div>
               ) : (
                 <div className="text-right">
-                  <div className="text-[11px] text-slate-500 font-medium">
+                  <div className="text-[10px] font-bold text-slate-500">
                     {t.colorLabel}
                   </div>
-                  <div className="text-xs font-semibold text-slate-300">
-                    {activeStageName}
+                  <div className="text-xs font-extrabold text-[#131C33] flex items-center justify-end gap-1.5">
+                    <span
+                      className="w-3 h-3 rounded-full inline-block border border-[#131C33]"
+                      style={{ backgroundColor: activeStage.blockBg }}
+                    />
+                    <span>{activeStageName}</span>
                   </div>
                 </div>
               )}
             </div>
 
-            <div
-              className="border border-white/10 rounded-2xl px-4 py-2 flex items-center justify-between transition-colors duration-700"
-              style={{ backgroundColor: activeStage.boardBg }}
-            >
+            <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between">
               <div>
-                <div className="text-[11px] font-medium text-slate-400">
+                <div className="text-[11px] font-extrabold text-slate-600">
                   {isMultiplayer ? t.teamScore : t.bestScore}
                 </div>
-                <div className="font-display text-2xl sm:text-3xl font-bold text-amber-400 tabular-nums leading-tight">
-                  {isMultiplayer ? activeRoom!.teamScore : snapshot.bestScore}
+                <div
+                  className={`font-display text-2xl sm:text-3xl font-extrabold text-[#131C33] tabular-nums leading-tight origin-left ${
+                    rollingSecondaryScore.bumping ? 'animate-score-bump' : ''
+                  }`}
+                >
+                  {rollingSecondaryScore.display}
                 </div>
               </div>
-              <Trophy className="w-5 h-5 text-amber-400/75 shrink-0" />
+              <div className="w-9 h-9 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center shrink-0">
+                <Trophy className="w-4.5 h-4.5 text-[#131C33]" />
+              </div>
             </div>
           </section>
 
@@ -1470,21 +1635,20 @@ export default function App() {
           {isMultiplayer && activeRoom && (
             <section
               aria-label={t.ranking}
-              className="border border-white/10 rounded-2xl p-2.5 space-y-2 shrink-0 transition-colors duration-700"
-              style={{ backgroundColor: activeStage.boardBg }}
+              className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] rounded-2xl p-2.5 space-y-2 shrink-0"
             >
               {/* Room title + Turn status + 15s timer */}
               <div className="flex items-center justify-between gap-2 px-1">
                 <div className="min-w-0 flex items-center gap-2">
-                  <span className="font-display text-xs font-bold text-white truncate">
+                  <span className="font-display text-xs font-extrabold text-[#131C33] truncate">
                     {activeRoom.name}
                   </span>
-                  <span className="text-slate-500" aria-hidden="true">
+                  <span className="text-slate-400" aria-hidden="true">
                     ·
                   </span>
                   <span
-                    className={`text-xs font-semibold truncate ${
-                      isMyTurn ? 'text-emerald-400' : 'text-slate-300'
+                    className={`text-xs font-extrabold truncate ${
+                      isMyTurn ? 'text-[#159E42]' : 'text-slate-600'
                     }`}
                   >
                     {activeRoom.players.length < 2
@@ -1498,14 +1662,14 @@ export default function App() {
                 <div className="flex items-center gap-2 shrink-0">
                   {!activeRoom.gameOver && (
                     <div
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono-code text-sm font-extrabold tabular-nums transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border-2 border-[#131C33] font-mono-code text-sm font-extrabold tabular-nums transition-colors ${
                         !activeRoom.turnDeadline
-                          ? 'bg-sky-500/15 border-sky-400/40 text-sky-300'
+                          ? 'bg-[#8CF0FF] text-[#131C33]'
                           : turnSecondsLeft <= 3
-                          ? 'bg-rose-500/20 border-rose-400/70 text-rose-300'
+                          ? 'bg-[#FF9A92] text-[#131C33]'
                           : turnSecondsLeft <= 5
-                          ? 'bg-amber-500/20 border-amber-400/70 text-amber-300'
-                          : 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300'
+                          ? 'bg-[#FFD22E] text-[#131C33]'
+                          : 'bg-[#8CEFA9] text-[#131C33]'
                       }`}
                     >
                       <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -1522,25 +1686,25 @@ export default function App() {
                       setScreen('MENU');
                     }}
                     aria-label={t.leaveRoom}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-black/25 hover:bg-black/40 text-[11px] font-medium text-slate-300 inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+                    className="min-h-[32px] px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border-2 border-[#131C33] text-[11px] font-bold text-[#131C33] inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
 
-              {/* 15s Timer progress bar (always visible during active game) */}
+              {/* 15s Timer progress bar */}
               {!activeRoom.gameOver && (
-                <div className="h-1.5 w-full rounded-full bg-black/35 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-slate-200 border border-[#131C33] overflow-hidden">
                   <div
                     className={`h-full transition-[width] duration-100 ease-linear ${
                       !activeRoom.turnDeadline
-                        ? 'bg-sky-400/70'
+                        ? 'bg-[#06D6FA]'
                         : turnSecondsLeft <= 3
-                        ? 'bg-rose-400'
+                        ? 'bg-[#FF5A4E]'
                         : turnSecondsLeft <= 5
-                        ? 'bg-amber-400'
-                        : 'bg-emerald-400'
+                        ? 'bg-[#FFD22E]'
+                        : 'bg-[#34D366]'
                     }`}
                     style={{
                       width: activeRoom.turnDeadline
@@ -1559,18 +1723,18 @@ export default function App() {
                   return (
                     <div
                       key={p.id}
-                      className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 text-xs tabular-nums transition-colors ${
+                      className={`px-2.5 py-1.5 rounded-xl border-2 flex items-center justify-between gap-2 text-xs tabular-nums transition-colors ${
                         isTurn
-                          ? 'bg-emerald-500/15 border-emerald-400/70 text-white'
+                          ? 'bg-[#8CEFA9] border-[#131C33] text-[#131C33]'
                           : isMe
-                          ? 'bg-white/10 border-white/25 text-slate-200'
-                          : 'bg-black/20 border-white/5 text-slate-400'
+                          ? 'bg-[#FFFDF5] border-[#131C33] text-[#131C33]'
+                          : 'bg-slate-100 border-slate-300 text-slate-600'
                       }`}
                     >
-                      <span className="truncate font-medium">
+                      <span className="truncate font-bold">
                         {idx + 1}. {p.name}
                       </span>
-                      <span className="font-display font-bold text-emerald-400 shrink-0">
+                      <span className="font-display font-extrabold text-[#131C33] shrink-0">
                         {p.score}
                       </span>
                     </div>
@@ -1580,21 +1744,26 @@ export default function App() {
             </section>
           )}
 
-          {/* 8x8 Block Blast Board */}
+          {/* 8x8 Ink-Navy Grid Board with Cyan Outer Halo */}
           <section className="relative flex-1 min-h-0 flex items-center justify-center">
             <div
               ref={boardRef}
+              data-no-bg-drag="true"
               onPointerMove={handleBoardPointerMove}
               onPointerUp={handleBoardClick}
               onPointerLeave={() => {
                 if (!dragState) setHoverTarget(null);
               }}
-              className={`relative aspect-square border border-white/12 rounded-2xl p-2 sm:p-2.5 shadow-2xl touch-none select-none transition-colors duration-700 ${
+              className={`relative aspect-square border-[3px] border-[#0B1120] rounded-2xl p-2 sm:p-2.5 touch-none select-none transition-colors duration-500 ${
                 isMultiplayer
                   ? 'w-[min(86vw,38dvh,390px)] sm:w-[min(90vw,420px)]'
                   : 'w-[min(88vw,47dvh,410px)] sm:w-[min(90vw,420px)]'
               }`}
-              style={{ backgroundColor: activeStage.boardBg }}
+              style={{
+                backgroundColor: '#131C33',
+                boxShadow:
+                  '0 0 28px rgba(6, 214, 250, 0.35), 0 6px 0 #0B1120',
+              }}
             >
               <div className="grid grid-cols-8 grid-rows-8 gap-1 sm:gap-1.5 w-full h-full">
                 {displayedBoard.map((rowArr, r) =>
@@ -1617,14 +1786,34 @@ export default function App() {
                           !isRemoteGhost &&
                           !isGameOverFilled
                             ? {
-                                backgroundColor: activeStage.cellEmptyBg,
-                                boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.5)',
+                                backgroundColor: '#1B2747',
+                                boxShadow:
+                                  'inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(11, 17, 32, 0.5)',
                               }
                             : undefined
                         }
                       >
+                        {/* Luminous Clear-Line Preview Highlight */}
+                        {cellColor === 0 &&
+                          !isGhost &&
+                          !isRemoteGhost &&
+                          !isGameOverFilled &&
+                          willClear &&
+                          activePieceColorStyle && (
+                            <div
+                              className="absolute inset-0 rounded-[6px] pointer-events-none animate-clear-slot-shimmer"
+                              style={{
+                                backgroundColor: '#FFFDF5',
+                                opacity: 0.34,
+                                boxShadow: `inset 0 0 0 1.5px ${activePieceColorStyle.topBevel}`,
+                              }}
+                            />
+                          )}
+
                         {cellColor !== 0 && (
                           <BlockTile
+                            colorId={cellColor}
+                            stageShift={colorShiftOffset}
                             stage={activeStage}
                             material={settings.materialTheme}
                             highlightClear={willClear}
@@ -1633,6 +1822,8 @@ export default function App() {
                         )}
                         {cellColor === 0 && isGameOverFilled && (
                           <BlockTile
+                            colorId={((r + c) % 6) + 1}
+                            stageShift={colorShiftOffset}
                             stage={activeStage}
                             material={settings.materialTheme}
                             justPlaced
@@ -1643,6 +1834,8 @@ export default function App() {
                           isGhost &&
                           activePiece && (
                             <BlockTile
+                              colorId={activePiece.color}
+                              stageShift={colorShiftOffset}
                               stage={activeStage}
                               material={settings.materialTheme}
                               ghost
@@ -1665,7 +1858,7 @@ export default function App() {
                 )}
               </div>
 
-              {/* Transient Clearing Tiles Overlay (Varied Explosions) */}
+              {/* Transient Clearing Tiles Overlay */}
               {clearingTiles.length > 0 && (
                 <div className="absolute inset-2 sm:inset-2.5 grid grid-cols-8 grid-rows-8 gap-1 sm:gap-1.5 pointer-events-none">
                   {clearingTiles.map((tile) => (
@@ -1677,6 +1870,8 @@ export default function App() {
                       }}
                     >
                       <BlockTile
+                        colorId={tile.color}
+                        stageShift={colorShiftOffset}
                         stage={activeStage}
                         material={settings.materialTheme}
                         clearing
@@ -1690,21 +1885,53 @@ export default function App() {
                 </div>
               )}
 
+              {/* Confetti Burst Particles */}
+              {clearParticles.length > 0 && (
+                <div className="absolute inset-2 sm:inset-2.5 pointer-events-none overflow-visible z-20">
+                  {clearParticles.map((p) => (
+                    <span
+                      key={p.id}
+                      className="absolute animate-confetti-particle"
+                      style={
+                        {
+                          left: `${p.xPercent}%`,
+                          top: `${p.yPercent}%`,
+                          width: p.shape === 'bar' ? `${p.size + 3}px` : `${p.size}px`,
+                          height: p.shape === 'bar' ? `${Math.max(3, p.size - 3)}px` : `${p.size}px`,
+                          backgroundColor: p.color,
+                          borderRadius:
+                            p.shape === 'dot'
+                              ? '9999px'
+                              : p.shape === 'diamond'
+                              ? '2px'
+                              : '3px',
+                          border: '1px solid rgba(19, 28, 51, 0.45)',
+                          animationDelay: `${p.delayMs}ms`,
+                          '--px': `${p.dx}px`,
+                          '--py': `${p.dy}px`,
+                          '--pr': `${p.rot}deg`,
+                        } as React.CSSProperties
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+
               {/* Floating Score Popups */}
               {scorePopups.map((popup) => (
                 <div
                   key={popup.id}
-                  className="absolute pointer-events-none z-20 text-center animate-float-score"
+                  className="absolute pointer-events-none z-30 text-center animate-float-score"
                   style={{
                     left: `${popup.xPercent}%`,
                     top: `${popup.yPercent}%`,
                   }}
                 >
-                  <div className="font-display text-2xl font-extrabold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] tabular-nums">
+                  <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#FFD22E] drop-shadow-[0_3px_0_#131C33] tabular-nums">
                     {popup.text}
                   </div>
                   {popup.subtext && (
-                    <div className="font-display text-xs font-bold text-slate-100 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                    <div className="font-display text-xs sm:text-sm font-extrabold text-white drop-shadow-[0_2px_0_#131C33] whitespace-nowrap">
                       {popup.subtext}
                     </div>
                   )}
@@ -1713,240 +1940,248 @@ export default function App() {
 
               {/* Game Over Overlay */}
               {displayedGameOver && gameOverPhase === 'MODAL' && (
-                <div className="absolute inset-0 z-30 rounded-2xl bg-[#090E1A]/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
-                  <div className="text-xs font-medium text-slate-400 mb-1">
-                    {t.noMovesLeft}
+                <div className="absolute inset-0 z-30 rounded-[13px] bg-[#0B1120]/78 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+                  <div className="w-full max-w-[290px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_6px_0_#131C33]">
+                    <div className="text-xs font-bold text-slate-500 mb-1">
+                      {t.noMovesLeft}
+                    </div>
+                    <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#131C33] mb-4">
+                      {t.gameOver}
+                    </h2>
+
+                    <div className="grid grid-cols-2 gap-2.5 mb-4">
+                      <div className="bg-slate-100 border-2 border-[#131C33] rounded-xl py-2.5 px-2">
+                        <div className="text-[11px] font-bold text-slate-600">
+                          {isMultiplayer ? t.teamScore : t.score}
+                        </div>
+                        <div className="font-display text-2xl font-extrabold text-[#131C33] tabular-nums">
+                          {isMultiplayer ? activeRoom!.teamScore : snapshot.score}
+                        </div>
+                      </div>
+                      <div className="bg-slate-100 border-2 border-[#131C33] rounded-xl py-2.5 px-2">
+                        <div className="text-[11px] font-bold text-slate-600">
+                          {t.clearedLines}
+                        </div>
+                        <div className="font-display text-2xl font-extrabold text-[#159E42] tabular-nums">
+                          {isMultiplayer
+                            ? activeRoom!.totalLinesCleared
+                            : snapshot.totalLinesCleared}
+                        </div>
+                      </div>
+                    </div>
+
+                    {isMultiplayer && activeRoom && (
+                      <div className="mb-4 bg-slate-100 border-2 border-[#131C33] rounded-xl p-2.5 text-left space-y-1">
+                        <div className="text-[11px] font-bold text-slate-600">
+                          {activeRoom.name} · {t.ranking}
+                        </div>
+                        {[...activeRoom.players]
+                          .sort((a, b) => b.score - a.score)
+                          .map((p, idx) => (
+                            <div
+                              key={p.id}
+                              className="flex items-center justify-between text-xs tabular-nums"
+                            >
+                              <span className="font-bold text-[#131C33] truncate">
+                                {idx + 1}. {p.name}
+                              </span>
+                              <span className="font-extrabold text-[#D97706]">
+                                {p.score}
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+
+                    {!isMultiplayer || currentPlayer?.isHost ? (
+                      <button
+                        type="button"
+                        onClick={handleRestart}
+                        className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-[#34D366] hover:bg-[#4ADE80] active:translate-y-[2px] active:shadow-none border-2 border-[#131C33] shadow-[0_4px_0_#131C33] font-display text-base font-extrabold text-[#131C33] transition-all cursor-pointer whitespace-nowrap"
+                      >
+                        {isMultiplayer ? t.restartForAll : t.playAgain}
+                      </button>
+                    ) : (
+                      <div className="text-xs font-bold text-slate-600">
+                        {t.waitingForHost}
+                      </div>
+                    )}
                   </div>
-                  <h2 className="font-display text-3xl font-extrabold text-white mb-5">
-                    {t.gameOver}
-                  </h2>
-
-                  <div className="w-full max-w-[260px] grid grid-cols-2 gap-3 mb-5">
-                    <div className="bg-[#161F33] border border-slate-700/70 rounded-xl py-3 px-2">
-                      <div className="text-[11px] text-slate-400">
-                        {isMultiplayer ? t.teamScore : t.score}
-                      </div>
-                      <div className="font-display text-2xl font-bold text-white tabular-nums">
-                        {isMultiplayer ? activeRoom!.teamScore : snapshot.score}
-                      </div>
-                    </div>
-                    <div className="bg-[#161F33] border border-slate-700/70 rounded-xl py-3 px-2">
-                      <div className="text-[11px] text-slate-400">
-                        {t.clearedLines}
-                      </div>
-                      <div className="font-display text-2xl font-bold text-emerald-400 tabular-nums">
-                        {isMultiplayer
-                          ? activeRoom!.totalLinesCleared
-                          : snapshot.totalLinesCleared}
-                      </div>
-                    </div>
-                  </div>
-
-                  {isMultiplayer && activeRoom && (
-                    <div className="w-full max-w-[280px] mb-5 bg-[#161F33] border border-slate-700/70 rounded-xl p-3 text-left space-y-1.5">
-                      <div className="text-[11px] font-medium text-slate-400">
-                        {activeRoom.name} · {t.ranking}
-                      </div>
-                      {[...activeRoom.players]
-                        .sort((a, b) => b.score - a.score)
-                        .map((p, idx) => (
-                          <div
-                            key={p.id}
-                            className="flex items-center justify-between text-xs tabular-nums"
-                          >
-                            <span className="text-slate-200 truncate">
-                              {idx + 1}. {p.name}
-                            </span>
-                            <span className="font-bold text-amber-400">
-                              {p.score}
-                            </span>
-                          </div>
-                        ))}
-                    </div>
-                  )}
-
-                  {!isMultiplayer || currentPlayer?.isHost ? (
-                    <button
-                      type="button"
-                      onClick={handleRestart}
-                      className="w-full max-w-[240px] min-h-[48px] px-6 py-3 rounded-xl bg-white hover:bg-slate-100 active:scale-[0.98] font-display text-base font-bold text-slate-950 transition-all cursor-pointer whitespace-nowrap"
-                    >
-                      {isMultiplayer ? t.restartForAll : t.playAgain}
-                    </button>
-                  ) : (
-                    <div className="text-xs text-slate-400">
-                      {t.waitingForHost}
-                    </div>
-                  )}
                 </div>
               )}
             </div>
           </section>
 
-          {/* Bottom Tray: 3 Blocks in Solo, 1 Block (Active or Dimmed/Locked) in Multiplayer */}
+          {/* Bottom Pop-Art Double-Framed Dock: Cream Bezel + Deep Cobalt-Navy Tray */}
           <section
             aria-label={t.appTitle}
-            className="border border-white/10 rounded-2xl px-2 py-2 sm:py-3.5 shrink-0 touch-none select-none transition-colors duration-700"
-            style={{ backgroundColor: activeStage.boardBg }}
+            data-no-bg-drag="true"
+            className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_5px_0_#131C33] rounded-2xl p-1.5 shrink-0 touch-none select-none"
           >
-            {isMultiplayer ? (
-              <div className="flex flex-col items-center justify-center min-h-[96px] sm:min-h-[120px] gap-1">
-                {currentPlayer ? (
-                  <>
-                    {(() => {
-                      const myPiece = currentPlayer.assignedPiece;
-                      const fits = canPieceFitBoard(displayedBoard, myPiece);
-                      const isDraggingThis =
-                        dragState?.slotIndex === 0 && dragState.moved;
-                      const isSelected = selectedSlot === 0;
-                      const miniCell =
-                        Math.max(myPiece.rows, myPiece.cols) >= 4 ? 19 : 24;
+            <div className="bg-[#162756] border-2 border-[#131C33] rounded-xl px-2 py-2 sm:py-3">
+              {isMultiplayer ? (
+                <div className="flex flex-col items-center justify-center min-h-[92px] sm:min-h-[114px] gap-1">
+                  {currentPlayer ? (
+                    <>
+                      {(() => {
+                        const myPiece = currentPlayer.assignedPiece;
+                        const fits = canPieceFitBoard(displayedBoard, myPiece);
+                        const isDraggingThis =
+                          dragState?.slotIndex === 0 && dragState.moved;
+                        const isSelected = selectedSlot === 0;
+                        const miniCell =
+                          Math.max(myPiece.rows, myPiece.cols) >= 4 ? 19 : 24;
 
-                      return (
-                        <button
-                          type="button"
-                          disabled={!isMyTurn}
-                          aria-label={t.yourBlockLabel}
-                          onPointerDown={(e) => {
-                            if (!isMyTurn || displayedGameOver) return;
-                            e.preventDefault();
-                            soundFX.playPickup();
-                            dragPosRef.current = { x: e.clientX, y: e.clientY };
-                            setDragState({
-                              slotIndex: 0,
-                              pointerId: e.pointerId,
-                              pointerType: e.pointerType,
-                              startX: e.clientX,
-                              startY: e.clientY,
-                              moved: false,
-                            });
-                          }}
-                          className={`relative px-8 h-24 rounded-xl flex items-center justify-center transition-all duration-200 touch-none ${
-                            isMyTurn
-                              ? isSelected
-                                ? 'bg-white/10 ring-2 ring-white/80 scale-105 cursor-grab active:cursor-grabbing'
-                                : 'bg-white/5 hover:bg-white/10 ring-1 ring-emerald-400/50 cursor-grab active:cursor-grabbing'
-                              : 'opacity-35 cursor-not-allowed'
-                          } ${isDraggingThis ? 'opacity-20 scale-95' : ''}`}
-                        >
-                          <div
-                            className="grid gap-[2px]"
-                            style={{
-                              gridTemplateRows: `repeat(${myPiece.rows}, ${miniCell}px)`,
-                              gridTemplateColumns: `repeat(${myPiece.cols}, ${miniCell}px)`,
+                        return (
+                          <button
+                            type="button"
+                            disabled={!isMyTurn}
+                            aria-label={t.yourBlockLabel}
+                            onPointerDown={(e) => {
+                              if (!isMyTurn || displayedGameOver) return;
+                              e.preventDefault();
+                              soundFX.playPickup();
+                              dragPosRef.current = { x: e.clientX, y: e.clientY };
+                              setDragState({
+                                slotIndex: 0,
+                                pointerId: e.pointerId,
+                                pointerType: e.pointerType,
+                                startX: e.clientX,
+                                startY: e.clientY,
+                                moved: false,
+                              });
                             }}
+                            className={`relative px-8 h-24 rounded-xl flex items-center justify-center transition-all duration-200 touch-none ${
+                              isMyTurn
+                                ? isSelected
+                                  ? 'bg-white/15 ring-2 ring-[#FFD22E] scale-105 cursor-grab active:cursor-grabbing'
+                                  : 'bg-white/5 hover:bg-white/10 ring-1 ring-[#34D366]/65 cursor-grab active:cursor-grabbing'
+                                : 'opacity-40 cursor-not-allowed'
+                            } ${isDraggingThis ? 'opacity-20 scale-95' : ''}`}
                           >
-                            {myPiece.cells.map((cell, idx) => (
-                              <div
-                                key={idx}
-                                style={{
-                                  gridRowStart: cell.row + 1,
-                                  gridColumnStart: cell.col + 1,
-                                }}
-                              >
-                                <BlockTile
-                                  stage={activeStage}
-                                  material={settings.materialTheme}
-                                  dimmed={!isMyTurn || !fits}
-                                />
-                              </div>
-                            ))}
-                          </div>
-                          {!isMyTurn && (
-                            <div className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#0D1321] border border-slate-700 flex items-center justify-center text-slate-300">
-                              <Lock className="w-3 h-3" />
+                            <div
+                              className="grid gap-[2px]"
+                              style={{
+                                gridTemplateRows: `repeat(${myPiece.rows}, ${miniCell}px)`,
+                                gridTemplateColumns: `repeat(${myPiece.cols}, ${miniCell}px)`,
+                              }}
+                            >
+                              {myPiece.cells.map((cell, idx) => (
+                                <div
+                                  key={idx}
+                                  style={{
+                                    gridRowStart: cell.row + 1,
+                                    gridColumnStart: cell.col + 1,
+                                  }}
+                                >
+                                  <BlockTile
+                                    colorId={myPiece.color}
+                                    stageShift={colorShiftOffset}
+                                    stage={activeStage}
+                                    material={settings.materialTheme}
+                                    dimmed={!isMyTurn || !fits}
+                                  />
+                                </div>
+                              ))}
                             </div>
-                          )}
-                        </button>
-                      );
-                    })()}
-                    <div
-                      className={`text-[11px] font-medium ${
-                        isMyTurn ? 'text-emerald-300' : 'text-slate-400'
-                      }`}
-                    >
-                      {isMyTurn ? t.yourBlockLabel : t.waitYourTurnHint}
-                    </div>
-                  </>
-                ) : null}
-              </div>
-            ) : (
-              <div className="grid grid-cols-3 gap-2 items-center min-h-[88px] sm:min-h-[116px]">
-                {Array.from({ length: TRAY_SIZE }).map((_, slotIdx) => {
-                  const piece = snapshot.tray[slotIdx];
-                  const isDraggingThis =
-                    dragState?.slotIndex === slotIdx && dragState.moved;
-                  const isSelected = selectedSlot === slotIdx;
-                  const fits =
-                    piece && !piece.used
-                      ? engineRef.current!.canPieceFitAnywhere(slotIdx)
-                      : false;
-
-                  if (!piece || piece.used) {
-                    return (
+                            {!isMyTurn && (
+                              <div className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#FFFDF5] border-2 border-[#131C33] flex items-center justify-center text-[#131C33]">
+                                <Lock className="w-3 h-3" />
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })()}
                       <div
-                        key={slotIdx}
-                        className="h-22 sm:h-24 flex items-center justify-center"
-                      />
-                    );
-                  }
-
-                  const miniCell =
-                    Math.max(piece.rows, piece.cols) >= 4 ? 17 : 21;
-
-                  return (
-                    <button
-                      key={slotIdx}
-                      type="button"
-                      aria-label={`Block ${slotIdx + 1}`}
-                      onPointerDown={(e) => {
-                        if (snapshot.gameOver) return;
-                        e.preventDefault();
-                        soundFX.playPickup();
-                        dragPosRef.current = { x: e.clientX, y: e.clientY };
-                        setDragState({
-                          slotIndex: slotIdx,
-                          pointerId: e.pointerId,
-                          pointerType: e.pointerType,
-                          startX: e.clientX,
-                          startY: e.clientY,
-                          moved: false,
-                        });
-                      }}
-                      className={`relative h-22 sm:h-28 rounded-xl flex items-center justify-center transition-transform duration-150 touch-none cursor-grab active:cursor-grabbing ${
-                        isSelected
-                          ? 'bg-white/10 ring-2 ring-white/80 scale-105'
-                          : 'hover:bg-white/5'
-                      } ${isDraggingThis ? 'opacity-20 scale-95' : 'opacity-100'}`}
-                    >
-                      <div
-                        className="grid gap-[2px]"
-                        style={{
-                          gridTemplateRows: `repeat(${piece.rows}, ${miniCell}px)`,
-                          gridTemplateColumns: `repeat(${piece.cols}, ${miniCell}px)`,
-                        }}
+                        className={`text-[11px] font-bold ${
+                          isMyTurn ? 'text-[#8CEFA9]' : 'text-blue-200/80'
+                        }`}
                       >
-                        {piece.cells.map((cell, idx) => (
-                          <div
-                            key={idx}
-                            style={{
-                              gridRowStart: cell.row + 1,
-                              gridColumnStart: cell.col + 1,
-                            }}
-                          >
-                            <BlockTile
-                              stage={activeStage}
-                              material={settings.materialTheme}
-                              dimmed={!fits}
-                            />
-                          </div>
-                        ))}
+                        {isMyTurn ? t.yourBlockLabel : t.waitYourTurnHint}
                       </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+                    </>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-2 items-center min-h-[84px] sm:min-h-[112px]">
+                  {Array.from({ length: TRAY_SIZE }).map((_, slotIdx) => {
+                    const piece = snapshot.tray[slotIdx];
+                    const isDraggingThis =
+                      dragState?.slotIndex === slotIdx && dragState.moved;
+                    const isSelected = selectedSlot === slotIdx;
+                    const fits =
+                      piece && !piece.used
+                        ? engineRef.current!.canPieceFitAnywhere(slotIdx)
+                        : false;
+
+                    if (!piece || piece.used) {
+                      return (
+                        <div
+                          key={slotIdx}
+                          className="h-22 sm:h-24 flex items-center justify-center"
+                        />
+                      );
+                    }
+
+                    const miniCell =
+                      Math.max(piece.rows, piece.cols) >= 4 ? 17 : 21;
+
+                    return (
+                      <button
+                        key={slotIdx}
+                        type="button"
+                        aria-label={`Block ${slotIdx + 1}`}
+                        onPointerDown={(e) => {
+                          if (snapshot.gameOver) return;
+                          e.preventDefault();
+                          soundFX.playPickup();
+                          dragPosRef.current = { x: e.clientX, y: e.clientY };
+                          setDragState({
+                            slotIndex: slotIdx,
+                            pointerId: e.pointerId,
+                            pointerType: e.pointerType,
+                            startX: e.clientX,
+                            startY: e.clientY,
+                            moved: false,
+                          });
+                        }}
+                        className={`relative h-22 sm:h-28 rounded-xl flex items-center justify-center transition-transform duration-150 touch-none cursor-grab active:cursor-grabbing ${
+                          isSelected
+                            ? 'bg-white/15 ring-2 ring-[#FFD22E] scale-105'
+                            : 'hover:bg-white/8'
+                        } ${isDraggingThis ? 'opacity-20 scale-95' : 'opacity-100'}`}
+                      >
+                        <div
+                          className="grid gap-[2px]"
+                          style={{
+                            gridTemplateRows: `repeat(${piece.rows}, ${miniCell}px)`,
+                            gridTemplateColumns: `repeat(${piece.cols}, ${miniCell}px)`,
+                          }}
+                        >
+                          {piece.cells.map((cell, idx) => (
+                            <div
+                              key={idx}
+                              style={{
+                                gridRowStart: cell.row + 1,
+                                gridColumnStart: cell.col + 1,
+                              }}
+                            >
+                              <BlockTile
+                                colorId={piece.color}
+                                stageShift={colorShiftOffset}
+                                stage={activeStage}
+                                material={settings.materialTheme}
+                                dimmed={!fits}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </section>
         </main>
       )}
@@ -1986,8 +2221,11 @@ export default function App() {
                       }}
                     >
                       <BlockTile
+                        colorId={piece.color}
+                        stageShift={colorShiftOffset}
                         stage={activeStage}
                         material={settings.materialTheme}
+                        largeRadius
                       />
                     </div>
                   ))}
@@ -2008,6 +2246,24 @@ export default function App() {
           setConfirmRestartOpen(false);
           handleRestart();
         }}
+      />
+
+      <SettingsView
+        open={settingsOpen}
+        t={t}
+        settings={settings}
+        bestScore={snapshot.bestScore}
+        canRestart={!isMultiplayer || Boolean(currentPlayer?.isHost)}
+        onUpdateSettings={handleUpdateSettings}
+        onRestartGame={() => {
+          setSettingsOpen(false);
+          handleRestart();
+          if (screen === 'MENU') {
+            setScreen('PLAYING');
+          }
+        }}
+        onResetBestScore={handleResetBestScore}
+        onClose={() => setSettingsOpen(false)}
       />
     </div>
   );

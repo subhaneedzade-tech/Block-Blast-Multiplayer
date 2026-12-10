@@ -1,5 +1,71 @@
 export type BlockMaterialTheme = 'ceramic' | 'glass' | 'minimal' | 'arcade';
 
+export interface BlockColorStyle {
+  id: string;
+  blockBg: string;
+  topBevel: string;
+  bottomBevel: string;
+  glow: string;
+}
+
+// Pop-Art Arkada 6-color palette (vibrant cel-shaded 3D blocks from Design #4)
+export const BLOCK_COLOR_PALETTE: BlockColorStyle[] = [
+  {
+    id: 'coral',
+    blockBg: '#FF5A4E',
+    topBevel: '#FF9A92',
+    bottomBevel: '#D62E22',
+    glow: 'rgba(255, 90, 78, 0.5)',
+  },
+  {
+    id: 'tangerine',
+    blockBg: '#FF8E2B',
+    topBevel: '#FFC285',
+    bottomBevel: '#D96408',
+    glow: 'rgba(255, 142, 43, 0.5)',
+  },
+  {
+    id: 'sunny',
+    blockBg: '#FFD22E',
+    topBevel: '#FFF099',
+    bottomBevel: '#D9A300',
+    glow: 'rgba(255, 210, 46, 0.5)',
+  },
+  {
+    id: 'mint',
+    blockBg: '#34D366',
+    topBevel: '#8CEFA9',
+    bottomBevel: '#159E42',
+    glow: 'rgba(52, 211, 102, 0.5)',
+  },
+  {
+    id: 'cyan',
+    blockBg: '#06D6FA',
+    topBevel: '#8CF0FF',
+    bottomBevel: '#0299BD',
+    glow: 'rgba(6, 214, 250, 0.55)',
+  },
+  {
+    id: 'violet',
+    blockBg: '#A855F7',
+    topBevel: '#D8B4FE',
+    bottomBevel: '#7928CA',
+    glow: 'rgba(168, 85, 247, 0.5)',
+  },
+];
+
+export function getBlockColorStyle(
+  colorId: number,
+  stageShift = 0
+): BlockColorStyle {
+  const safeId = Number.isFinite(colorId) && colorId > 0 ? Math.floor(colorId) : 1;
+  const idx =
+    (((safeId - 1 + stageShift) % BLOCK_COLOR_PALETTE.length) +
+      BLOCK_COLOR_PALETTE.length) %
+    BLOCK_COLOR_PALETTE.length;
+  return BLOCK_COLOR_PALETTE[idx];
+}
+
 export interface ThemeStage {
   id: string;
   name: string;
@@ -14,98 +80,85 @@ export interface ThemeStage {
   accentColor: string;
 }
 
-// Stage 0 is always Pure White blocks on Deep Slate; each clear advances smoothly through curated stages
+// Pop-Art Arkada Studio Backdrop + Deep Ink-Navy (#131C33) Board
 export const THEME_STAGES: ThemeStage[] = [
   {
-    id: 'white',
-    name: 'Saf Ağ',
-    blockBg: '#F8FAFC',
-    topBevel: '#FFFFFF',
-    bottomBevel: '#CBD5E1',
-    glow: 'rgba(248, 250, 252, 0.42)',
-    textOnBlock: '#0F172A',
-    appBg: '#0D1321',
-    boardBg: '#161F33',
-    cellEmptyBg: '#0E1525',
-    accentColor: '#F8FAFC',
+    id: 'cyan',
+    name: 'Kobalt',
+    blockBg: '#06D6FA',
+    topBevel: '#8CF0FF',
+    bottomBevel: '#0299BD',
+    glow: 'rgba(6, 214, 250, 0.5)',
+    textOnBlock: '#131C33',
+    appBg: '#2255D6',
+    boardBg: '#131C33',
+    cellEmptyBg: '#1B2747',
+    accentColor: '#06D6FA',
   },
   {
-    id: 'sky',
-    name: 'Göy Buz',
-    blockBg: '#38BDF8',
-    topBevel: '#BAE6FD',
-    bottomBevel: '#0284C7',
-    glow: 'rgba(56, 189, 248, 0.45)',
-    textOnBlock: '#082F49',
-    appBg: '#0A1628',
-    boardBg: '#12223B',
-    cellEmptyBg: '#0B1629',
-    accentColor: '#38BDF8',
-  },
-  {
-    id: 'emerald',
+    id: 'mint',
     name: 'Zümrüd',
-    blockBg: '#10B981',
-    topBevel: '#6EE7B7',
-    bottomBevel: '#047857',
-    glow: 'rgba(16, 185, 129, 0.45)',
-    textOnBlock: '#022C22',
-    appBg: '#091B18',
-    boardBg: '#102A25',
-    cellEmptyBg: '#0A1C18',
-    accentColor: '#10B981',
+    blockBg: '#34D366',
+    topBevel: '#8CEFA9',
+    bottomBevel: '#159E42',
+    glow: 'rgba(52, 211, 102, 0.5)',
+    textOnBlock: '#131C33',
+    appBg: '#1F58D6',
+    boardBg: '#131C33',
+    cellEmptyBg: '#1B2747',
+    accentColor: '#34D366',
   },
   {
-    id: 'amber',
-    name: 'Kəhrəba',
-    blockBg: '#F59E0B',
-    topBevel: '#FDE68A',
-    bottomBevel: '#B45309',
-    glow: 'rgba(245, 158, 11, 0.45)',
-    textOnBlock: '#451A03',
-    appBg: '#1A130B',
-    boardBg: '#271D11',
-    cellEmptyBg: '#171109',
-    accentColor: '#F59E0B',
+    id: 'sunny',
+    name: 'Günəş',
+    blockBg: '#FFD22E',
+    topBevel: '#FFF099',
+    bottomBevel: '#D9A300',
+    glow: 'rgba(255, 210, 46, 0.5)',
+    textOnBlock: '#131C33',
+    appBg: '#255CE0',
+    boardBg: '#131C33',
+    cellEmptyBg: '#1B2747',
+    accentColor: '#FFD22E',
   },
   {
     id: 'coral',
     name: 'Mərcan',
-    blockBg: '#F43F5E',
-    topBevel: '#FDA4AF',
-    bottomBevel: '#BE123C',
-    glow: 'rgba(244, 63, 94, 0.45)',
-    textOnBlock: '#4C0519',
-    appBg: '#1C0E16',
-    boardBg: '#2A1622',
-    cellEmptyBg: '#180C13',
-    accentColor: '#F43F5E',
+    blockBg: '#FF5A4E',
+    topBevel: '#FF9A92',
+    bottomBevel: '#D62E22',
+    glow: 'rgba(255, 90, 78, 0.5)',
+    textOnBlock: '#131C33',
+    appBg: '#2252CE',
+    boardBg: '#131C33',
+    cellEmptyBg: '#1B2747',
+    accentColor: '#FF5A4E',
   },
   {
     id: 'violet',
-    name: 'Bənövşə',
-    blockBg: '#8B5CF6',
-    topBevel: '#DDD6FE',
-    bottomBevel: '#5B21B6',
-    glow: 'rgba(139, 92, 246, 0.45)',
-    textOnBlock: '#2E1065',
-    appBg: '#131026',
-    boardBg: '#1D1938',
-    cellEmptyBg: '#120E24',
-    accentColor: '#8B5CF6',
+    name: 'Bənövşəyi',
+    blockBg: '#A855F7',
+    topBevel: '#D8B4FE',
+    bottomBevel: '#7928CA',
+    glow: 'rgba(168, 85, 247, 0.5)',
+    textOnBlock: '#131C33',
+    appBg: '#2653D8',
+    boardBg: '#131C33',
+    cellEmptyBg: '#1B2747',
+    accentColor: '#A855F7',
   },
   {
-    id: 'teal',
-    name: 'Okean',
-    blockBg: '#14B8A6',
-    topBevel: '#99F6E4',
-    bottomBevel: '#0F766E',
-    glow: 'rgba(20, 184, 166, 0.45)',
-    textOnBlock: '#042F2E',
-    appBg: '#0A191E',
-    boardBg: '#12262E',
-    cellEmptyBg: '#0B1A20',
-    accentColor: '#14B8A6',
+    id: 'tangerine',
+    name: 'Narıncı',
+    blockBg: '#FF8E2B',
+    topBevel: '#FFC285',
+    bottomBevel: '#D96408',
+    glow: 'rgba(255, 142, 43, 0.5)',
+    textOnBlock: '#131C33',
+    appBg: '#2154D4',
+    boardBg: '#131C33',
+    cellEmptyBg: '#1B2747',
+    accentColor: '#FF8E2B',
   },
 ];
 
@@ -150,6 +203,8 @@ export interface GameSettings {
   materialTheme: BlockMaterialTheme;
   shiftColorsOnClear: boolean;
   soundEnabled: boolean;
+  placementGuideEnabled: boolean;
+  hapticsEnabled: boolean;
   playerName: string;
   language: LanguageCode;
 }
@@ -158,6 +213,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   materialTheme: 'ceramic',
   shiftColorsOnClear: true,
   soundEnabled: true,
+  placementGuideEnabled: true,
+  hapticsEnabled: true,
   playerName: 'player000000000',
   language: 'az',
 };
@@ -182,7 +239,16 @@ export function loadSettings(): GameSettings {
       'minimal',
       'arcade',
     ];
-    const validLanguages: LanguageCode[] = ['az', 'tr', 'en', 'ru', 'de'];
+    const validLanguages: LanguageCode[] = [
+      'az',
+      'tr',
+      'en',
+      'ru',
+      'es',
+      'de',
+      'hi',
+      'zh',
+    ];
 
     let resolvedName =
       typeof parsed.playerName === 'string' && parsed.playerName.trim()
@@ -212,6 +278,14 @@ export function loadSettings(): GameSettings {
         typeof parsed.soundEnabled === 'boolean'
           ? parsed.soundEnabled
           : DEFAULT_SETTINGS.soundEnabled,
+      placementGuideEnabled:
+        typeof parsed.placementGuideEnabled === 'boolean'
+          ? parsed.placementGuideEnabled
+          : DEFAULT_SETTINGS.placementGuideEnabled,
+      hapticsEnabled:
+        typeof parsed.hapticsEnabled === 'boolean'
+          ? parsed.hapticsEnabled
+          : DEFAULT_SETTINGS.hapticsEnabled,
       playerName: resolvedName,
       language: validLanguages.includes(parsed.language as LanguageCode)
         ? (parsed.language as LanguageCode)

@@ -72,6 +72,7 @@ export function ColorPalettePicker({
       {/* 1. Full Spectrum White -> All Colors -> Black 2D Pad */}
       <div
         ref={padRef}
+        data-no-bg-drag="true"
         onPointerDown={(e) => {
           if (disabled) return;
           e.preventDefault();
@@ -96,7 +97,7 @@ export function ColorPalettePicker({
         onPointerCancel={() => {
           draggingRef.current = false;
         }}
-        className="relative w-full h-44 sm:h-48 rounded-2xl overflow-hidden border border-white/20 shadow-inner touch-none cursor-crosshair"
+        className="relative w-full h-44 sm:h-48 rounded-2xl overflow-hidden border-2 border-[#131C33] shadow-inner touch-none cursor-crosshair"
         style={{
           background:
             'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)',
@@ -134,7 +135,7 @@ export function ColorPalettePicker({
       {/* 2. Saturation / Tone Slider (Grayscale White-Black <-> Full Color) */}
       <div className="flex items-center gap-3 px-1">
         <div
-          className="w-7 h-7 rounded-lg border border-white/25 shrink-0 shadow-sm"
+          className="w-7 h-7 rounded-lg border-2 border-[#131C33] shrink-0 shadow-xs"
           style={{ backgroundColor: currentHex }}
         />
         <div className="flex-1 flex items-center">
@@ -154,13 +155,13 @@ export function ColorPalettePicker({
                 rgb: hslToRgb(hue, nextSat, light),
               });
             }}
-            className="w-full h-3 rounded-full appearance-none cursor-pointer accent-white border border-white/15"
+            className="w-full h-3 rounded-full appearance-none cursor-pointer accent-[#131C33] border-2 border-[#131C33]"
             style={{
               background: `linear-gradient(to right, ${satLowHex}, ${satHighHex})`,
             }}
           />
         </div>
-        <span className="font-mono-code text-[11px] font-semibold text-slate-300 tabular-nums w-16 text-right shrink-0">
+        <span className="font-mono-code text-[11px] font-bold text-[#131C33] tabular-nums w-16 text-right shrink-0">
           {currentHex}
         </span>
       </div>
@@ -183,7 +184,7 @@ export function ColorPalettePicker({
                   rgb: hslToRgb(sw.hue, sw.sat, sw.light),
                 })
               }
-              className="aspect-square w-full rounded-md border border-white/25 hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+              className="aspect-square w-full rounded-md border-2 border-[#131C33] hover:scale-110 active:scale-95 transition-transform cursor-pointer"
               style={{ backgroundColor: hex }}
             />
           );

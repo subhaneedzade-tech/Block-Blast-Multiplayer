@@ -54,71 +54,61 @@ function getGameMeta(gameType: RoomGameType, t: Translations) {
       return {
         label: t.game2048Title,
         Icon: Sparkles,
-        iconClass: 'text-amber-300',
-        badgeBg: 'bg-amber-400/15 border-amber-400/30 text-amber-200',
+        iconClass: 'text-[#D97706]',
       };
     case 'chess':
       return {
         label: t.chessTitle,
         Icon: Crown,
-        iconClass: 'text-amber-300',
-        badgeBg: 'bg-amber-400/15 border-amber-400/30 text-amber-200',
+        iconClass: 'text-[#D97706]',
       };
     case 'memory':
       return {
         label: t.memoryTitle,
         Icon: Layers,
-        iconClass: 'text-emerald-300',
-        badgeBg: 'bg-emerald-400/15 border-emerald-400/30 text-emerald-200',
+        iconClass: 'text-[#16A34A]',
       };
     case 'color_match':
       return {
         label: t.colorMatchTitle,
         Icon: Palette,
-        iconClass: 'text-rose-300',
-        badgeBg: 'bg-rose-400/15 border-rose-400/30 text-rose-200',
+        iconClass: 'text-[#E11D48]',
       };
     case 'tictactoe':
       return {
         label: t.tttTitle,
         Icon: Grid3X3,
-        iconClass: 'text-sky-300',
-        badgeBg: 'bg-sky-400/15 border-sky-400/30 text-sky-200',
+        iconClass: 'text-[#2563EB]',
       };
     case 'connect4':
       return {
         label: t.c4Title,
         Icon: CircleDot,
-        iconClass: 'text-amber-300',
-        badgeBg: 'bg-amber-400/15 border-amber-400/30 text-amber-200',
+        iconClass: 'text-[#E11D48]',
       };
     case 'checkers':
       return {
         label: t.checkersTitle,
         Icon: Disc,
-        iconClass: 'text-orange-300',
-        badgeBg: 'bg-orange-400/15 border-orange-400/30 text-orange-200',
+        iconClass: 'text-[#EA580C]',
       };
     case 'minesweeper':
       return {
         label: t.minesTitle,
         Icon: Bomb,
-        iconClass: 'text-emerald-300',
-        badgeBg: 'bg-emerald-400/15 border-emerald-400/30 text-emerald-200',
+        iconClass: 'text-[#16A34A]',
       };
     case 'math_blitz':
       return {
         label: t.mathTitle,
         Icon: Calculator,
-        iconClass: 'text-cyan-300',
-        badgeBg: 'bg-cyan-400/15 border-cyan-400/30 text-cyan-200',
+        iconClass: 'text-[#0891B2]',
       };
     default:
       return {
         label: t.appTitle,
         Icon: Grid2X2,
-        iconClass: 'text-sky-300',
-        badgeBg: 'bg-sky-400/15 border-sky-400/30 text-sky-200',
+        iconClass: 'text-[#2563EB]',
       };
   }
 }
@@ -209,7 +199,8 @@ export function MultiplayerView({
       setLocalError(t.errPasscodeTooShort);
       return;
     }
-    const fallbackPlayer = playerName.trim() || `player${Math.floor(100000 + Math.random() * 900000)}`;
+    const fallbackPlayer =
+      playerName.trim() || `player${Math.floor(100000 + Math.random() * 900000)}`;
     const cleanRoom = roomNameInput.trim() || `${fallbackPlayer} Room`;
     onCreateRoom(cleanRoom, fallbackPlayer, selectedGameType, isPrivate, trimmedPass);
   };
@@ -222,7 +213,8 @@ export function MultiplayerView({
       setJoinPasscodeInput('');
       return;
     }
-    const cleanPlayer = playerName.trim() || `player${Math.floor(100000 + Math.random() * 900000)}`;
+    const cleanPlayer =
+      playerName.trim() || `player${Math.floor(100000 + Math.random() * 900000)}`;
     onJoinRoom(room.id, cleanPlayer, '');
   };
 
@@ -231,7 +223,8 @@ export function MultiplayerView({
     if (!joiningPrivateRoom) return;
     setLocalError(null);
     onClearError();
-    const cleanPlayer = playerName.trim() || `player${Math.floor(100000 + Math.random() * 900000)}`;
+    const cleanPlayer =
+      playerName.trim() || `player${Math.floor(100000 + Math.random() * 900000)}`;
     onJoinRoom(
       joiningPrivateRoom.id,
       cleanPlayer,
@@ -245,16 +238,16 @@ export function MultiplayerView({
     Icon: typeof Grid2X2;
     iconClass: string;
   }[] = [
-    { id: 'block_blast', label: t.appTitle, Icon: Grid2X2, iconClass: 'text-sky-300' },
-    { id: '2048', label: t.game2048Title, Icon: Sparkles, iconClass: 'text-amber-300' },
-    { id: 'chess', label: t.chessTitle, Icon: Crown, iconClass: 'text-amber-300' },
-    { id: 'tictactoe', label: t.tttTitle, Icon: Grid3X3, iconClass: 'text-sky-300' },
-    { id: 'connect4', label: t.c4Title, Icon: CircleDot, iconClass: 'text-rose-300' },
-    { id: 'checkers', label: t.checkersTitle, Icon: Disc, iconClass: 'text-orange-300' },
-    { id: 'minesweeper', label: t.minesTitle, Icon: Bomb, iconClass: 'text-emerald-300' },
-    { id: 'math_blitz', label: t.mathTitle, Icon: Calculator, iconClass: 'text-cyan-300' },
-    { id: 'memory', label: t.memoryTitle, Icon: Layers, iconClass: 'text-emerald-300' },
-    { id: 'color_match', label: t.colorMatchTitle, Icon: Palette, iconClass: 'text-rose-300' },
+    { id: 'block_blast', label: t.appTitle, Icon: Grid2X2, iconClass: 'text-[#2563EB]' },
+    { id: '2048', label: t.game2048Title, Icon: Sparkles, iconClass: 'text-[#D97706]' },
+    { id: 'chess', label: t.chessTitle, Icon: Crown, iconClass: 'text-[#D97706]' },
+    { id: 'tictactoe', label: t.tttTitle, Icon: Grid3X3, iconClass: 'text-[#2563EB]' },
+    { id: 'connect4', label: t.c4Title, Icon: CircleDot, iconClass: 'text-[#E11D48]' },
+    { id: 'checkers', label: t.checkersTitle, Icon: Disc, iconClass: 'text-[#EA580C]' },
+    { id: 'minesweeper', label: t.minesTitle, Icon: Bomb, iconClass: 'text-[#16A34A]' },
+    { id: 'math_blitz', label: t.mathTitle, Icon: Calculator, iconClass: 'text-[#0891B2]' },
+    { id: 'memory', label: t.memoryTitle, Icon: Layers, iconClass: 'text-[#16A34A]' },
+    { id: 'color_match', label: t.colorMatchTitle, Icon: Palette, iconClass: 'text-[#E11D48]' },
   ];
 
   return (
@@ -267,19 +260,19 @@ export function MultiplayerView({
               type="button"
               onClick={handleBack}
               aria-label={t.back}
-              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 inline-flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[#FFFDF5] hover:bg-white border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none inline-flex items-center justify-center text-[#131C33] transition-all cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-2xl font-bold text-white truncate">
+              <h1 className="font-display text-2xl font-extrabold text-white drop-shadow-[0_2px_0_#131C33] truncate">
                 {step === 'CREATE'
                   ? t.createRoomBtn
                   : step === 'SEARCH'
                   ? t.searchRoomsBtn
                   : t.roomsTitle}
               </h1>
-              <p className="text-xs text-slate-400 truncate">
+              <p className="text-xs font-medium text-blue-100/90 truncate">
                 {connected ? t.serverConnected : t.serverConnecting}
               </p>
             </div>
@@ -290,7 +283,7 @@ export function MultiplayerView({
               type="button"
               onClick={onRefreshRooms}
               aria-label={t.refresh}
-              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 inline-flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[#FFFDF5] hover:bg-white border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none inline-flex items-center justify-center text-[#131C33] transition-all cursor-pointer shrink-0"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -298,7 +291,7 @@ export function MultiplayerView({
         </header>
 
         {resolvedError && (
-          <div className="px-4 py-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs font-medium text-rose-200">
+          <div className="px-4 py-3 rounded-xl bg-rose-50 border-2 border-[#131C33] text-xs font-bold text-rose-700 shadow-[0_3px_0_#131C33]">
             {resolvedError}
           </div>
         )}
@@ -308,21 +301,21 @@ export function MultiplayerView({
           const activeMeta = getGameMeta(currentRoom.gameType, t);
           const ActiveGameIcon = activeMeta.Icon;
           return (
-            <div className="p-4 rounded-2xl bg-[#161F33]/95 border border-emerald-500/40 flex items-center justify-between gap-3">
+            <div className="p-4 rounded-2xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[11px] font-medium text-emerald-400 flex items-center gap-1.5">
+                <div className="text-[11px] font-bold text-[#16A34A] flex items-center gap-1.5">
                   <span>{t.activeRoomLabel}</span>
                   <span aria-hidden="true">·</span>
                   <ActiveGameIcon className="w-3.5 h-3.5" />
                   <span>{activeMeta.label}</span>
                 </div>
-                <div className="font-display text-base font-bold text-white truncate flex items-center gap-1.5 mt-0.5">
+                <div className="font-display text-base font-extrabold text-[#131C33] truncate flex items-center gap-1.5 mt-0.5">
                   {currentRoom.isPrivate && (
-                    <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <Lock className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
                   )}
                   <span className="truncate">{currentRoom.name}</span>
                 </div>
-                <div className="text-xs text-slate-400 tabular-nums">
+                <div className="text-xs text-slate-600 tabular-nums">
                   {currentRoom.players.length}/{currentRoom.maxPlayers}{' '}
                   {t.playersCount} · {t.roomCode}: {currentRoom.id}
                 </div>
@@ -331,14 +324,14 @@ export function MultiplayerView({
                 <button
                   type="button"
                   onClick={onResumeCurrentRoom}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#34D366] hover:bg-[#4ADE80] border-2 border-[#131C33] text-xs font-extrabold text-[#131C33] shadow-[0_2px_0_#131C33] cursor-pointer whitespace-nowrap"
                 >
                   {t.continueGame}
                 </button>
                 <button
                   type="button"
                   onClick={onLeaveRoom}
-                  className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-[#131C33] text-xs font-bold text-[#131C33] shadow-[0_2px_0_#131C33] cursor-pointer whitespace-nowrap"
                 >
                   {t.leaveRoom}
                 </button>
@@ -350,10 +343,10 @@ export function MultiplayerView({
         {/* STEP 1: CHOICE SCREEN */}
         {step === 'CHOICE' && (
           <div className="space-y-4">
-            <div className="bg-[#161F33]/95 border border-slate-800/90 rounded-2xl p-4">
+            <div className="bg-[#FFFDF5] border-2 border-[#131C33] rounded-2xl p-4 shadow-[0_4px_0_#131C33]">
               <label
                 htmlFor="mp-player-name"
-                className="block text-xs font-medium text-slate-300 mb-2"
+                className="block text-xs font-bold text-[#131C33] mb-2"
               >
                 {t.playerNameLabel}
               </label>
@@ -364,11 +357,11 @@ export function MultiplayerView({
                 value={playerName}
                 onChange={(e) => onPlayerNameChange(e.target.value)}
                 placeholder={t.playerNamePlaceholder}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[#0D1321] border border-slate-700/80 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white border-2 border-[#131C33] text-sm font-semibold text-[#131C33] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3">
+            <div className="grid grid-cols-1 gap-3.5">
               <button
                 type="button"
                 onClick={() => {
@@ -376,22 +369,22 @@ export function MultiplayerView({
                   onClearError();
                   setStep('CREATE');
                 }}
-                className="group w-full p-4 sm:p-5 rounded-2xl bg-slate-100 hover:bg-white active:scale-[0.985] text-slate-950 transition-all cursor-pointer flex items-center justify-between gap-3.5 text-left shadow-[0_10px_28px_rgba(255,255,255,0.1)]"
+                className="group w-full p-4 sm:p-5 rounded-2xl bg-[#FFD22E] hover:bg-[#FFDF5E] active:translate-y-[2px] active:shadow-none border-2 border-[#131C33] text-[#131C33] transition-all cursor-pointer flex items-center justify-between gap-3.5 text-left shadow-[0_4px_0_#131C33]"
               >
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-12 h-12 rounded-xl bg-slate-950 text-white flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#131C33] text-white flex items-center justify-center shrink-0">
                     <Plus className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
                     <div className="font-display text-lg font-extrabold leading-tight">
                       {t.createRoomBtn}
                     </div>
-                    <div className="text-xs text-slate-600 mt-1">
+                    <div className="text-xs text-[#131C33]/80 font-medium mt-1">
                       {t.createRoomDesc}
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-5 h-5 text-slate-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-5 h-5 text-[#131C33] group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
 
               <button
@@ -402,27 +395,27 @@ export function MultiplayerView({
                   onRefreshRooms();
                   setStep('SEARCH');
                 }}
-                className="group w-full p-4 sm:p-5 rounded-2xl bg-[#161F33]/95 hover:bg-[#1D2942] active:scale-[0.985] border border-slate-700/70 text-white transition-all cursor-pointer flex items-center justify-between gap-3.5 text-left"
+                className="group w-full p-4 sm:p-5 rounded-2xl bg-[#FFFDF5] hover:bg-white active:translate-y-[2px] active:shadow-none border-2 border-[#131C33] text-[#131C33] transition-all cursor-pointer flex items-center justify-between gap-3.5 text-left shadow-[0_4px_0_#131C33]"
               >
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-12 h-12 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#06D6FA] border-2 border-[#131C33] text-[#131C33] flex items-center justify-center shrink-0">
                     <Search className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
                     <div className="font-display text-lg font-extrabold leading-tight flex items-center gap-2">
                       <span>{t.searchRoomsBtn}</span>
                       {rooms.length > 0 && (
-                        <span className="text-xs font-semibold text-sky-400 tabular-nums">
+                        <span className="text-xs font-extrabold text-[#2563EB] tabular-nums">
                           · {rooms.length}
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-slate-400 mt-1">
+                    <div className="text-xs text-slate-600 mt-1">
                       {t.searchRoomsDesc}
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-5 h-5 text-slate-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-5 h-5 text-[#131C33] group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
             </div>
           </div>
@@ -432,11 +425,11 @@ export function MultiplayerView({
         {step === 'CREATE' && (
           <form
             onSubmit={handleCreateSubmit}
-            className="bg-[#161F33]/95 border border-slate-800/90 rounded-2xl p-5 space-y-4"
+            className="bg-[#FFFDF5] border-2 border-[#131C33] rounded-2xl p-5 space-y-4 shadow-[0_4px_0_#131C33]"
           >
             {/* Select Game for Room (All 10 games) */}
             <div>
-              <div className="block text-xs font-medium text-slate-300 mb-2">
+              <div className="block text-xs font-bold text-[#131C33] mb-2">
                 {t.selectRoomGameLabel}
               </div>
               <div className="grid grid-cols-2 gap-2 max-h-[260px] overflow-y-auto pr-0.5">
@@ -448,18 +441,18 @@ export function MultiplayerView({
                       key={opt.id}
                       type="button"
                       onClick={() => setSelectedGameType(opt.id)}
-                      className={`min-h-[52px] px-3 py-2 rounded-xl border flex items-center gap-2 text-left transition-all cursor-pointer ${
+                      className={`min-h-[52px] px-3 py-2 rounded-xl border-2 flex items-center gap-2 text-left transition-all cursor-pointer ${
                         active
-                          ? 'bg-slate-100 text-slate-950 border-white shadow-md'
-                          : 'bg-[#0D1321] text-slate-300 border-slate-800 hover:border-slate-700'
+                          ? 'bg-[#FFD22E] text-[#131C33] border-[#131C33] shadow-[0_2px_0_#131C33]'
+                          : 'bg-slate-100 text-[#131C33] border-slate-300 hover:border-[#131C33]'
                       }`}
                     >
                       <Icon
                         className={`w-4 h-4 shrink-0 ${
-                          active ? 'text-slate-950' : opt.iconClass
+                          active ? 'text-[#131C33]' : opt.iconClass
                         }`}
                       />
-                      <span className="text-xs font-bold leading-tight truncate">
+                      <span className="text-xs font-extrabold leading-tight truncate">
                         {opt.label}
                       </span>
                     </button>
@@ -471,7 +464,7 @@ export function MultiplayerView({
             <div>
               <label
                 htmlFor="mp-room-name"
-                className="block text-xs font-medium text-slate-300 mb-2"
+                className="block text-xs font-bold text-[#131C33] mb-2"
               >
                 {t.roomNameLabel}
               </label>
@@ -482,22 +475,22 @@ export function MultiplayerView({
                 value={roomNameInput}
                 onChange={(e) => setRoomNameInput(e.target.value)}
                 placeholder={t.roomNamePlaceholder}
-                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#0D1321] border border-slate-700/80 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-white/80"
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-white border-2 border-[#131C33] text-base font-semibold text-[#131C33] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
 
             {/* Public vs Private segmented toggle */}
-            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0D1321] border border-slate-800">
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-200 border-2 border-[#131C33]">
               <button
                 type="button"
                 onClick={() => {
                   setIsPrivate(false);
                   setLocalError(null);
                 }}
-                className={`min-h-[42px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-[42px] px-3 py-2 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   !isPrivate
-                    ? 'bg-slate-100 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#FFFDF5] text-[#131C33] border border-[#131C33]'
+                    : 'text-slate-600 hover:text-[#131C33]'
                 }`}
               >
                 <Globe className="w-3.5 h-3.5 shrink-0" />
@@ -509,10 +502,10 @@ export function MultiplayerView({
                   setIsPrivate(true);
                   setLocalError(null);
                 }}
-                className={`min-h-[42px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-[42px] px-3 py-2 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   isPrivate
-                    ? 'bg-amber-400 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]'
+                    : 'text-slate-600 hover:text-[#131C33]'
                 }`}
               >
                 <Lock className="w-3.5 h-3.5 shrink-0" />
@@ -525,7 +518,7 @@ export function MultiplayerView({
               <div>
                 <label
                   htmlFor="mp-room-passcode"
-                  className="block text-xs font-medium text-amber-300 mb-2"
+                  className="block text-xs font-bold text-[#D97706] mb-2"
                 >
                   {t.privateRoomPasscodeLabel}
                 </label>
@@ -539,14 +532,14 @@ export function MultiplayerView({
                     setLocalError(null);
                   }}
                   placeholder={t.privateRoomPasscodePlaceholder}
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#0D1321] border border-amber-400/50 text-base font-mono-code text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-white border-2 border-[#131C33] text-base font-mono-code font-bold text-[#131C33] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFD22E]"
                 />
               </div>
             )}
 
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-slate-600">
               {t.playerNameLabel}:{' '}
-              <span className="font-semibold text-slate-200">
+              <span className="font-bold text-[#131C33]">
                 {playerName.trim() || 'player'}
               </span>
             </div>
@@ -554,7 +547,7 @@ export function MultiplayerView({
             <button
               type="submit"
               disabled={!connected}
-              className="w-full min-h-[52px] px-6 py-3 rounded-xl bg-slate-100 hover:bg-white disabled:opacity-50 active:scale-[0.985] font-display text-base font-bold text-slate-950 transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-2"
+              className="w-full min-h-[52px] px-6 py-3 rounded-xl bg-[#34D366] hover:bg-[#4ADE80] disabled:opacity-50 active:translate-y-[2px] active:shadow-none border-2 border-[#131C33] shadow-[0_4px_0_#131C33] font-display text-base font-extrabold text-[#131C33] transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-2"
             >
               {isPrivate ? (
                 <Lock className="w-4 h-4 shrink-0" />
@@ -570,17 +563,17 @@ export function MultiplayerView({
         {step === 'SEARCH' && joiningPrivateRoom && (
           <form
             onSubmit={handlePrivateJoinSubmit}
-            className="bg-[#161F33]/95 border border-amber-400/40 rounded-2xl p-5 space-y-4"
+            className="bg-[#FFFDF5] border-2 border-[#131C33] rounded-2xl p-5 space-y-4 shadow-[0_4px_0_#131C33]"
           >
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] text-[#131C33] flex items-center justify-center shrink-0">
                 <Lock className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="font-display text-base font-bold text-white truncate">
+                <div className="font-display text-base font-extrabold text-[#131C33] truncate">
                   {joiningPrivateRoom.name}
                 </div>
-                <div className="text-xs text-slate-400">
+                <div className="text-xs text-slate-600">
                   {t.enterPasscodeDesc}
                 </div>
               </div>
@@ -589,7 +582,7 @@ export function MultiplayerView({
             <div>
               <label
                 htmlFor="mp-join-passcode"
-                className="block text-xs font-medium text-slate-300 mb-2"
+                className="block text-xs font-bold text-[#131C33] mb-2"
               >
                 {t.enterPasscodeTitle}
               </label>
@@ -604,7 +597,7 @@ export function MultiplayerView({
                 }}
                 placeholder={t.privateRoomPasscodePlaceholder}
                 autoFocus
-                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#0D1321] border border-slate-700/80 text-base font-mono-code text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-white border-2 border-[#131C33] text-base font-mono-code font-bold text-[#131C33] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
               />
             </div>
 
@@ -616,14 +609,14 @@ export function MultiplayerView({
                   setJoinPasscodeInput('');
                   onClearError();
                 }}
-                className="min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+                className="min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-xs font-bold text-[#131C33] cursor-pointer whitespace-nowrap"
               >
                 {t.cancel}
               </button>
               <button
                 type="submit"
                 disabled={!connected || joinPasscodeInput.trim().length === 0}
-                className="min-h-[46px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-xs font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+                className="min-h-[46px] px-4 py-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] disabled:opacity-50 text-xs font-extrabold text-[#131C33] cursor-pointer whitespace-nowrap"
               >
                 {t.confirmJoin}
               </button>
@@ -641,19 +634,19 @@ export function MultiplayerView({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.searchInputPlaceholder}
                 autoFocus
-                className="w-full min-h-[48px] pl-11 pr-4 py-2.5 rounded-2xl bg-[#161F33]/95 border border-slate-700/80 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+                className="w-full min-h-[48px] pl-11 pr-4 py-2.5 rounded-2xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-sm font-semibold text-[#131C33] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFD22E]"
               />
             </div>
 
             {filteredRooms.length === 0 ? (
-              <div className="py-10 px-5 text-center rounded-2xl bg-[#161F33]/95 border border-slate-800/90 space-y-4">
-                <p className="text-xs text-slate-400 leading-relaxed">
+              <div className="py-10 px-5 text-center rounded-2xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] space-y-4">
+                <p className="text-xs font-medium text-slate-600 leading-relaxed">
                   {t.noRoomsFound}
                 </p>
                 <button
                   type="button"
                   onClick={() => setStep('CREATE')}
-                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-white text-xs font-bold text-slate-950 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-xs font-extrabold text-[#131C33] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{t.createRoomBtn}</span>
@@ -670,29 +663,28 @@ export function MultiplayerView({
                   return (
                     <div
                       key={room.id}
-                      className="p-4 rounded-2xl bg-[#161F33]/95 border border-slate-800 flex items-center justify-between gap-3"
+                      className="p-4 rounded-2xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <div className="font-display text-base font-bold text-white flex items-center gap-1.5">
+                        <div className="font-display text-base font-extrabold text-[#131C33] flex items-center gap-1.5">
                           {room.isPrivate && (
-                            <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+                            <Lock className="w-4 h-4 text-[#D97706] shrink-0" />
                           )}
                           <span className="truncate">{room.name}</span>
                         </div>
 
-                        {/* Game Logo + Game Name directly under Room Name */}
-                        <div className="flex items-center gap-1.5 mt-1 text-xs font-semibold">
+                        <div className="flex items-center gap-1.5 mt-1 text-xs font-bold">
                           <GameIcon className={`w-3.5 h-3.5 shrink-0 ${meta.iconClass}`} />
-                          <span className="text-slate-200">{meta.label}</span>
-                          <span aria-hidden="true" className="text-slate-600">
+                          <span className="text-[#131C33]">{meta.label}</span>
+                          <span aria-hidden="true" className="text-slate-400">
                             ·
                           </span>
-                          <span className="text-slate-400 font-normal truncate">
+                          <span className="text-slate-600 font-medium truncate">
                             {room.hostName}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-1">
+                        <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600 mt-1">
                           <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
                             <Users className="w-3 h-3" />
                             {room.playerCount}/{room.maxPlayers}
@@ -700,7 +692,7 @@ export function MultiplayerView({
                           {room.isPrivate && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="text-amber-400/90 font-medium">
+                              <span className="text-[#D97706] font-bold">
                                 {t.privateTag}
                               </span>
                             </>
@@ -712,7 +704,7 @@ export function MultiplayerView({
                         type="button"
                         disabled={!connected || isCurrent || isFull}
                         onClick={() => handleJoinClick(room)}
-                        className="min-h-[44px] px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-500 text-xs font-bold text-slate-950 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        className="min-h-[44px] px-5 py-2 rounded-xl bg-[#34D366] hover:bg-[#4ADE80] disabled:bg-slate-200 disabled:text-slate-400 border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-xs font-extrabold text-[#131C33] transition-all cursor-pointer whitespace-nowrap shrink-0"
                       >
                         {isCurrent ? t.joined : isFull ? t.full : t.join}
                       </button>

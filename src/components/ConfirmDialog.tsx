@@ -27,22 +27,22 @@ export function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
       onClick={onCancel}
-      className="fixed inset-0 z-50 bg-[#090E1A]/80 flex items-center justify-center px-5"
+      className="fixed inset-0 z-50 bg-[#0B1120]/70 backdrop-blur-xs flex items-center justify-center px-5"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[320px] rounded-2xl bg-[#161F33] border border-slate-700/80 p-5 text-center shadow-2xl animate-modal-enter"
+        className="w-full max-w-[320px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 text-center shadow-[0_8px_0_#131C33] animate-modal-enter"
       >
-        <div className="w-11 h-11 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-300 flex items-center justify-center mx-auto mb-3">
+        <div className="w-11 h-11 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] text-[#131C33] flex items-center justify-center mx-auto mb-3 shadow-[0_2px_0_#131C33]">
           <RotateCcw className="w-5 h-5" />
         </div>
         <h2
           id="confirm-dialog-title"
-          className="font-display text-lg font-extrabold text-white"
+          className="font-display text-lg font-extrabold text-[#131C33]"
         >
           {title}
         </h2>
-        <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+        <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
           {description}
         </p>
 
@@ -50,14 +50,14 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-[#131C33] text-xs font-bold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-bold text-slate-950 transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] text-xs font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
           >
             {confirmLabel}
           </button>

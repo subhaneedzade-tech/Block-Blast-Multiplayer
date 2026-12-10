@@ -263,16 +263,16 @@ export function ColorMatchGame({
               type="button"
               onClick={onBack}
               aria-label={t.back}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white truncate">
+              <h1 className="font-display text-xl sm:text-2xl font-black text-white drop-shadow-[0_2px_0_rgba(19,28,51,0.55)] truncate">
                 {isOnline ? onlineRoom!.name : t.colorMatchTitle}
               </h1>
               {isOnline && (
-                <div className="text-[11px] text-slate-400 truncate">
+                <div className="text-[11px] font-bold text-white/85 truncate">
                   {t.colorMatchTitle}
                 </div>
               )}
@@ -284,12 +284,12 @@ export function ColorMatchGame({
               type="button"
               onClick={onToggleSound}
               aria-label={soundEnabled ? t.soundToggleMute : t.soundToggleUnmute}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
             >
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-500" />
+                <VolumeX className="w-4 h-4 text-slate-400" />
               )}
             </button>
 
@@ -308,7 +308,7 @@ export function ColorMatchGame({
                   }
                 }}
                 aria-label={t.restart}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -319,7 +319,7 @@ export function ColorMatchGame({
                 type="button"
                 onClick={onLeaveRoom}
                 aria-label={t.leaveRoom}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-rose-500/20 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-rose-100 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -328,12 +328,12 @@ export function ColorMatchGame({
         </header>
 
         {/* Top HUD Strip: Round + 65%+ Target + Score/Timer */}
-        <section className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
+        <section className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
           <div>
-            <div className="text-[11px] font-medium text-slate-400">
+            <div className="text-[11px] font-bold uppercase text-slate-500">
               {t.colorMatchRound} {displayRound}
             </div>
-            <div className="font-display text-lg font-extrabold text-amber-400 tabular-nums">
+            <div className="font-display text-lg font-black text-[#D97706] tabular-nums">
               {t.colorMatchTargetPrefix}: {activeThreshold}%+
             </div>
           </div>
@@ -346,10 +346,10 @@ export function ColorMatchGame({
                   cm.phase === 'GUESSING' ||
                   cm.phase === 'RESULT'))) && (
               <div
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono-code text-sm font-extrabold tabular-nums ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border-2 border-[#131C33] font-mono-code text-sm font-black tabular-nums ${
                   secondsLeft <= 3
-                    ? 'bg-rose-500/20 border-rose-400/70 text-rose-300'
-                    : 'bg-sky-500/15 border-sky-400/50 text-sky-300'
+                    ? 'bg-rose-100 text-rose-700'
+                    : 'bg-[#06D6FA] text-[#131C33]'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
@@ -359,10 +359,10 @@ export function ColorMatchGame({
 
             {!isOnline && (
               <div className="text-right">
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] font-bold text-slate-500">
                   {t.score} · {t.bestScore}: {soloBest}
                 </div>
-                <div className="font-display text-xl font-bold text-white tabular-nums">
+                <div className="font-display text-xl font-black text-[#131C33] tabular-nums">
                   {soloScore}
                 </div>
               </div>
@@ -379,18 +379,18 @@ export function ColorMatchGame({
               return (
                 <div
                   key={p.id}
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-1.5 tabular-nums ${
+                  className={`px-2.5 py-1.5 rounded-xl border-2 border-[#131C33] shadow-[0_2px_0_#131C33] text-xs flex items-center justify-between gap-1.5 tabular-nums ${
                     isMe
-                      ? 'bg-white/10 border-white/30 text-white'
-                      : 'bg-[#161F33]/85 border-slate-800 text-slate-300'
+                      ? 'bg-[#FFF6D6] text-[#131C33]'
+                      : 'bg-[#FFFDF5] text-[#131C33]'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="truncate font-semibold">{p.name}</div>
+                    <div className="truncate font-bold">{p.name}</div>
                     {cm.phase === 'GUESSING' && (
                       <div
-                        className={`text-[10px] ${
-                          sub?.locked ? 'text-emerald-400' : 'text-slate-400'
+                        className={`text-[10px] font-bold ${
+                          sub?.locked ? 'text-[#16A34A]' : 'text-slate-500'
                         }`}
                       >
                         {sub?.locked
@@ -399,7 +399,7 @@ export function ColorMatchGame({
                       </div>
                     )}
                   </div>
-                  <span className="font-display font-bold text-amber-400 shrink-0">
+                  <span className="font-display font-black text-[#D97706] shrink-0">
                     {p.score}
                   </span>
                 </div>
@@ -412,11 +412,11 @@ export function ColorMatchGame({
         <section className="flex-1 flex flex-col justify-center gap-4 min-h-0">
           {/* WAITING FOR FRIEND (ONLINE) */}
           {activePhase === 'WAITING' && (
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-6 text-center space-y-2">
-              <div className="font-display text-lg font-bold text-white">
+            <div className="bg-[#FFFDF5] border-[3px] border-[#131C33] shadow-[0_6px_0_#131C33] rounded-2xl p-6 text-center space-y-2">
+              <div className="font-display text-lg font-extrabold text-[#131C33]">
                 {t.waitingFriend}
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs font-semibold text-slate-600">
                 {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
               </p>
             </div>
@@ -424,13 +424,13 @@ export function ColorMatchGame({
 
           {/* PHASE 1: SHOWING TARGET COLOR FOR 3 SECONDS */}
           {activePhase === 'SHOWING' && (
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-5 flex flex-col items-center gap-4 animate-card-enter">
-              <div className="text-sm font-display font-bold text-slate-200">
+            <div className="bg-[#FFFDF5] border-[3px] border-[#131C33] shadow-[0_6px_0_#131C33] rounded-2xl p-5 flex flex-col items-center gap-4 animate-card-enter">
+              <div className="text-sm font-display font-extrabold text-[#131C33]">
                 {t.colorMatchMemorize}
               </div>
 
               <div
-                className={`w-full h-52 sm:h-60 rounded-2xl border-2 border-white/25 shadow-2xl transition-all duration-400 ease-in ${
+                className={`w-full h-52 sm:h-60 rounded-2xl border-[3px] border-[#131C33] shadow-[0_4px_0_#131C33] transition-all duration-400 ease-in ${
                   isLeavingAnimation
                     ? 'scale-75 opacity-0 -translate-y-4'
                     : 'scale-100 opacity-100 translate-y-0'
@@ -438,9 +438,9 @@ export function ColorMatchGame({
                 style={{ backgroundColor: targetColorHex }}
               />
 
-              <div className="w-full h-2 rounded-full bg-black/40 overflow-hidden">
+              <div className="w-full h-3 rounded-full bg-slate-200 border border-[#131C33] overflow-hidden">
                 <div
-                  className="h-full bg-white transition-[width] duration-75 ease-linear"
+                  className="h-full bg-[#FFD22E] transition-[width] duration-75 ease-linear"
                   style={{
                     width: `${Math.max(
                       0,
@@ -457,26 +457,27 @@ export function ColorMatchGame({
 
           {/* PHASE 2: GUESSING WITH WHITE-TO-BLACK FULL SPECTRUM PALETTE */}
           {activePhase === 'GUESSING' && (
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="bg-[#FFFDF5] border-[3px] border-[#131C33] shadow-[0_6px_0_#131C33] rounded-2xl p-4 sm:p-5 space-y-4">
               {/* Hidden Target + Live Your Color Comparison Preview */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="h-20 rounded-xl bg-[#0D1321] border border-slate-700/80 flex flex-col items-center justify-center gap-1">
-                  <EyeOff className="w-5 h-5 text-slate-400" />
-                  <span className="text-[11px] font-medium text-slate-400">
+                <div className="h-20 rounded-xl bg-[#131C33] border-2 border-[#0B1120] flex flex-col items-center justify-center gap-1">
+                  <EyeOff className="w-5 h-5 text-slate-300" />
+                  <span className="text-[11px] font-bold text-slate-300">
                     {t.colorMatchTargetWas}
                   </span>
                 </div>
 
-                <div className="h-20 rounded-xl border border-white/25 flex flex-col items-center justify-end p-2 shadow-inner"
+                <div
+                  className="h-20 rounded-xl border-2 border-[#131C33] flex flex-col items-center justify-end p-2 shadow-inner"
                   style={{ backgroundColor: currentHex }}
                 >
-                  <span className="px-2 py-0.5 rounded bg-black/55 text-[10px] font-bold text-white backdrop-blur-xs">
+                  <span className="px-2 py-0.5 rounded bg-[#131C33]/80 text-[10px] font-bold text-white">
                     {t.colorMatchYourColor}
                   </span>
                 </div>
               </div>
 
-              <div className="text-xs font-medium text-slate-300 text-center">
+              <div className="text-xs font-bold text-slate-600 text-center">
                 {t.colorMatchPickPrompt}
               </div>
 
@@ -492,10 +493,10 @@ export function ColorMatchGame({
                 type="button"
                 disabled={isOnline && Boolean(mySubmission?.locked)}
                 onClick={isOnline ? handleOnlineConfirm : handleSoloConfirm}
-                className={`w-full min-h-[50px] px-6 py-3 rounded-xl font-display text-base font-bold transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 ${
+                className={`w-full min-h-[50px] px-6 py-3 rounded-xl border-2 border-[#131C33] font-display text-base font-extrabold transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-2 ${
                   isOnline && mySubmission?.locked
-                    ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 cursor-default'
-                    : 'bg-slate-100 hover:bg-white active:scale-[0.985] text-slate-950 shadow-lg'
+                    ? 'bg-[#E6FCEF] text-[#16A34A] cursor-default'
+                    : 'bg-[#FFD22E] hover:bg-[#FFDF5E] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none text-[#131C33]'
                 }`}
               >
                 <Check className="w-5 h-5 shrink-0" />
@@ -510,23 +511,23 @@ export function ColorMatchGame({
 
           {/* PHASE 3: SOLO RESULT */}
           {!isOnline && activePhase === 'RESULT' && (
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-5 text-center space-y-4 animate-modal-enter">
+            <div className="bg-[#FFFDF5] border-[3px] border-[#131C33] shadow-[0_6px_0_#131C33] rounded-2xl p-5 text-center space-y-4 animate-modal-enter">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <div
-                    className="h-28 rounded-xl border border-white/25 shadow-lg"
+                    className="h-28 rounded-xl border-2 border-[#131C33] shadow-[0_3px_0_#131C33]"
                     style={{ backgroundColor: targetColorHex }}
                   />
-                  <div className="text-xs font-semibold text-slate-300">
+                  <div className="text-xs font-extrabold text-[#131C33]">
                     {t.colorMatchTargetWas}
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <div
-                    className="h-28 rounded-xl border border-white/25 shadow-lg"
+                    className="h-28 rounded-xl border-2 border-[#131C33] shadow-[0_3px_0_#131C33]"
                     style={{ backgroundColor: currentHex }}
                   />
-                  <div className="text-xs font-semibold text-slate-300">
+                  <div className="text-xs font-extrabold text-[#131C33]">
                     {t.colorMatchYourColor}
                   </div>
                 </div>
@@ -534,15 +535,15 @@ export function ColorMatchGame({
 
               <div>
                 <div
-                  className={`font-display text-4xl font-extrabold tabular-nums ${
+                  className={`font-display text-4xl font-black tabular-nums ${
                     soloResultSim >= activeThreshold
-                      ? 'text-emerald-400'
-                      : 'text-rose-400'
+                      ? 'text-[#16A34A]'
+                      : 'text-rose-600'
                   }`}
                 >
                   {soloResultSim}%
                 </div>
-                <div className="text-xs font-semibold text-slate-300 mt-1">
+                <div className="text-xs font-bold text-slate-600 mt-1">
                   {soloResultSim >= activeThreshold
                     ? t.colorMatchPassed.replace('{n}', String(activeThreshold))
                     : t.colorMatchFailed.replace('{n}', String(activeThreshold))}
@@ -553,7 +554,7 @@ export function ColorMatchGame({
                 <button
                   type="button"
                   onClick={() => startSoloRound(soloRound + 1, false)}
-                  className="w-full min-h-[50px] px-6 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 font-display text-base font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+                  className="w-full min-h-[50px] px-6 py-3 rounded-xl bg-[#34D366] hover:bg-[#4ADE80] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all font-display text-base font-extrabold text-[#131C33] cursor-pointer whitespace-nowrap"
                 >
                   {t.colorMatchNextRound} · {soloRound + 1}
                 </button>
@@ -561,7 +562,7 @@ export function ColorMatchGame({
                 <button
                   type="button"
                   onClick={() => startSoloRound(1, true)}
-                  className="w-full min-h-[50px] px-6 py-3 rounded-xl bg-slate-100 hover:bg-white font-display text-base font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+                  className="w-full min-h-[50px] px-6 py-3 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all font-display text-base font-extrabold text-[#131C33] cursor-pointer whitespace-nowrap"
                 >
                   {t.playAgain}
                 </button>
@@ -573,18 +574,18 @@ export function ColorMatchGame({
           {isOnline &&
             cm &&
             (activePhase === 'RESULT' || activePhase === 'FINISHED') && (
-              <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-5 space-y-4 animate-modal-enter">
+              <div className="bg-[#FFFDF5] border-[3px] border-[#131C33] shadow-[0_6px_0_#131C33] rounded-2xl p-5 space-y-4 animate-modal-enter">
                 {/* Target Color Reveal */}
-                <div className="flex items-center gap-3.5 p-3 rounded-xl bg-[#0D1321] border border-slate-800">
+                <div className="flex items-center gap-3.5 p-3 rounded-xl bg-slate-100 border-2 border-[#131C33]">
                   <div
-                    className="w-16 h-16 rounded-xl border border-white/30 shrink-0 shadow-md"
+                    className="w-16 h-16 rounded-xl border-2 border-[#131C33] shrink-0 shadow-xs"
                     style={{ backgroundColor: targetColorHex }}
                   />
                   <div className="min-w-0">
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs font-bold text-slate-500">
                       {t.colorMatchTargetWas}
                     </div>
-                    <div className="font-display text-lg font-extrabold text-white">
+                    <div className="font-display text-lg font-black text-[#131C33]">
                       {activePhase === 'FINISHED'
                         ? t.colorMatchMatchDone
                         : cm.roundWinnerId
@@ -627,31 +628,31 @@ export function ColorMatchGame({
                       return (
                         <div
                           key={p.id}
-                          className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
+                          className={`p-3 rounded-xl border-2 border-[#131C33] flex items-center justify-between gap-3 ${
                             isWinner
-                              ? 'bg-emerald-500/12 border-emerald-400/50'
-                              : 'bg-[#0D1321]/80 border-slate-800'
+                              ? 'bg-[#E6FCEF]'
+                              : 'bg-white'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <div
-                              className="w-10 h-10 rounded-lg border border-white/25 shrink-0"
+                              className="w-10 h-10 rounded-lg border-2 border-[#131C33] shrink-0"
                               style={{ backgroundColor: swatchHex }}
                             />
                             <div className="min-w-0">
-                              <div className="font-display text-sm font-bold text-white flex items-center gap-1.5 truncate">
+                              <div className="font-display text-sm font-extrabold text-[#131C33] flex items-center gap-1.5 truncate">
                                 {isWinner && (
-                                  <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                  <Crown className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
                                 )}
                                 <span className="truncate">{p.name}</span>
                               </div>
-                              <div className="text-xs text-slate-400 tabular-nums">
+                              <div className="text-xs font-semibold text-slate-600 tabular-nums">
                                 {t.colorMatchAccuracy}:{' '}
                                 <span
-                                  className={`font-bold ${
+                                  className={`font-black ${
                                     sim >= activeThreshold
-                                      ? 'text-emerald-400'
-                                      : 'text-rose-400'
+                                      ? 'text-[#16A34A]'
+                                      : 'text-rose-600'
                                   }`}
                                 >
                                   {sim}%
@@ -662,7 +663,7 @@ export function ColorMatchGame({
                           </div>
 
                           <div className="text-right shrink-0">
-                            <div className="flex items-center gap-1 font-display text-base font-bold text-amber-400 tabular-nums">
+                            <div className="flex items-center gap-1 font-display text-base font-black text-[#D97706] tabular-nums">
                               <Trophy className="w-3.5 h-3.5" />
                               <span>{p.score}</span>
                             </div>
@@ -678,12 +679,12 @@ export function ColorMatchGame({
                       <button
                         type="button"
                         onClick={onRestartRoom}
-                        className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-slate-100 hover:bg-white font-display text-base font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+                        className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all font-display text-base font-extrabold text-[#131C33] cursor-pointer whitespace-nowrap"
                       >
                         {t.restartForAll}
                       </button>
                     ) : (
-                      <div className="text-xs text-slate-400 text-center">
+                      <div className="text-xs font-semibold text-slate-600 text-center">
                         {t.waitingForHost}
                       </div>
                     )}

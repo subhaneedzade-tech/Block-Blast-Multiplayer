@@ -171,16 +171,16 @@ export function TicTacToeGame({
               type="button"
               onClick={onBack}
               aria-label={t.back}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white truncate">
+              <h1 className="font-display text-xl sm:text-2xl font-black text-white drop-shadow-[0_2px_0_rgba(19,28,51,0.55)] truncate">
                 {isOnline ? onlineRoom!.name : t.tttTitle}
               </h1>
               {isOnline && (
-                <div className="text-[11px] text-slate-400 truncate">
+                <div className="text-[11px] font-bold text-white/85 truncate">
                   {t.tttTitle} · {myMark === 'X' ? 'X' : 'O'}
                 </div>
               )}
@@ -192,12 +192,12 @@ export function TicTacToeGame({
               type="button"
               onClick={onToggleSound}
               aria-label={soundEnabled ? t.soundToggleMute : t.soundToggleUnmute}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
             >
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-500" />
+                <VolumeX className="w-4 h-4 text-slate-400" />
               )}
             </button>
             {(!isOnline || myPlayer?.isHost) && (
@@ -208,7 +208,7 @@ export function TicTacToeGame({
                   else setConfirmRestartOpen(true);
                 }}
                 aria-label={t.restart}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -218,7 +218,7 @@ export function TicTacToeGame({
                 type="button"
                 onClick={onLeaveRoom}
                 aria-label={t.leaveRoom}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-rose-500/20 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-rose-100 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -229,14 +229,14 @@ export function TicTacToeGame({
         {/* Mode Selector (Offline) / Player Strip (Online) */}
         {!isOnline ? (
           <section className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div className="inline-flex p-1 rounded-xl bg-[#161F33]/95 border border-slate-800 gap-1">
+            <div className="inline-flex p-1 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] gap-1">
               <button
                 type="button"
                 onClick={() => handleRestart('bot', difficulty)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   mode === 'bot'
-                    ? 'bg-slate-100 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
+                    : 'text-slate-600 hover:text-[#131C33]'
                 }`}
               >
                 <Bot className="w-3.5 h-3.5" />
@@ -245,10 +245,10 @@ export function TicTacToeGame({
               <button
                 type="button"
                 onClick={() => handleRestart('local', difficulty)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   mode === 'local'
-                    ? 'bg-slate-100 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
+                    : 'text-slate-600 hover:text-[#131C33]'
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
@@ -257,16 +257,16 @@ export function TicTacToeGame({
             </div>
 
             {mode === 'bot' && (
-              <div className="inline-flex p-1 rounded-xl bg-[#161F33]/95 border border-slate-800 gap-1">
+              <div className="inline-flex p-1 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] gap-1">
                 {(['easy', 'hard'] as const).map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => handleRestart('bot', d)}
-                    className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                    className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                       difficulty === d
-                        ? 'bg-sky-400 text-slate-950'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#06D6FA] text-[#131C33] border border-[#131C33]/30'
+                        : 'text-slate-600 hover:text-[#131C33]'
                     }`}
                   >
                     {d === 'easy' ? t.chessDiffEasy : t.chessDiffHard}
@@ -284,23 +284,23 @@ export function TicTacToeGame({
               return (
                 <div
                   key={p.id}
-                  className={`px-3 py-2 rounded-xl border flex items-center justify-between text-xs tabular-nums ${
+                  className={`px-3 py-2 rounded-xl border-2 border-[#131C33] flex items-center justify-between text-xs tabular-nums shadow-[0_3px_0_#131C33] ${
                     isTurn
-                      ? 'bg-emerald-500/15 border-emerald-400/70 text-white'
-                      : 'bg-[#161F33]/90 border-slate-800 text-slate-300'
+                      ? 'bg-[#FFF6D6] text-[#131C33]'
+                      : 'bg-[#FFFDF5] text-[#131C33]'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className={`font-display font-black ${
-                        mark === 'X' ? 'text-sky-400' : 'text-amber-400'
+                        mark === 'X' ? 'text-[#0284C7]' : 'text-[#D97706]'
                       }`}
                     >
                       {mark}
                     </span>
-                    <span className="truncate font-semibold">{p.name}</span>
+                    <span className="truncate font-bold">{p.name}</span>
                   </div>
-                  <span className="font-display font-bold text-emerald-400">
+                  <span className="font-display font-black text-[#16A34A]">
                     {p.score}
                   </span>
                 </div>
@@ -310,20 +310,20 @@ export function TicTacToeGame({
         )}
 
         {/* Turn / Scoreboard Strip */}
-        <section className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
-          <div className="text-xs font-bold">
+        <section className="bg-[#FFFDF5] border-2 border-[#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-[0_3px_0_#131C33] shrink-0">
+          <div className="text-xs font-extrabold">
             {waitingForOpponent ? (
-              <span className="text-amber-300">{t.chessOpponentWaiting}</span>
+              <span className="text-[#D97706]">{t.chessOpponentWaiting}</span>
             ) : state.winner === 'X' ? (
-              <span className="text-sky-400">{t.tttXWins}</span>
+              <span className="text-[#0284C7]">{t.tttXWins}</span>
             ) : state.winner === 'O' ? (
-              <span className="text-amber-400">{t.tttOWins}</span>
+              <span className="text-[#D97706]">{t.tttOWins}</span>
             ) : state.winner === 'DRAW' ? (
-              <span className="text-slate-200">{t.chessDraw}</span>
+              <span className="text-[#131C33]">{t.chessDraw}</span>
             ) : isOnline ? (
               <span
                 className={
-                  state.turn === myMark ? 'text-emerald-400' : 'text-slate-300'
+                  state.turn === myMark ? 'text-[#16A34A]' : 'text-slate-600'
                 }
               >
                 {state.turn === myMark
@@ -333,24 +333,24 @@ export function TicTacToeGame({
                   : t.tttTurnO}
               </span>
             ) : (
-              <span className={state.turn === 'X' ? 'text-sky-400' : 'text-amber-400'}>
+              <span className={state.turn === 'X' ? 'text-[#0284C7]' : 'text-[#D97706]'}>
                 {state.turn === 'X' ? t.tttTurnX : t.tttTurnO}
               </span>
             )}
           </div>
 
           {!isOnline && (
-            <div className="flex items-center gap-3 text-xs font-bold tabular-nums">
-              <span className="text-sky-400">X: {scoreboard.x}</span>
+            <div className="flex items-center gap-3 text-xs font-extrabold tabular-nums">
+              <span className="text-[#0284C7]">X: {scoreboard.x}</span>
               <span className="text-slate-400">· {scoreboard.draws} ·</span>
-              <span className="text-amber-400">O: {scoreboard.o}</span>
+              <span className="text-[#D97706]">O: {scoreboard.o}</span>
             </div>
           )}
         </section>
 
         {/* 3x3 Board */}
         <section className="relative flex-1 flex items-center justify-center min-h-0">
-          <div className="relative w-[min(86vw,44dvh,350px)] aspect-square bg-[#161F33] border border-slate-700/80 rounded-3xl p-3.5 shadow-2xl">
+          <div className="relative w-[min(86vw,44dvh,350px)] aspect-square bg-[#131C33] border-[3px] border-[#0B1120] rounded-3xl p-3.5 shadow-[0_6px_0_#0B1120,0_0_24px_rgba(6,214,250,0.22)]">
             <div className="grid grid-cols-3 grid-rows-3 gap-3 w-full h-full">
               {state.board.map((cell, idx) => {
                 const isWinCell = Boolean(state.winLine?.includes(idx));
@@ -366,21 +366,21 @@ export function TicTacToeGame({
                     }
                     onClick={() => handleCellTap(idx)}
                     aria-label={`Cell ${idx + 1}`}
-                    className={`rounded-2xl border flex items-center justify-center transition-all cursor-pointer disabled:cursor-default ${
+                    className={`rounded-2xl border-2 flex items-center justify-center transition-all cursor-pointer disabled:cursor-default ${
                       isWinCell
-                        ? 'bg-emerald-500/20 border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.28)]'
+                        ? 'bg-[#34D366]/25 border-[#34D366] shadow-[0_0_20px_rgba(52,211,102,0.3)]'
                         : cell
-                        ? 'bg-[#0D1321] border-slate-700/80'
-                        : 'bg-[#0D1321] border-slate-800 hover:border-slate-600 active:scale-95'
+                        ? 'bg-[#1B2747] border-[#2A3C6B]'
+                        : 'bg-[#1B2747] border-[#263761] hover:border-[#06D6FA] active:scale-95'
                     }`}
                   >
                     {cell === 'X' && (
-                      <span className="font-display text-5xl sm:text-6xl font-black text-sky-400 animate-piece-pop leading-none">
+                      <span className="font-display text-5xl sm:text-6xl font-black text-[#06D6FA] animate-piece-pop leading-none">
                         X
                       </span>
                     )}
                     {cell === 'O' && (
-                      <span className="font-display text-5xl sm:text-6xl font-black text-amber-400 animate-piece-pop leading-none">
+                      <span className="font-display text-5xl sm:text-6xl font-black text-[#FFD22E] animate-piece-pop leading-none">
                         O
                       </span>
                     )}
@@ -390,41 +390,45 @@ export function TicTacToeGame({
             </div>
 
             {isTerminal && showEndModal && !inspectingBoard && (
-              <div className="absolute inset-0 z-20 rounded-3xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
-                <Crown className="w-10 h-10 text-amber-400 mb-2" />
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-5">
-                  {state.winner === 'X'
-                    ? t.tttXWins
-                    : state.winner === 'O'
-                    ? t.tttOWins
-                    : t.chessDraw}
-                </h2>
-                <div className="w-full max-w-[230px] flex flex-col gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setInspectingBoard(true)}
-                    className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 font-display text-xs font-bold text-sky-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Eye className="w-4 h-4" />
-                    <span>{t.chessInspectPosition}</span>
-                  </button>
-                  {(!isOnline || myPlayer?.isHost) && (
+              <div className="absolute inset-0 z-20 rounded-3xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+                <div className="w-full max-w-[260px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
+                  <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mb-2 shadow-[0_2px_0_#131C33]">
+                    <Crown className="w-6 h-6 text-[#131C33]" />
+                  </div>
+                  <h2 className="font-display text-2xl font-black text-[#131C33] mb-4">
+                    {state.winner === 'X'
+                      ? t.tttXWins
+                      : state.winner === 'O'
+                      ? t.tttOWins
+                      : t.chessDraw}
+                  </h2>
+                  <div className="w-full flex flex-col gap-2">
                     <button
                       type="button"
-                      onClick={() => handleRestart()}
-                      className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-white font-display text-sm font-bold text-slate-950 cursor-pointer"
+                      onClick={() => setInspectingBoard(true)}
+                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#06D6FA] hover:bg-[#3CE1FC] border-2 border-[#131C33] font-display text-xs font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      {isOnline ? t.restartForAll : t.playAgain}
+                      <Eye className="w-4 h-4" />
+                      <span>{t.chessInspectPosition}</span>
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={onMainMenu ?? onBack}
-                    className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#161F33] hover:bg-[#1E2A45] border border-slate-700 font-display text-xs font-semibold text-slate-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Home className="w-4 h-4" />
-                    <span>{t.backToMenu}</span>
-                  </button>
+                    {(!isOnline || myPlayer?.isHost) && (
+                      <button
+                        type="button"
+                        onClick={() => handleRestart()}
+                        className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] font-display text-sm font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+                      >
+                        {isOnline ? t.restartForAll : t.playAgain}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={onMainMenu ?? onBack}
+                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-[#131C33] font-display text-xs font-bold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Home className="w-4 h-4" />
+                      <span>{t.backToMenu}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -436,7 +440,7 @@ export function TicTacToeGame({
             <button
               type="button"
               onClick={() => setInspectingBoard(false)}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-white font-display text-xs font-bold text-slate-950 cursor-pointer"
+              className="min-h-[42px] px-5 py-2 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] font-display text-xs font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
             >
               {t.chessBackToResult}
             </button>

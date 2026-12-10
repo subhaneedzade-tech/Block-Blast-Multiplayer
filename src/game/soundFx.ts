@@ -139,3 +139,42 @@ class SoundFX {
 }
 
 export const soundFX = new SoundFX();
+
+export function isHapticsSupported(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.vibrate === 'function'
+  );
+}
+
+class HapticsManager {
+  private enabled = true;
+
+  setEnabled(value: boolean) {
+    this.enabled = value;
+  }
+
+  isEnabled() {
+    return this.enabled;
+  }
+
+  private pulse(pattern: number | number[]) {
+    if (!this.enabled || !isHapticsSupported()) return;
+    try {
+      navigator.vibrate(pattern);
+    } catch {
+      // Ignore vibration permission/environment errors
+    }
+  }
+
+  playPlace() {
+    this.pulse(12);
+  }
+
+  playClear(lines: number) {
+    this.pulse(lines > 1 ? [16, 24, 22] : [14, 20, 14]);
+  }
+}
+
+export const haptics = new HapticsManager();
+

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="42%" r="62%">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="55%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1A44B8" />
+    </radialGradient>
+  </defs>
+
+  <!-- Cobalt Blue Studio Background -->
+  <rect width="120" height="120" rx="28" fill="url(#bgGlow)" />
+
+  <!-- Subtle Crisp Grid Lines -->
+  <path d="M24 0 V120 M48 0 V120 M72 0 V120 M96 0 V120 M0 24 H120 M0 48 H120 M0 72 H120 M0 96 H120" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1" />
+
+  <!-- Front-Facing Interlocked Block Blast Pieces (3x3 layout, cell=26, gap=2, start=19,19) -->
+  <!-- Piece 1: Coral Red L-Triomino (0,0), (0,1), (1,0) -->
+  <path
+    d="M24 19 H68 C70.8 19 73 21.2 73 24 V40 C73 42.8 70.8 45 68 45 H45 V68 C45 70.8 42.8 73 40 73 H24 C21.2 73 19 70.8 19 68 V24 C19 21.2 21.2 19 24 19 Z"
+    fill="#FF5A4E"
+    stroke="#131C33"
+    stroke-width="3.2"
+    stroke-linejoin="round"
+  />
+  <path d="M24 23.5 H68" stroke="#FF9A92" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M45 21 V44 M21 45 H44" stroke="#131C33" stroke-opacity="0.28" stroke-width="2" />
+  <path d="M24 68.5 H40" stroke="#D62E22" stroke-width="3" stroke-linecap="round" />
+  <circle cx="25.5" cy="27" r="2.2" fill="#FFFDF5" fill-opacity="0.9" />
+
+  <!-- Piece 2: Sunny Gold Mirrored-L Triomino (0,2), (1,1), (1,2) -->
+  <path
+    d="M80 19 H96 C98.8 19 101 21.2 101 24 V68 C101 70.8 98.8 73 96 73 H52 C49.2 73 47 70.8 47 68 V52 C47 49.2 49.2 47 52 47 H75 V24 C75 21.2 77.2 19 80 19 Z"
+    fill="#FFD22E"
+    stroke="#131C33"
+    stroke-width="3.2"
+    stroke-linejoin="round"
+  />
+  <path d="M80 23.5 H96 M52 51.5 H72" stroke="#FFF099" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M75 47 V72 M76 45 H99" stroke="#131C33" stroke-opacity="0.24" stroke-width="2" />
+  <path d="M52 68.5 H96" stroke="#D9A300" stroke-width="3" stroke-linecap="round" />
+  <circle cx="81.5" cy="27" r="2.2" fill="#FFFDF5" fill-opacity="0.9" />
+
+  <!-- Piece 3: Electric Cyan 2-Bar (2,0), (2,1) -->
+  <rect
+    x="19"
+    y="75"
+    width="54"
+    height="26"
+    rx="5.5"
+    fill="#06D6FA"
+    stroke="#131C33"
+    stroke-width="3.2"
+  />
+  <path d="M24 79.5 H68" stroke="#8CF0FF" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M46 76 V100" stroke="#131C33" stroke-opacity="0.25" stroke-width="2" />
+  <path d="M24 96.5 H68" stroke="#0299BD" stroke-width="3" stroke-linecap="round" />
+  <circle cx="25.5" cy="83" r="2.2" fill="#FFFDF5" fill-opacity="0.9" />
+
+  <!-- Piece 4: Mint Green 1x1 Jewel Block (2,2) -->
+  <rect
+    x="75"
+    y="75"
+    width="26"
+    height="26"
+    rx="5.5"
+    fill="#34D366"
+    stroke="#131C33"
+    stroke-width="3.2"
+  />
+  <path d="M80 79.5 H96" stroke="#8CEFA9" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M80 96.5 H96" stroke="#159E42" stroke-width="3" stroke-linecap="round" />
+  <circle cx="81.5" cy="83" r="2.2" fill="#FFFDF5" fill-opacity="0.9" />
+</svg>

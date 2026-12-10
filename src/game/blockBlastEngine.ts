@@ -151,6 +151,11 @@ export class BlockBlastEngine {
     this.refillTray();
   }
 
+  resetBestScore(): void {
+    this.bestScore = 0;
+    saveBestScore(0);
+  }
+
   exportSoloState(colorStageIndex: number): SavedSoloGame {
     return {
       board: this.board.map((row) => [...row]),

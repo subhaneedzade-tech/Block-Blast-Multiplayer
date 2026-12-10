@@ -10,8 +10,8 @@
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #0d1321;
-    color: #f1f5f9;
+    background-color: #2255d6;
+    color: #ffffff;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
   }
@@ -30,12 +30,12 @@
     transform: scale(1);
     opacity: 1;
   }
-  38% {
-    transform: scale(1.16);
-    opacity: 0.95;
+  32% {
+    transform: scale(1.18);
+    opacity: 0.98;
   }
   100% {
-    transform: scale(0.15);
+    transform: scale(0.14);
     opacity: 0;
   }
 }
@@ -46,11 +46,11 @@
     opacity: 1;
   }
   35% {
-    transform: rotate(18deg) scale(1.1);
-    opacity: 0.95;
+    transform: rotate(18deg) scale(1.12);
+    opacity: 0.98;
   }
   100% {
-    transform: rotate(85deg) scale(0.12);
+    transform: rotate(85deg) scale(0.14);
     opacity: 0;
   }
 }
@@ -60,12 +60,12 @@
     transform: translate3d(0, 0, 0) scale(1);
     opacity: 1;
   }
-  30% {
-    transform: translate3d(calc(var(--tx, 0px) * 0.25), calc(var(--ty, 0px) * 0.25), 0) scale(1.08);
-    opacity: 0.95;
+  25% {
+    transform: translate3d(calc(var(--tx, 0px) * 0.25), calc(var(--ty, 0px) * 0.25), 0) scale(1.1);
+    opacity: 0.98;
   }
   100% {
-    transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(0.2);
+    transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(0.18);
     opacity: 0;
   }
 }
@@ -76,11 +76,26 @@
     opacity: 1;
   }
   35% {
-    transform: scale(1.12, 0.85);
-    opacity: 0.9;
+    transform: scale(1.14, 0.88);
+    opacity: 0.94;
   }
   100% {
-    transform: scale(1.22, 0.08);
+    transform: scale(1.24, 0.08);
+    opacity: 0;
+  }
+}
+
+@keyframes confettiParticle {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.5);
+    opacity: 1;
+  }
+  25% {
+    transform: translate3d(calc(var(--px, 0px) * 0.55), calc(var(--py, 0px) * 0.55), 0) rotate(calc(var(--pr, 90deg) * 0.5)) scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--px, 0px), calc(var(--py, 0px) + 18px), 0) rotate(var(--pr, 180deg)) scale(0.2);
     opacity: 0;
   }
 }
@@ -88,10 +103,10 @@
 @keyframes tilePlacePop {
   0% {
     transform: scale(0.84);
-    opacity: 0.7;
+    opacity: 0.75;
   }
-  65% {
-    transform: scale(1.04);
+  60% {
+    transform: scale(1.06);
     opacity: 1;
   }
   100% {
@@ -102,41 +117,78 @@
 
 @keyframes floatScoreUp {
   0% {
-    transform: translate(-50%, 6px) scale(0.92);
+    transform: translate3d(-50%, 10px, 0) scale(0.7);
     opacity: 0;
   }
-  20% {
-    transform: translate(-50%, 0) scale(1);
+  22% {
+    transform: translate3d(-50%, -6px, 0) scale(1.08);
+    opacity: 1;
+  }
+  44% {
+    transform: translate3d(-50%, -12px, 0) scale(1);
     opacity: 1;
   }
   100% {
-    transform: translate(-50%, -34px) scale(1);
+    transform: translate3d(-50%, -46px, 0) scale(0.95);
     opacity: 0;
+  }
+}
+
+@keyframes scorePopBump {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.09);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes clearSlotShimmer {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.92;
   }
 }
 
 .animate-clear-burst {
-  animation: clearBurst 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: clearBurst 260ms cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
 }
 
 .animate-clear-spin {
-  animation: clearSpin 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: clearSpin 270ms cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
 }
 
 .animate-clear-shatter {
-  animation: clearShatter 270ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: clearShatter 280ms cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
 }
 
 .animate-clear-cascade {
-  animation: clearCascade 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: clearCascade 260ms cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.animate-confetti-particle {
+  animation: confettiParticle 600ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-tile-place {
-  animation: tilePlacePop 170ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: tilePlacePop 170ms cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
 }
 
 .animate-float-score {
-  animation: floatScoreUp 780ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: floatScoreUp 840ms cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+}
+
+.animate-score-bump {
+  animation: scorePopBump 240ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.animate-clear-slot-shimmer {
+  animation: clearSlotShimmer 0.85s ease-in-out infinite;
 }
 
 @keyframes backdropFloatA {
@@ -144,7 +196,7 @@
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, -10px, 0);
+    transform: translate3d(4px, -10px, 0);
   }
 }
 
@@ -153,7 +205,7 @@
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(-4px, 10px, 0);
   }
 }
 
@@ -283,8 +335,11 @@
   .animate-clear-spin,
   .animate-clear-shatter,
   .animate-clear-cascade,
+  .animate-confetti-particle,
   .animate-tile-place,
   .animate-float-score,
+  .animate-score-bump,
+  .animate-clear-slot-shimmer,
   .animate-backdrop-float-a,
   .animate-backdrop-float-b,
   .animate-card-shake,

@@ -525,15 +525,15 @@ export function Game2048({
               type="button"
               onClick={onBack}
               aria-label={t.back}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white truncate">
+              <h1 className="font-display text-xl sm:text-2xl font-black text-white drop-shadow-[0_2px_0_rgba(19,28,51,0.55)] truncate">
                 {isOnline ? onlineRoom!.name : t.game2048Title}
               </h1>
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-[11px] font-bold text-white/85 truncate">
                 {isOnline ? t.game2048Title : t.game2048SwipeHint}
               </p>
             </div>
@@ -546,7 +546,7 @@ export function Game2048({
                 onClick={handleUndo}
                 disabled={!prevSnapshot}
                 aria-label={t.chessUndo}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-35 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] disabled:opacity-45 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <Undo2 className="w-4 h-4" />
               </button>
@@ -555,12 +555,12 @@ export function Game2048({
               type="button"
               onClick={onToggleSound}
               aria-label={soundEnabled ? t.soundToggleMute : t.soundToggleUnmute}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
             >
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-500" />
+                <VolumeX className="w-4 h-4 text-slate-400" />
               )}
             </button>
             {(!isOnline || myPlayer?.isHost) && (
@@ -578,7 +578,7 @@ export function Game2048({
                   }
                 }}
                 aria-label={t.restart}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -588,7 +588,7 @@ export function Game2048({
                 type="button"
                 onClick={onLeaveRoom}
                 aria-label={t.leaveRoom}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-rose-500/20 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-rose-100 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -598,29 +598,29 @@ export function Game2048({
 
         {/* Score & Best/Timer Bar */}
         <section className="grid grid-cols-2 gap-2.5 shrink-0">
-          <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+          <div className="bg-[#FFFDF5] border-2 border-[#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between shadow-[0_3px_0_#131C33]">
             <div>
-              <div className="text-[11px] font-medium text-slate-400">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 {t.score}
               </div>
-              <div className="font-display text-2xl font-bold text-white tabular-nums leading-tight">
+              <div className="font-display text-2xl font-black text-[#131C33] tabular-nums leading-tight">
                 {score}
               </div>
             </div>
           </div>
 
-          <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+          <div className="bg-[#FFFDF5] border-2 border-[#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between shadow-[0_3px_0_#131C33]">
             <div>
-              <div className="text-[11px] font-medium text-slate-400">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                 {isOnline ? t.raceTimeLeft : t.bestScore}
               </div>
               <div
-                className={`font-display text-2xl font-bold tabular-nums leading-tight ${
+                className={`font-display text-2xl font-black tabular-nums leading-tight ${
                   isOnline
                     ? Math.ceil(onlineMsLeft / 1000) <= 10
-                      ? 'text-rose-400'
-                      : 'text-sky-300'
-                    : 'text-amber-400'
+                      ? 'text-rose-600'
+                      : 'text-[#0284C7]'
+                    : 'text-[#D97706]'
                 }`}
               >
                 {isOnline
@@ -629,9 +629,13 @@ export function Game2048({
               </div>
             </div>
             {isOnline ? (
-              <Clock className="w-5 h-5 text-sky-400/80 shrink-0" />
+              <div className="w-8 h-8 rounded-lg bg-[#06D6FA] border-2 border-[#131C33] flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4 text-[#131C33]" />
+              </div>
             ) : (
-              <Trophy className="w-5 h-5 text-amber-400/75 shrink-0" />
+              <div className="w-8 h-8 rounded-lg bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center shrink-0">
+                <Trophy className="w-4 h-4 text-[#131C33]" />
+              </div>
             )}
           </div>
         </section>
@@ -645,19 +649,19 @@ export function Game2048({
               return (
                 <div
                   key={p.id}
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs tabular-nums ${
+                  className={`px-2.5 py-1.5 rounded-xl border-2 border-[#131C33] text-xs tabular-nums shadow-[0_2px_0_#131C33] ${
                     isMe
-                      ? 'bg-white/10 border-white/30 text-white'
-                      : 'bg-[#161F33]/85 border-slate-800 text-slate-300'
+                      ? 'bg-[#FFF6D6] text-[#131C33]'
+                      : 'bg-[#FFFDF5] text-[#131C33]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="truncate font-semibold">{p.name}</span>
-                    <span className="font-bold text-amber-400">
+                    <span className="truncate font-bold">{p.name}</span>
+                    <span className="font-black text-[#D97706]">
                       {prog?.score ?? p.score}
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[10px] font-semibold text-slate-500">
                     {t.maxTileLabel}: {prog?.maxTile ?? 2}
                   </div>
                 </div>
@@ -669,6 +673,7 @@ export function Game2048({
         {/* 4x4 Interactive Swipe Board */}
         <section className="relative flex-1 min-h-0 flex items-center justify-center">
           <div
+            data-no-bg-drag="true"
             onPointerDown={(e) => {
               swipeStartRef.current = {
                 x: e.clientX,
@@ -707,7 +712,7 @@ export function Game2048({
             onPointerCancel={() => {
               swipeStartRef.current = null;
             }}
-            className="relative w-[min(88vw,46dvh,390px)] sm:w-[min(90vw,400px)] aspect-square bg-[#161F33] border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 shadow-2xl touch-none"
+            className="relative w-[min(88vw,46dvh,390px)] sm:w-[min(90vw,400px)] aspect-square bg-[#131C33] border-[3px] border-[#0B1120] rounded-2xl p-2.5 sm:p-3 shadow-[0_6px_0_#0B1120,0_0_24px_rgba(6,214,250,0.22)] touch-none"
           >
             <div className="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-2.5 w-full h-full">
               {grid.map((rowArr, r) =>
@@ -717,7 +722,7 @@ export function Game2048({
                     return (
                       <div
                         key={key}
-                        className="rounded-xl bg-[#0D1321] border border-slate-800/70"
+                        className="rounded-xl bg-[#1B2747] border border-[#263761]/80"
                       />
                     );
                   }
@@ -744,41 +749,47 @@ export function Game2048({
 
             {/* Online Waiting Overlay */}
             {isOnline && g2048Room?.phase === 'WAITING' && (
-              <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center">
-                <div className="font-display text-lg font-bold text-white mb-1">
-                  {t.waitingFriend}
-                </div>
-                <div className="text-xs text-slate-400">
-                  {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
+              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center">
+                <div className="w-full max-w-[260px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33]">
+                  <div className="font-display text-lg font-extrabold text-[#131C33] mb-1">
+                    {t.waitingFriend}
+                  </div>
+                  <div className="text-xs font-semibold text-slate-600">
+                    {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
+                  </div>
                 </div>
               </div>
             )}
 
             {/* 2048 Reached Overlay (Offline) */}
             {showWinModal && (
-              <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
-                <Trophy className="w-10 h-10 text-amber-400 mb-2" />
-                <h2 className="font-display text-3xl font-extrabold text-white mb-1">
-                  2048!
-                </h2>
-                <p className="text-xs text-slate-300 mb-5">
-                  {t.game2048WinTitle}
-                </p>
-                <div className="flex flex-col gap-2.5 w-full max-w-[210px]">
-                  <button
-                    type="button"
-                    onClick={() => setWonAcknowledged(true)}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 font-display text-sm font-bold text-slate-950 cursor-pointer"
-                  >
-                    {t.game2048KeepPlaying}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRestart}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#161F33] hover:bg-[#1E2A45] border border-slate-700 font-display text-sm font-semibold text-white cursor-pointer"
-                  >
-                    {t.playAgain}
-                  </button>
+              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+                <div className="w-full max-w-[260px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
+                  <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mb-2 shadow-[0_2px_0_#131C33]">
+                    <Trophy className="w-6 h-6 text-[#131C33]" />
+                  </div>
+                  <h2 className="font-display text-3xl font-black text-[#131C33] mb-1">
+                    2048!
+                  </h2>
+                  <p className="text-xs font-medium text-slate-600 mb-4">
+                    {t.game2048WinTitle}
+                  </p>
+                  <div className="flex flex-col gap-2.5 w-full">
+                    <button
+                      type="button"
+                      onClick={() => setWonAcknowledged(true)}
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] font-display text-sm font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+                    >
+                      {t.game2048KeepPlaying}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRestart}
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-[#131C33] font-display text-sm font-bold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+                    >
+                      {t.playAgain}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -786,72 +797,76 @@ export function Game2048({
             {/* Game Over / Online Match Finished Overlay */}
             {((!isOnline && gameOver) ||
               (isOnline && g2048Room?.phase === 'FINISHED')) && (
-              <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
-                {isOnline && onlineRoom && g2048Room ? (
-                  <>
-                    <Crown className="w-10 h-10 text-amber-400 mb-2" />
-                    <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-3">
-                      {t.colorMatchMatchDone}
-                    </h2>
-                    <div className="w-full max-w-[260px] mb-4 bg-[#161F33] border border-slate-700 rounded-xl p-3 space-y-1.5 text-left">
-                      {[...onlineRoom.players]
-                        .sort((a, b) => b.score - a.score)
-                        .map((p, idx) => {
-                          const pr = g2048Room.progress.find(
-                            (x) => x.playerId === p.id
-                          );
-                          return (
-                            <div
-                              key={p.id}
-                              className="flex items-center justify-between text-xs tabular-nums"
-                            >
-                              <span className="truncate text-slate-200">
-                                {idx + 1}. {p.name} ({pr?.maxTile ?? 2})
-                              </span>
-                              <span className="font-bold text-amber-400">
-                                {p.score}
-                              </span>
-                            </div>
-                          );
-                        })}
-                    </div>
-                    {myPlayer?.isHost ? (
+              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+                <div className="w-full max-w-[270px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
+                  {isOnline && onlineRoom && g2048Room ? (
+                    <>
+                      <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mb-2 shadow-[0_2px_0_#131C33]">
+                        <Crown className="w-6 h-6 text-[#131C33]" />
+                      </div>
+                      <h2 className="font-display text-2xl font-black text-[#131C33] mb-3">
+                        {t.colorMatchMatchDone}
+                      </h2>
+                      <div className="w-full mb-4 bg-slate-100 border-2 border-[#131C33] rounded-xl p-3 space-y-1.5 text-left">
+                        {[...onlineRoom.players]
+                          .sort((a, b) => b.score - a.score)
+                          .map((p, idx) => {
+                            const pr = g2048Room.progress.find(
+                              (x) => x.playerId === p.id
+                            );
+                            return (
+                              <div
+                                key={p.id}
+                                className="flex items-center justify-between text-xs tabular-nums"
+                              >
+                                <span className="truncate font-bold text-[#131C33]">
+                                  {idx + 1}. {p.name} ({pr?.maxTile ?? 2})
+                                </span>
+                                <span className="font-black text-[#D97706]">
+                                  {p.score}
+                                </span>
+                              </div>
+                            );
+                          })}
+                      </div>
+                      {myPlayer?.isHost ? (
+                        <button
+                          type="button"
+                          onClick={handleRestart}
+                          className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] font-display text-sm font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+                        >
+                          {t.restartForAll}
+                        </button>
+                      ) : (
+                        <div className="text-xs font-semibold text-slate-600">
+                          {t.waitingForHost}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
+                        {t.noMovesLeft}
+                      </div>
+                      <h2 className="font-display text-2xl sm:text-3xl font-black text-[#131C33] mb-3">
+                        {t.gameOver}
+                      </h2>
+                      <div className="w-full bg-[#FFF6D6] border-2 border-[#131C33] rounded-xl px-6 py-3 mb-4">
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{t.score}</div>
+                        <div className="font-display text-2xl font-black text-[#131C33] tabular-nums">
+                          {score}
+                        </div>
+                      </div>
                       <button
                         type="button"
                         onClick={handleRestart}
-                        className="w-full max-w-[200px] min-h-[46px] px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 font-display text-sm font-bold text-slate-950 cursor-pointer"
+                        className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] font-display text-sm font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
                       >
-                        {t.restartForAll}
+                        {t.playAgain}
                       </button>
-                    ) : (
-                      <div className="text-xs text-slate-400">
-                        {t.waitingForHost}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <div className="text-xs text-slate-400 mb-1">
-                      {t.noMovesLeft}
-                    </div>
-                    <h2 className="font-display text-3xl font-extrabold text-white mb-4">
-                      {t.gameOver}
-                    </h2>
-                    <div className="bg-[#161F33] border border-slate-700 rounded-xl px-6 py-3 mb-5">
-                      <div className="text-[11px] text-slate-400">{t.score}</div>
-                      <div className="font-display text-2xl font-bold text-amber-400 tabular-nums">
-                        {score}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleRestart}
-                      className="w-full max-w-[200px] min-h-[46px] px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 font-display text-sm font-bold text-slate-950 cursor-pointer"
-                    >
-                      {t.playAgain}
-                    </button>
-                  </>
-                )}
+                    </>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -863,7 +878,7 @@ export function Game2048({
             type="button"
             onClick={() => applyMove('LEFT')}
             aria-label="Move Left"
-            className="min-w-[52px] min-h-[44px] rounded-xl bg-[#161F33]/95 hover:bg-[#1E2A45] active:scale-95 border border-slate-700/70 flex items-center justify-center text-slate-200 cursor-pointer"
+            className="min-w-[52px] min-h-[44px] rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] active:translate-y-[1px] active:shadow-none border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-center text-[#131C33] transition-all cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -871,7 +886,7 @@ export function Game2048({
             type="button"
             onClick={() => applyMove('UP')}
             aria-label="Move Up"
-            className="min-w-[52px] min-h-[44px] rounded-xl bg-[#161F33]/95 hover:bg-[#1E2A45] active:scale-95 border border-slate-700/70 flex items-center justify-center text-slate-200 cursor-pointer"
+            className="min-w-[52px] min-h-[44px] rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] active:translate-y-[1px] active:shadow-none border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-center text-[#131C33] transition-all cursor-pointer"
           >
             <ArrowUp className="w-5 h-5" />
           </button>
@@ -879,7 +894,7 @@ export function Game2048({
             type="button"
             onClick={() => applyMove('DOWN')}
             aria-label="Move Down"
-            className="min-w-[52px] min-h-[44px] rounded-xl bg-[#161F33]/95 hover:bg-[#1E2A45] active:scale-95 border border-slate-700/70 flex items-center justify-center text-slate-200 cursor-pointer"
+            className="min-w-[52px] min-h-[44px] rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] active:translate-y-[1px] active:shadow-none border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-center text-[#131C33] transition-all cursor-pointer"
           >
             <ArrowDown className="w-5 h-5" />
           </button>
@@ -887,7 +902,7 @@ export function Game2048({
             type="button"
             onClick={() => applyMove('RIGHT')}
             aria-label="Move Right"
-            className="min-w-[52px] min-h-[44px] rounded-xl bg-[#161F33]/95 hover:bg-[#1E2A45] active:scale-95 border border-slate-700/70 flex items-center justify-center text-slate-200 cursor-pointer"
+            className="min-w-[52px] min-h-[44px] rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] active:translate-y-[1px] active:shadow-none border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-center text-[#131C33] transition-all cursor-pointer"
           >
             <ArrowRight className="w-5 h-5" />
           </button>

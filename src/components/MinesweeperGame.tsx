@@ -412,16 +412,16 @@ export function MinesweeperGame({
               type="button"
               onClick={onBack}
               aria-label={t.back}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white truncate">
+              <h1 className="font-display text-xl sm:text-2xl font-black text-white drop-shadow-[0_2px_0_rgba(19,28,51,0.55)] truncate">
                 {isOnline ? onlineRoom!.name : t.minesTitle}
               </h1>
               {isOnline && (
-                <div className="text-[11px] text-slate-400 truncate">
+                <div className="text-[11px] font-bold text-white/85 truncate">
                   {t.minesTitle} · {revealedCount}/{TOTAL_SAFE_CELLS}
                 </div>
               )}
@@ -433,12 +433,12 @@ export function MinesweeperGame({
               type="button"
               onClick={onToggleSound}
               aria-label={soundEnabled ? t.soundToggleMute : t.soundToggleUnmute}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
             >
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-500" />
+                <VolumeX className="w-4 h-4 text-slate-400" />
               )}
             </button>
             {(!isOnline || myPlayer?.isHost) && (
@@ -453,7 +453,7 @@ export function MinesweeperGame({
                   }
                 }}
                 aria-label={t.restart}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -463,7 +463,7 @@ export function MinesweeperGame({
                 type="button"
                 onClick={onLeaveRoom}
                 aria-label={t.leaveRoom}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-rose-500/20 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-rose-100 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -473,23 +473,23 @@ export function MinesweeperGame({
 
         {/* HUD Bar */}
         <section className="grid grid-cols-3 gap-2 shrink-0">
-          <div className="bg-[#161F33]/95 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between">
-            <Bomb className="w-4 h-4 text-rose-400" />
-            <span className="font-display font-bold text-white tabular-nums">
+          <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-xl px-3 py-2 flex items-center justify-between">
+            <Bomb className="w-4 h-4 text-rose-500" />
+            <span className="font-display font-black text-[#131C33] tabular-nums">
               {MINE_COUNT - flagCount}
             </span>
           </div>
 
-          <div className="bg-[#161F33]/95 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between">
-            <Clock className="w-4 h-4 text-sky-400" />
-            <span className="font-display font-bold text-white tabular-nums">
+          <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-xl px-3 py-2 flex items-center justify-between">
+            <Clock className="w-4 h-4 text-[#0284C7]" />
+            <span className="font-display font-black text-[#131C33] tabular-nums">
               {isOnline ? `${Math.ceil(onlineMsLeft / 1000)}s` : `${elapsedSec}s`}
             </span>
           </div>
 
-          <div className="bg-[#161F33]/95 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between">
-            <Trophy className="w-4 h-4 text-amber-400" />
-            <span className="font-display font-bold text-amber-300 tabular-nums text-xs">
+          <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-xl px-3 py-2 flex items-center justify-between">
+            <Trophy className="w-4 h-4 text-[#D97706]" />
+            <span className="font-display font-black text-[#D97706] tabular-nums text-xs">
               {isOnline
                 ? `${revealedCount}/${TOTAL_SAFE_CELLS}`
                 : bestTime
@@ -510,17 +510,17 @@ export function MinesweeperGame({
               return (
                 <div
                   key={p.id}
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs tabular-nums ${
+                  className={`px-2.5 py-1.5 rounded-xl border-2 border-[#131C33] shadow-[0_2px_0_#131C33] text-xs tabular-nums ${
                     prog?.status === 'WON'
-                      ? 'bg-emerald-500/15 border-emerald-400/60 text-white'
+                      ? 'bg-[#E6FCEF] text-[#131C33]'
                       : prog?.status === 'LOST'
-                      ? 'bg-rose-500/15 border-rose-500/50 text-rose-200'
-                      : 'bg-[#161F33]/85 border-slate-800 text-slate-300'
+                      ? 'bg-rose-100 text-rose-900'
+                      : 'bg-[#FFFDF5] text-[#131C33]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="truncate font-semibold">{p.name}</span>
-                    <span className="font-bold text-emerald-400">{pct}%</span>
+                    <span className="truncate font-bold">{p.name}</span>
+                    <span className="font-black text-[#16A34A]">{pct}%</span>
                   </div>
                 </div>
               );
@@ -530,14 +530,14 @@ export function MinesweeperGame({
 
         {/* Dig / Flag Toggle */}
         <section className="flex items-center justify-center shrink-0">
-          <div className="inline-flex p-1 rounded-xl bg-[#161F33]/95 border border-slate-800 gap-1">
+          <div className="inline-flex p-1 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] gap-1">
             <button
               type="button"
               onClick={() => setTool('dig')}
-              className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 tool === 'dig'
-                  ? 'bg-sky-400 text-slate-950'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#06D6FA] text-[#131C33] border border-[#131C33]/30'
+                  : 'text-slate-600 hover:text-[#131C33]'
               }`}
             >
               <Pickaxe className="w-3.5 h-3.5" />
@@ -546,10 +546,10 @@ export function MinesweeperGame({
             <button
               type="button"
               onClick={() => setTool('flag')}
-              className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 tool === 'flag'
-                  ? 'bg-amber-400 text-slate-950'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
+                  : 'text-slate-600 hover:text-[#131C33]'
               }`}
             >
               <Flag className="w-3.5 h-3.5" />
@@ -560,7 +560,7 @@ export function MinesweeperGame({
 
         {/* 8x8 Minesweeper Grid */}
         <section className="relative flex-1 flex items-center justify-center min-h-0">
-          <div className="relative w-[min(92vw,47dvh,400px)] aspect-square bg-[#161F33] border border-slate-700/80 rounded-2xl p-2 shadow-2xl">
+          <div className="relative w-[min(92vw,47dvh,400px)] aspect-square bg-[#131C33] border-[3px] border-[#0B1120] rounded-2xl p-2 shadow-[0_6px_0_#0B1120,0_0_24px_rgba(6,214,250,0.22)]">
             <div className="grid grid-cols-8 grid-rows-8 gap-1 w-full h-full">
               {Array.from({ length: MINE_GRID_SIZE }).map((_, r) =>
                 Array.from({ length: MINE_GRID_SIZE }).map((__, c) => {
@@ -586,10 +586,10 @@ export function MinesweeperGame({
                       aria-label={`Mine cell ${r},${c}`}
                       className={`rounded-lg flex items-center justify-center font-display text-sm sm:text-base font-extrabold transition-colors cursor-pointer ${
                         showMine
-                          ? 'bg-rose-500/80 border border-rose-300 text-white'
+                          ? 'bg-[#FF5A4E] border border-[#FFD4D0] text-white'
                           : isRev
-                          ? 'bg-[#0B1120] border border-slate-800/80'
-                          : 'bg-[#24324E] hover:bg-[#2C3D5E] border border-slate-600/60 active:scale-95'
+                          ? 'bg-[#10182E] border border-[#1D2B4F]'
+                          : 'bg-[#2B4377] hover:bg-[#365394] border border-[#4E6CB3] active:scale-95'
                       }`}
                     >
                       {showMine ? (
@@ -599,7 +599,7 @@ export function MinesweeperGame({
                           <span className={NUMBER_COLORS[adj]}>{adj}</span>
                         ) : null
                       ) : isFlag ? (
-                        <Flag className="w-4 h-4 text-amber-400 fill-amber-400" />
+                        <Flag className="w-4 h-4 text-[#FFD22E] fill-[#FFD22E]" />
                       ) : null}
                     </button>
                   );
@@ -609,70 +609,78 @@ export function MinesweeperGame({
 
             {/* Online Waiting Overlay */}
             {isOnline && msRoom?.phase === 'WAITING' && (
-              <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center">
-                <div className="font-display text-lg font-bold text-white mb-1">
-                  {t.waitingFriend}
-                </div>
-                <div className="text-xs text-slate-400">
-                  {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
+              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center">
+                <div className="w-full max-w-[260px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33]">
+                  <div className="font-display text-lg font-extrabold text-[#131C33] mb-1">
+                    {t.waitingFriend}
+                  </div>
+                  <div className="text-xs font-semibold text-slate-600">
+                    {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
+                  </div>
                 </div>
               </div>
             )}
 
             {/* End Overlay (Solo or Online Finished) */}
             {((!isOnline && status !== 'PLAYING') || isRoomFinished) && (
-              <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
-                {status === 'WON' ||
-                (isRoomFinished && msRoom?.winnerId === clientId) ? (
-                  <Crown className="w-10 h-10 text-amber-400 mb-2" />
-                ) : (
-                  <Bomb className="w-10 h-10 text-rose-400 mb-2" />
-                )}
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-3">
-                  {isRoomFinished
-                    ? msRoom?.winnerId === clientId
-                      ? t.youWon
-                      : msRoom?.winnerId
-                      ? onlineRoom?.players.find((p) => p.id === msRoom.winnerId)
-                          ?.name ?? t.gameOver
-                      : t.gameOver
-                    : status === 'WON'
-                    ? t.minesWin
-                    : t.minesBoom}
-                </h2>
+              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+                <div className="w-full max-w-[270px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
+                  {status === 'WON' ||
+                  (isRoomFinished && msRoom?.winnerId === clientId) ? (
+                    <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mb-2 shadow-[0_2px_0_#131C33]">
+                      <Crown className="w-6 h-6 text-[#131C33]" />
+                    </div>
+                  ) : (
+                    <div className="w-12 h-12 rounded-xl bg-[#FF5A4E] border-2 border-[#131C33] flex items-center justify-center mb-2 shadow-[0_2px_0_#131C33]">
+                      <Bomb className="w-6 h-6 text-white" />
+                    </div>
+                  )}
+                  <h2 className="font-display text-2xl sm:text-3xl font-black text-[#131C33] mb-3">
+                    {isRoomFinished
+                      ? msRoom?.winnerId === clientId
+                        ? t.youWon
+                        : msRoom?.winnerId
+                        ? onlineRoom?.players.find((p) => p.id === msRoom.winnerId)
+                            ?.name ?? t.gameOver
+                        : t.gameOver
+                      : status === 'WON'
+                      ? t.minesWin
+                      : t.minesBoom}
+                  </h2>
 
-                {isOnline && onlineRoom && (
-                  <div className="w-full max-w-[260px] mb-4 bg-[#161F33] border border-slate-700 rounded-xl p-3 space-y-1.5 text-left">
-                    {[...onlineRoom.players]
-                      .sort((a, b) => b.score - a.score)
-                      .map((p, idx) => (
-                        <div
-                          key={p.id}
-                          className="flex items-center justify-between text-xs tabular-nums"
-                        >
-                          <span className="truncate text-slate-200">
-                            {idx + 1}. {p.name}
-                          </span>
-                          <span className="font-bold text-amber-400">
-                            {p.score}
-                          </span>
-                        </div>
-                      ))}
-                  </div>
-                )}
+                  {isOnline && onlineRoom && (
+                    <div className="w-full mb-4 bg-slate-100 border-2 border-[#131C33] rounded-xl p-3 space-y-1.5 text-left">
+                      {[...onlineRoom.players]
+                        .sort((a, b) => b.score - a.score)
+                        .map((p, idx) => (
+                          <div
+                            key={p.id}
+                            className="flex items-center justify-between text-xs tabular-nums"
+                          >
+                            <span className="truncate font-bold text-[#131C33]">
+                              {idx + 1}. {p.name}
+                            </span>
+                            <span className="font-black text-[#D97706]">
+                              {p.score}
+                            </span>
+                          </div>
+                        ))}
+                    </div>
+                  )}
 
-                {(!isOnline || myPlayer?.isHost) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (isOnline) onRestartRoom?.();
-                      else handleRestartSolo();
-                    }}
-                    className="w-full max-w-[220px] min-h-[46px] px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-white font-display text-sm font-bold text-slate-950 cursor-pointer"
-                  >
-                    {isOnline ? t.restartForAll : t.playAgain}
-                  </button>
-                )}
+                  {(!isOnline || myPlayer?.isHost) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isOnline) onRestartRoom?.();
+                        else handleRestartSolo();
+                      }}
+                      className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] font-display text-sm font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
+                    >
+                      {isOnline ? t.restartForAll : t.playAgain}
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

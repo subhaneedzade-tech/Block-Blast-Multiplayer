@@ -316,16 +316,16 @@ export function ChessGame({
               type="button"
               onClick={onBack}
               aria-label={t.back}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white truncate">
+              <h1 className="font-display text-xl sm:text-2xl font-black text-white drop-shadow-[0_2px_0_rgba(19,28,51,0.55)] truncate">
                 {isOnline ? onlineRoom!.name : t.chessTitle}
               </h1>
               {isOnline && (
-                <div className="text-[11px] text-slate-400 truncate">
+                <div className="text-[11px] font-bold text-white/85 truncate">
                   {t.chessTitle} · {t.roomCode}: {onlineRoom!.id}
                 </div>
               )}
@@ -339,7 +339,7 @@ export function ChessGame({
                 onClick={handleUndo}
                 disabled={history.length === 0 || botThinking}
                 aria-label={t.chessUndo}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-40 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] disabled:opacity-45 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <Undo2 className="w-4 h-4" />
               </button>
@@ -348,12 +348,12 @@ export function ChessGame({
               type="button"
               onClick={onToggleSound}
               aria-label={soundEnabled ? t.soundToggleMute : t.soundToggleUnmute}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
             >
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-500" />
+                <VolumeX className="w-4 h-4 text-slate-400" />
               )}
             </button>
 
@@ -368,7 +368,7 @@ export function ChessGame({
                   }
                 }}
                 aria-label={t.restart}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-[#FFF6D6] border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -379,7 +379,7 @@ export function ChessGame({
                 type="button"
                 onClick={onLeaveRoom}
                 aria-label={t.leaveRoom}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-rose-500/20 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFFDF5] hover:bg-rose-100 border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -390,14 +390,14 @@ export function ChessGame({
         {/* Offline Mode & Difficulty Controls */}
         {!isOnline && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#161F33]/95 border border-slate-800">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33]">
               <button
                 type="button"
                 onClick={() => handleRestart('bot', difficulty)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   mode === 'bot'
-                    ? 'bg-slate-100 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
+                    : 'text-slate-600 hover:text-[#131C33]'
                 }`}
               >
                 <Bot className="w-3.5 h-3.5 shrink-0" />
@@ -406,10 +406,10 @@ export function ChessGame({
               <button
                 type="button"
                 onClick={() => handleRestart('local', difficulty)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   mode === 'local'
-                    ? 'bg-slate-100 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
+                    : 'text-slate-600 hover:text-[#131C33]'
                 }`}
               >
                 <Users className="w-3.5 h-3.5 shrink-0" />
@@ -418,7 +418,7 @@ export function ChessGame({
             </div>
 
             {mode === 'bot' && (
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#161F33]/95 border border-slate-800">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33]">
                 {(['easy', 'medium', 'hard'] as const).map((diff) => {
                   const label =
                     diff === 'easy'
@@ -431,10 +431,10 @@ export function ChessGame({
                       key={diff}
                       type="button"
                       onClick={() => handleRestart('bot', diff)}
-                      className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                         difficulty === diff
-                          ? 'bg-sky-400 text-slate-950'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-[#06D6FA] text-[#131C33] border border-[#131C33]/30'
+                          : 'text-slate-600 hover:text-[#131C33]'
                       }`}
                     >
                       {label}
@@ -448,28 +448,26 @@ export function ChessGame({
 
         {/* Waiting banner for Online Chess */}
         {waitingForOpponent && (
-          <div className="px-4 py-2.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-xs font-semibold text-sky-200 text-center">
+          <div className="px-4 py-2.5 rounded-xl bg-[#FFF6D6] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-xs font-extrabold text-[#131C33] text-center">
             {t.chessOpponentWaiting}
           </div>
         )}
 
         {/* Top Player / Opponent Bar */}
         <div
-          className={`px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
+          className={`px-3.5 py-2 rounded-xl border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-between gap-2 transition-colors ${
             state.turn === topColor && !isTerminal
-              ? 'bg-[#1D2942] border-sky-400/60'
-              : 'bg-[#161F33]/90 border-slate-800'
+              ? 'bg-[#FFF6D6]'
+              : 'bg-[#FFFDF5]'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
             <div
-              className={`w-4 h-4 rounded-sm border shrink-0 ${
-                topColor === 'w'
-                  ? 'bg-slate-100 border-slate-400'
-                  : 'bg-slate-900 border-slate-500'
+              className={`w-4 h-4 rounded-sm border-2 border-[#131C33] shrink-0 ${
+                topColor === 'w' ? 'bg-white' : 'bg-[#131C33]'
               }`}
             />
-            <span className="text-xs font-bold text-slate-200 truncate">
+            <span className="text-xs font-extrabold text-[#131C33] truncate">
               {isOnline
                 ? opponentPlayer?.name ?? t.waitingFriend
                 : mode === 'bot'
@@ -477,12 +475,12 @@ export function ChessGame({
                 : t.chessBlackTurn}
             </span>
             {!isOnline && botThinking && (
-              <span className="text-[11px] font-medium text-sky-400">
+              <span className="text-[11px] font-bold text-[#0284C7]">
                 {t.chessThinking}
               </span>
             )}
             {isOnline && state.turn === topColor && !waitingForOpponent && !isTerminal && (
-              <span className="text-[11px] font-medium text-sky-400">
+              <span className="text-[11px] font-bold text-[#0284C7]">
                 {t.playerTurnSuffix}
               </span>
             )}
@@ -494,7 +492,7 @@ export function ChessGame({
               </div>
             ))}
             {topAdv > 0 && (
-              <span className="text-[11px] font-bold text-slate-300 tabular-nums ml-1">
+              <span className="text-[11px] font-extrabold text-[#131C33] tabular-nums ml-1">
                 +{topAdv}
               </span>
             )}
@@ -502,7 +500,7 @@ export function ChessGame({
         </div>
 
         {/* 8x8 Chessboard */}
-        <div className="relative w-full aspect-square rounded-2xl overflow-hidden border-2 border-slate-700/80 shadow-2xl select-none">
+        <div className="relative w-full aspect-square rounded-2xl overflow-hidden border-[3px] border-[#131C33] shadow-[0_6px_0_#0B1120,0_0_24px_rgba(6,214,250,0.22)] select-none">
           <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
             {rowIndices.map((r, visualRowIdx) =>
               colIndices.map((c, visualColIdx) => {
@@ -521,11 +519,11 @@ export function ChessGame({
                 const isKingCheck =
                   kingInCheckCoord?.row === r && kingInCheckCoord?.col === c;
 
-                let bgClass = isLight ? 'bg-[#DCE3EC]' : 'bg-[#4E647F]';
+                let bgClass = isLight ? 'bg-[#EFF4FA]' : 'bg-[#3C5B8F]';
                 if (isSelected) {
-                  bgClass = isLight ? 'bg-[#FDE68A]' : 'bg-[#CA8A04]';
+                  bgClass = isLight ? 'bg-[#FFE675]' : 'bg-[#D99B00]';
                 } else if (isLastMove) {
-                  bgClass = isLight ? 'bg-[#CBD9AE]' : 'bg-[#5A755E]';
+                  bgClass = isLight ? 'bg-[#D9F2C2]' : 'bg-[#4E8366]';
                 }
 
                 return (
@@ -550,7 +548,7 @@ export function ChessGame({
                     {visualColIdx === 0 && (
                       <span
                         className={`absolute top-0.5 left-1 text-[9px] font-bold leading-none pointer-events-none ${
-                          isLight ? 'text-slate-600' : 'text-slate-200/80'
+                          isLight ? 'text-slate-600' : 'text-slate-200/85'
                         }`}
                       >
                         {8 - r}
@@ -559,7 +557,7 @@ export function ChessGame({
                     {visualRowIdx === 7 && (
                       <span
                         className={`absolute bottom-0.5 right-1 text-[9px] font-bold leading-none pointer-events-none ${
-                          isLight ? 'text-slate-600' : 'text-slate-200/80'
+                          isLight ? 'text-slate-600' : 'text-slate-200/85'
                         }`}
                       >
                         {FILES[c]}
@@ -588,10 +586,10 @@ export function ChessGame({
 
                     {/* Legal Move Indicators */}
                     {isLegalTarget && !piece && (
-                      <div className="relative z-20 w-3 h-3 rounded-full bg-slate-950/35" />
+                      <div className="relative z-20 w-3 h-3 rounded-full bg-[#131C33]/35" />
                     )}
                     {isLegalTarget && piece && (
-                      <div className="absolute inset-1 z-20 rounded-full border-[3px] border-slate-950/45 pointer-events-none" />
+                      <div className="absolute inset-1 z-20 rounded-full border-[3px] border-[#131C33]/45 pointer-events-none" />
                     )}
                   </button>
                 );
@@ -601,77 +599,83 @@ export function ChessGame({
 
           {/* Pawn Promotion Picker Modal */}
           {pendingPromotion && (
-            <div className="absolute inset-0 z-30 bg-[#090E1A]/85 backdrop-blur-sm flex flex-col items-center justify-center p-4">
-              <div className="text-sm font-display font-bold text-white mb-4">
-                {t.chessPromoteTitle}
-              </div>
-              <div className="grid grid-cols-4 gap-2.5">
-                {PROMO_OPTIONS.map((promoType) => {
-                  const move = pendingPromotion.find(
-                    (m) => m.promotion === promoType
-                  );
-                  if (!move) return null;
-                  return (
-                    <button
-                      key={promoType}
-                      type="button"
-                      onClick={() => executeMove(move)}
-                      className="w-16 h-16 p-2 rounded-2xl bg-[#161F33] hover:bg-[#1E2A45] border border-slate-600 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
-                    >
-                      <ChessPieceSvg type={promoType} color={state.turn} />
-                    </button>
-                  );
-                })}
+            <div className="absolute inset-0 z-30 bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-4">
+              <div className="rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] text-center">
+                <div className="text-sm font-display font-black text-[#131C33] mb-4">
+                  {t.chessPromoteTitle}
+                </div>
+                <div className="grid grid-cols-4 gap-2.5">
+                  {PROMO_OPTIONS.map((promoType) => {
+                    const move = pendingPromotion.find(
+                      (m) => m.promotion === promoType
+                    );
+                    if (!move) return null;
+                    return (
+                      <button
+                        key={promoType}
+                        type="button"
+                        onClick={() => executeMove(move)}
+                        className="w-14 h-14 p-2 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-center cursor-pointer transition-all active:translate-y-[1px] active:shadow-none"
+                      >
+                        <ChessPieceSvg type={promoType} color={state.turn} />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
 
           {/* Checkmate / Stalemate / Draw Overlay */}
           {isTerminal && showEndModal && !inspectingBoard && (
-            <div className="absolute inset-0 z-30 bg-[#090E1A]/88 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
-              <Crown className="w-9 h-9 text-amber-400 mb-2.5" />
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-1">
-                {status === 'CHECKMATE'
-                  ? t.chessCheckmate
-                  : status === 'STALEMATE'
-                  ? t.chessStalemate
-                  : t.chessDraw}
-              </h2>
-              <p className="text-sm text-slate-300 mb-5">{turnLabel}</p>
+            <div className="absolute inset-0 z-30 bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+              <div className="w-full max-w-[270px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
+                <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mb-2.5 shadow-[0_2px_0_#131C33]">
+                  <Crown className="w-6 h-6 text-[#131C33]" />
+                </div>
+                <h2 className="font-display text-2xl font-black text-[#131C33] mb-1">
+                  {status === 'CHECKMATE'
+                    ? t.chessCheckmate
+                    : status === 'STALEMATE'
+                    ? t.chessStalemate
+                    : t.chessDraw}
+                </h2>
+                <p className="text-xs font-bold text-slate-600 mb-4">{turnLabel}</p>
 
-              <div className="w-full max-w-[230px] flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setInspectingBoard(true)}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#161F33] hover:bg-[#1E2942] border border-slate-600/80 font-display text-sm font-semibold text-sky-300 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-                >
-                  <Eye className="w-4 h-4 shrink-0" />
-                  <span>{t.chessInspectPosition}</span>
-                </button>
-
-                {(!isOnline || myPlayer?.isHost) ? (
+                <div className="w-full flex flex-col gap-2">
                   <button
                     type="button"
-                    onClick={() => handleRestart()}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-white font-display text-sm font-bold text-slate-950 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    onClick={() => setInspectingBoard(true)}
+                    className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#06D6FA] hover:bg-[#3CE1FC] border-2 border-[#131C33] font-display text-xs font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
-                    <RotateCcw className="w-4 h-4 shrink-0" />
-                    <span>{isOnline ? t.restartForAll : t.playAgain}</span>
+                    <Eye className="w-4 h-4 shrink-0" />
+                    <span>{t.chessInspectPosition}</span>
                   </button>
-                ) : (
-                  <div className="text-[11px] text-slate-400 py-1">
-                    {t.waitingForHost}
-                  </div>
-                )}
 
-                <button
-                  type="button"
-                  onClick={() => (onMainMenu ? onMainMenu() : onBack())}
-                  className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 font-display text-xs font-semibold text-slate-200 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-                >
-                  <Home className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.backToMenu}</span>
-                </button>
+                  {(!isOnline || myPlayer?.isHost) ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRestart()}
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] font-display text-sm font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    >
+                      <RotateCcw className="w-4 h-4 shrink-0" />
+                      <span>{isOnline ? t.restartForAll : t.playAgain}</span>
+                    </button>
+                  ) : (
+                    <div className="text-[11px] font-semibold text-slate-600 py-1">
+                      {t.waitingForHost}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => (onMainMenu ? onMainMenu() : onBack())}
+                    className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-[#131C33] font-display text-xs font-bold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                  >
+                    <Home className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t.backToMenu}</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -683,7 +687,7 @@ export function ChessGame({
             <button
               type="button"
               onClick={() => setInspectingBoard(false)}
-              className="min-h-[42px] px-2.5 py-2 rounded-xl bg-[#161F33] hover:bg-[#1E2942] border border-sky-400/50 text-xs font-semibold text-sky-300 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="min-h-[42px] px-2.5 py-2 rounded-xl bg-[#06D6FA] hover:bg-[#3CE1FC] border-2 border-[#131C33] text-xs font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Eye className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{t.chessBackToResult}</span>
@@ -693,13 +697,13 @@ export function ChessGame({
               <button
                 type="button"
                 onClick={() => handleRestart()}
-                className="min-h-[42px] px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-white text-xs font-bold text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[42px] px-2.5 py-2 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] text-xs font-extrabold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{t.playAgain}</span>
               </button>
             ) : (
-              <div className="min-h-[42px] px-2 rounded-xl bg-[#161F33]/70 border border-slate-800 text-[10px] text-slate-400 flex items-center justify-center text-center">
+              <div className="min-h-[42px] px-2 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] text-[10px] font-semibold text-slate-600 flex items-center justify-center text-center">
                 {t.waitingForHost}
               </div>
             )}
@@ -707,7 +711,7 @@ export function ChessGame({
             <button
               type="button"
               onClick={() => (onMainMenu ? onMainMenu() : onBack())}
-              className="min-h-[42px] px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="min-h-[42px] px-2.5 py-2 rounded-xl bg-[#FFFDF5] hover:bg-slate-100 border-2 border-[#131C33] text-xs font-bold text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[1px] active:shadow-none transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Home className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{t.backToMenu}</span>
@@ -717,21 +721,19 @@ export function ChessGame({
 
         {/* Bottom Player / You Bar */}
         <div
-          className={`px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
+          className={`px-3.5 py-2 rounded-xl border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-between gap-2 transition-colors ${
             state.turn === bottomColor && !isTerminal
-              ? 'bg-[#1D2942] border-emerald-400/60'
-              : 'bg-[#161F33]/90 border-slate-800'
+              ? 'bg-[#E6FCEF]'
+              : 'bg-[#FFFDF5]'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
             <div
-              className={`w-4 h-4 rounded-sm border shrink-0 ${
-                bottomColor === 'w'
-                  ? 'bg-slate-100 border-slate-400'
-                  : 'bg-slate-900 border-slate-500'
+              className={`w-4 h-4 rounded-sm border-2 border-[#131C33] shrink-0 ${
+                bottomColor === 'w' ? 'bg-white' : 'bg-[#131C33]'
               }`}
             />
-            <span className="text-xs font-bold text-slate-100 truncate">
+            <span className="text-xs font-extrabold text-[#131C33] truncate">
               {isOnline
                 ? `${myPlayer?.name ?? ''} · ${
                     myColor === 'w' ? t.chessYouWhite : t.chessYouBlack
@@ -741,7 +743,7 @@ export function ChessGame({
                 : t.chessWhiteTurn}
             </span>
             {status === 'CHECK' && (
-              <span className="text-xs font-extrabold text-rose-400">
+              <span className="text-xs font-black text-rose-600">
                 · {t.chessCheck}
               </span>
             )}
@@ -753,7 +755,7 @@ export function ChessGame({
               </div>
             ))}
             {bottomAdv > 0 && (
-              <span className="text-[11px] font-bold text-emerald-400 tabular-nums ml-1">
+              <span className="text-[11px] font-extrabold text-[#16A34A] tabular-nums ml-1">
                 +{bottomAdv}
               </span>
             )}
