@@ -14,6 +14,7 @@ import { AmbientBackdrop } from './components/AmbientBackdrop';
 import { BlockTile, type ClearAnimStyle } from './components/BlockTile';
 import { ChessGame } from './components/ChessGame';
 import { ColorMatchGame } from './components/ColorMatchGame';
+import { Game2048 } from './components/Game2048';
 import { MainMenu } from './components/MainMenu';
 import { MemoryGame } from './components/MemoryGame';
 import { MoreGamesView } from './components/MoreGamesView';
@@ -56,7 +57,8 @@ type ScreenView =
   | 'MORE_GAMES'
   | 'CHESS'
   | 'MEMORY'
-  | 'COLOR_MATCH';
+  | 'COLOR_MATCH'
+  | 'GAME_2048';
 type GameOverPhase = 'NONE' | 'FILLING' | 'MODAL';
 
 const MEMORY_MAX_LEVEL_KEY = 'blok_blast_memory_max_level_v1';
@@ -1005,6 +1007,7 @@ export default function App() {
           onSelectChess={() => setScreen('CHESS')}
           onSelectMemory={() => setScreen('MEMORY')}
           onSelectColorMatch={() => setScreen('COLOR_MATCH')}
+          onSelect2048={() => setScreen('GAME_2048')}
           onBack={() => setScreen('MENU')}
         />
       )}
@@ -1044,6 +1047,15 @@ export default function App() {
 
       {screen === 'COLOR_MATCH' && (
         <ColorMatchGame
+          t={t}
+          soundEnabled={settings.soundEnabled}
+          onToggleSound={toggleSound}
+          onBack={() => setScreen('MORE_GAMES')}
+        />
+      )}
+
+      {screen === 'GAME_2048' && (
+        <Game2048
           t={t}
           soundEnabled={settings.soundEnabled}
           onToggleSound={toggleSound}
@@ -1114,9 +1126,9 @@ export default function App() {
         )}
 
       {isBlockBlastPlayScreen && (
-        <main className="relative z-10 h-[100dvh] sm:min-h-[100dvh] sm:h-auto w-full max-w-[460px] mx-auto px-3 sm:px-5 py-2.5 sm:py-6 flex flex-col justify-between gap-2 sm:gap-3.5">
+        <main className="relative z-10 h-[100dvh] sm:min-h-[100dvh] sm:h-auto w-full max-w-[460px] mx-auto px-3 sm:px-5 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] sm:py-6 flex flex-col justify-between gap-2 sm:gap-3.5">
           {/* Top Bar */}
-          <header className="flex items-center justify-between gap-2 pt-0.5 shrink-0">
+          <header className="flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
@@ -1349,7 +1361,11 @@ export default function App() {
               onPointerLeave={() => {
                 if (!dragState) setHoverTarget(null);
               }}
-              className="relative w-full max-w-[min(90vw,420px)] aspect-square border border-white/12 rounded-2xl p-2 sm:p-2.5 shadow-2xl touch-none select-none transition-colors duration-700"
+              className={`relative aspect-square border border-white/12 rounded-2xl p-2 sm:p-2.5 shadow-2xl touch-none select-none transition-colors duration-700 ${
+                isMultiplayer
+                  ? 'w-[min(86vw,38dvh,390px)] sm:w-[min(90vw,420px)]'
+                  : 'w-[min(88vw,47dvh,410px)] sm:w-[min(90vw,420px)]'
+              }`}
               style={{ backgroundColor: activeStage.boardBg }}
             >
               <div className="grid grid-cols-8 grid-rows-8 gap-1 sm:gap-1.5 w-full h-full">
@@ -1542,11 +1558,11 @@ export default function App() {
           {/* Bottom Tray: 3 Blocks in Solo, 1 Block (Active or Dimmed/Locked) in Multiplayer */}
           <section
             aria-label={t.appTitle}
-            className="border border-white/10 rounded-2xl px-2 py-2.5 sm:py-3.5 shrink-0 touch-none select-none transition-colors duration-700"
+            className="border border-white/10 rounded-2xl px-2 py-2 sm:py-3.5 shrink-0 touch-none select-none transition-colors duration-700"
             style={{ backgroundColor: activeStage.boardBg }}
           >
             {isMultiplayer ? (
-              <div className="flex flex-col items-center justify-center min-h-[104px] sm:min-h-[120px] gap-1.5">
+              <div className="flex flex-col items-center justify-center min-h-[96px] sm:min-h-[120px] gap-1">
                 {currentPlayer ? (
                   <>
                     {(() => {
@@ -1627,7 +1643,7 @@ export default function App() {
                 ) : null}
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-2 items-center min-h-[96px] sm:min-h-[116px]">
+              <div className="grid grid-cols-3 gap-2 items-center min-h-[88px] sm:min-h-[116px]">
                 {Array.from({ length: TRAY_SIZE }).map((_, slotIdx) => {
                   const piece = snapshot.tray[slotIdx];
                   const isDraggingThis =
@@ -1642,7 +1658,7 @@ export default function App() {
                     return (
                       <div
                         key={slotIdx}
-                        className="h-24 flex items-center justify-center"
+                        className="h-22 sm:h-24 flex items-center justify-center"
                       />
                     );
                   }
@@ -1669,7 +1685,7 @@ export default function App() {
                           moved: false,
                         });
                       }}
-                      className={`relative h-24 sm:h-28 rounded-xl flex items-center justify-center transition-transform duration-150 touch-none cursor-grab active:cursor-grabbing ${
+                      className={`relative h-22 sm:h-28 rounded-xl flex items-center justify-center transition-transform duration-150 touch-none cursor-grab active:cursor-grabbing ${
                         isSelected
                           ? 'bg-white/10 ring-2 ring-white/80 scale-105'
                           : 'hover:bg-white/5'

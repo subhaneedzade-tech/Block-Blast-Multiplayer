@@ -153,6 +153,12 @@ export interface Translations {
   colorMatchTie: string;
   colorMatchMatchDone: string;
   colorMatchPickingStatus: string;
+  // 2048 Game
+  game2048Title: string;
+  game2048Desc: string;
+  game2048SwipeHint: string;
+  game2048WinTitle: string;
+  game2048KeepPlaying: string;
 }
 
 const DICTIONARY: Record<LanguageCode, Translations> = {
@@ -296,6 +302,11 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     colorMatchTie: 'Bərabərlik',
     colorMatchMatchDone: 'Oyun Bitdi!',
     colorMatchPickingStatus: 'Seçir...',
+    game2048Title: '2048 Birləşdir',
+    game2048Desc: 'Eyni rəqəmli daşları sürüşdürüb birləşdirin və 2048-ə çatın',
+    game2048SwipeHint: 'Sürüşdürün və ya oxlarla oynayın',
+    game2048WinTitle: 'Əla! 2048 daşına çatdınız',
+    game2048KeepPlaying: 'Davam et',
   },
   tr: {
     appTitle: 'Blok Blast',
@@ -437,6 +448,11 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     colorMatchTie: 'Berabere',
     colorMatchMatchDone: 'Maç Bitti!',
     colorMatchPickingStatus: 'Seçiyor...',
+    game2048Title: '2048 Birleştir',
+    game2048Desc: 'Aynı sayılı taşları kaydırıp birleştirin ve 2048 hedefine ulaşın',
+    game2048SwipeHint: 'Kaydırarak veya tuşlarla oyna',
+    game2048WinTitle: 'Harika! 2048 taşına ulaştın',
+    game2048KeepPlaying: 'Devam Et',
   },
   en: {
     appTitle: 'Block Blast',
@@ -578,6 +594,11 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     colorMatchTie: 'Tie round',
     colorMatchMatchDone: 'Match Complete!',
     colorMatchPickingStatus: 'Picking...',
+    game2048Title: '2048 Merge',
+    game2048Desc: 'Swipe matching number tiles together to build up to 2048',
+    game2048SwipeHint: 'Swipe board or use arrow buttons',
+    game2048WinTitle: 'Nice! You built the 2048 tile',
+    game2048KeepPlaying: 'Keep Playing',
   },
   ru: {
     appTitle: 'Блок Бласт',
@@ -719,6 +740,11 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     colorMatchTie: 'Ничья',
     colorMatchMatchDone: 'Матч завершён!',
     colorMatchPickingStatus: 'Выбирает...',
+    game2048Title: '2048 Слияние',
+    game2048Desc: 'Соединяйте плитки с одинаковыми числами и соберите 2048',
+    game2048SwipeHint: 'Свайпайте по полю или используйте стрелки',
+    game2048WinTitle: 'Отлично! Плитка 2048 собрана',
+    game2048KeepPlaying: 'Продолжить',
   },
   de: {
     appTitle: 'Block Blast',
@@ -860,6 +886,11 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     colorMatchTie: 'Unentschieden',
     colorMatchMatchDone: 'Match beendet!',
     colorMatchPickingStatus: 'Wählt...',
+    game2048Title: '2048 Merge',
+    game2048Desc: 'Schiebe gleiche Zahlenkacheln zusammen bis zur 2048',
+    game2048SwipeHint: 'Wischen oder Pfeiltasten nutzen',
+    game2048WinTitle: 'Stark! Du hast 2048 erreicht',
+    game2048KeepPlaying: 'Weiterspielen',
   },
 };
 

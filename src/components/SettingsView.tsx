@@ -21,7 +21,7 @@ export function SettingsView({
   onBack,
 }: SettingsViewProps) {
   return (
-    <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center px-4 py-5 sm:py-8">
+    <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center px-4 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))] sm:py-8">
       <div className="w-full max-w-[460px] flex flex-col gap-4">
         {/* Top Bar */}
         <header className="flex items-center gap-3">
@@ -244,6 +244,10 @@ export function SettingsView({
             />
           </div>
         </section>
+
+        <footer className="pt-2 pb-1 text-center text-xs font-medium text-slate-500 tracking-wide">
+          Created by Subhan
+        </footer>
       </div>
     </div>
   );

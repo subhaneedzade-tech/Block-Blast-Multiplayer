@@ -286,7 +286,7 @@ export function ChessGame({
   const bottomAdv = bottomColor === 'w' ? materialAdv : -materialAdv;
 
   return (
-    <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center px-3 sm:px-5 py-3 sm:py-6">
+    <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center px-3 sm:px-5 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(2.25rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:py-6">
       <div className="w-full max-w-[480px] flex flex-col gap-2.5 sm:gap-3.5">
         {/* Top Bar */}
         <header className="flex items-center justify-between gap-2">

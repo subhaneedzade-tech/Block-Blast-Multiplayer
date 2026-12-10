@@ -190,7 +190,7 @@ export function MultiplayerView({
   ];
 
   return (
-    <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center px-4 py-5 sm:py-8 overflow-hidden">
+    <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center px-4 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(2.25rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:py-8 overflow-hidden">
       <div className="relative z-10 w-full max-w-[460px] flex flex-col gap-5">
         {/* Top Header */}
         <header className="flex items-center justify-between gap-3">
@@ -308,7 +308,7 @@ export function MultiplayerView({
                   onClearError();
                   setStep('CREATE');
                 }}
-                className="group w-full p-5 rounded-2xl bg-slate-100 hover:bg-white active:scale-[0.985] text-slate-950 transition-all cursor-pointer flex items-center justify-between gap-4 text-left shadow-[0_10px_28px_rgba(255,255,255,0.1)]"
+                className="group w-full p-4 sm:p-5 rounded-2xl bg-slate-100 hover:bg-white active:scale-[0.985] text-slate-950 transition-all cursor-pointer flex items-center justify-between gap-3.5 text-left shadow-[0_10px_28px_rgba(255,255,255,0.1)]"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <div className="w-12 h-12 rounded-xl bg-slate-950 text-white flex items-center justify-center shrink-0">
@@ -334,7 +334,7 @@ export function MultiplayerView({
                   onRefreshRooms();
                   setStep('SEARCH');
                 }}
-                className="group w-full p-5 rounded-2xl bg-[#161F33]/95 hover:bg-[#1D2942] active:scale-[0.985] border border-slate-700/70 text-white transition-all cursor-pointer flex items-center justify-between gap-4 text-left"
+                className="group w-full p-4 sm:p-5 rounded-2xl bg-[#161F33]/95 hover:bg-[#1D2942] active:scale-[0.985] border border-slate-700/70 text-white transition-all cursor-pointer flex items-center justify-between gap-3.5 text-left"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   <div className="w-12 h-12 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center shrink-0">
