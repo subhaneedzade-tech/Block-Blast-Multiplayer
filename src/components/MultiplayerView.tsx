@@ -1,14 +1,21 @@
 import {
   ArrowLeft,
+  Bomb,
+  Calculator,
   ChevronRight,
+  CircleDot,
   Crown,
+  Disc,
   Globe,
   Grid2X2,
+  Grid3X3,
+  Layers,
   Lock,
   Palette,
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -43,6 +50,13 @@ interface MultiplayerViewProps {
 
 function getGameMeta(gameType: RoomGameType, t: Translations) {
   switch (gameType) {
+    case '2048':
+      return {
+        label: t.game2048Title,
+        Icon: Sparkles,
+        iconClass: 'text-amber-300',
+        badgeBg: 'bg-amber-400/15 border-amber-400/30 text-amber-200',
+      };
     case 'chess':
       return {
         label: t.chessTitle,
@@ -50,12 +64,54 @@ function getGameMeta(gameType: RoomGameType, t: Translations) {
         iconClass: 'text-amber-300',
         badgeBg: 'bg-amber-400/15 border-amber-400/30 text-amber-200',
       };
+    case 'memory':
+      return {
+        label: t.memoryTitle,
+        Icon: Layers,
+        iconClass: 'text-emerald-300',
+        badgeBg: 'bg-emerald-400/15 border-emerald-400/30 text-emerald-200',
+      };
     case 'color_match':
       return {
         label: t.colorMatchTitle,
         Icon: Palette,
         iconClass: 'text-rose-300',
         badgeBg: 'bg-rose-400/15 border-rose-400/30 text-rose-200',
+      };
+    case 'tictactoe':
+      return {
+        label: t.tttTitle,
+        Icon: Grid3X3,
+        iconClass: 'text-sky-300',
+        badgeBg: 'bg-sky-400/15 border-sky-400/30 text-sky-200',
+      };
+    case 'connect4':
+      return {
+        label: t.c4Title,
+        Icon: CircleDot,
+        iconClass: 'text-amber-300',
+        badgeBg: 'bg-amber-400/15 border-amber-400/30 text-amber-200',
+      };
+    case 'checkers':
+      return {
+        label: t.checkersTitle,
+        Icon: Disc,
+        iconClass: 'text-orange-300',
+        badgeBg: 'bg-orange-400/15 border-orange-400/30 text-orange-200',
+      };
+    case 'minesweeper':
+      return {
+        label: t.minesTitle,
+        Icon: Bomb,
+        iconClass: 'text-emerald-300',
+        badgeBg: 'bg-emerald-400/15 border-emerald-400/30 text-emerald-200',
+      };
+    case 'math_blitz':
+      return {
+        label: t.mathTitle,
+        Icon: Calculator,
+        iconClass: 'text-cyan-300',
+        badgeBg: 'bg-cyan-400/15 border-cyan-400/30 text-cyan-200',
       };
     default:
       return {
@@ -183,14 +239,26 @@ export function MultiplayerView({
     );
   };
 
-  const gameOptions: { id: RoomGameType; label: string; Icon: typeof Grid2X2 }[] = [
-    { id: 'block_blast', label: t.appTitle, Icon: Grid2X2 },
-    { id: 'chess', label: t.chessTitle, Icon: Crown },
-    { id: 'color_match', label: t.colorMatchTitle, Icon: Palette },
+  const gameOptions: {
+    id: RoomGameType;
+    label: string;
+    Icon: typeof Grid2X2;
+    iconClass: string;
+  }[] = [
+    { id: 'block_blast', label: t.appTitle, Icon: Grid2X2, iconClass: 'text-sky-300' },
+    { id: '2048', label: t.game2048Title, Icon: Sparkles, iconClass: 'text-amber-300' },
+    { id: 'chess', label: t.chessTitle, Icon: Crown, iconClass: 'text-amber-300' },
+    { id: 'tictactoe', label: t.tttTitle, Icon: Grid3X3, iconClass: 'text-sky-300' },
+    { id: 'connect4', label: t.c4Title, Icon: CircleDot, iconClass: 'text-rose-300' },
+    { id: 'checkers', label: t.checkersTitle, Icon: Disc, iconClass: 'text-orange-300' },
+    { id: 'minesweeper', label: t.minesTitle, Icon: Bomb, iconClass: 'text-emerald-300' },
+    { id: 'math_blitz', label: t.mathTitle, Icon: Calculator, iconClass: 'text-cyan-300' },
+    { id: 'memory', label: t.memoryTitle, Icon: Layers, iconClass: 'text-emerald-300' },
+    { id: 'color_match', label: t.colorMatchTitle, Icon: Palette, iconClass: 'text-rose-300' },
   ];
 
   return (
-    <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center px-4 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(2.25rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:py-8 overflow-hidden">
+    <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center px-4 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] pb-[max(2.25rem,calc(env(safe-area-inset-bottom)+1.25rem))] sm:py-8 overflow-y-auto overflow-x-hidden">
       <div className="relative z-10 w-full max-w-[460px] flex flex-col gap-5">
         {/* Top Header */}
         <header className="flex items-center justify-between gap-3">
@@ -366,12 +434,12 @@ export function MultiplayerView({
             onSubmit={handleCreateSubmit}
             className="bg-[#161F33]/95 border border-slate-800/90 rounded-2xl p-5 space-y-4"
           >
-            {/* Select Game for Room */}
+            {/* Select Game for Room (All 10 games) */}
             <div>
               <div className="block text-xs font-medium text-slate-300 mb-2">
                 {t.selectRoomGameLabel}
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 max-h-[260px] overflow-y-auto pr-0.5">
                 {gameOptions.map((opt) => {
                   const active = selectedGameType === opt.id;
                   const Icon = opt.Icon;
@@ -380,18 +448,18 @@ export function MultiplayerView({
                       key={opt.id}
                       type="button"
                       onClick={() => setSelectedGameType(opt.id)}
-                      className={`min-h-[68px] p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 text-center transition-all cursor-pointer ${
+                      className={`min-h-[52px] px-3 py-2 rounded-xl border flex items-center gap-2 text-left transition-all cursor-pointer ${
                         active
                           ? 'bg-slate-100 text-slate-950 border-white shadow-md'
                           : 'bg-[#0D1321] text-slate-300 border-slate-800 hover:border-slate-700'
                       }`}
                     >
                       <Icon
-                        className={`w-5 h-5 shrink-0 ${
-                          active ? 'text-slate-950' : 'text-sky-300'
+                        className={`w-4 h-4 shrink-0 ${
+                          active ? 'text-slate-950' : opt.iconClass
                         }`}
                       />
-                      <span className="text-[11px] font-bold leading-tight truncate max-w-full">
+                      <span className="text-xs font-bold leading-tight truncate">
                         {opt.label}
                       </span>
                     </button>
@@ -414,7 +482,6 @@ export function MultiplayerView({
                 value={roomNameInput}
                 onChange={(e) => setRoomNameInput(e.target.value)}
                 placeholder={t.roomNamePlaceholder}
-                autoFocus
                 className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#0D1321] border border-slate-700/80 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-white/80"
               />
             </div>

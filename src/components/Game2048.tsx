@@ -3,21 +3,33 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Clock,
+  Crown,
+  LogOut,
   RotateCcw,
   Trophy,
   Undo2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Translations } from '../game/i18n';
+import { createSeeded2048Grid } from '../game/miniGamesCore';
 import { soundFX } from '../game/soundFx';
+import type { RoomDetail } from '../game/useRoomClient';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface Game2048Props {
   t: Translations;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onBack: () => void;
+  onlineRoom?: RoomDetail | null;
+  clientId?: string | null;
+  serverOffsetMs?: number;
+  onSendProgress?: (score: number, maxTile: number, gameOver: boolean) => void;
+  onLeaveRoom?: () => void;
+  onRestartRoom?: () => void;
 }
 
 type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
@@ -282,22 +294,45 @@ function getTileStyle(val: number): {
   }
 }
 
+function computeMaxTile(grid: number[][]): number {
+  let m = 0;
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (grid[r][c] > m) m = grid[r][c];
+    }
+  }
+  return m;
+}
+
 export function Game2048({
   t,
   soundEnabled,
   onToggleSound,
   onBack,
+  onlineRoom = null,
+  clientId = null,
+  serverOffsetMs = 0,
+  onSendProgress,
+  onLeaveRoom,
+  onRestartRoom,
 }: Game2048Props) {
-  const initialSaved = useRef<Saved2048State | null>(loadSaved2048());
-  const [grid, setGrid] = useState<number[][]>(
-    () => initialSaved.current?.grid ?? createInitialGrid()
+  const isOnline = Boolean(onlineRoom && onlineRoom.game2048);
+  const g2048Room = onlineRoom?.game2048 ?? null;
+
+  const initialSaved = useRef<Saved2048State | null>(
+    isOnline ? null : loadSaved2048()
   );
-  const [score, setScore] = useState<number>(
-    () => initialSaved.current?.score ?? 0
+  const [grid, setGrid] = useState<number[][]>(() =>
+    isOnline && g2048Room
+      ? createSeeded2048Grid(g2048Room.seed)
+      : initialSaved.current?.grid ?? createInitialGrid()
+  );
+  const [score, setScore] = useState<number>(() =>
+    isOnline ? 0 : initialSaved.current?.score ?? 0
   );
   const [bestScore, setBestScore] = useState<number>(() => loadBest2048());
-  const [wonAcknowledged, setWonAcknowledged] = useState<boolean>(
-    () => initialSaved.current?.wonAcknowledged ?? false
+  const [wonAcknowledged, setWonAcknowledged] = useState<boolean>(() =>
+    isOnline ? false : initialSaved.current?.wonAcknowledged ?? false
   );
   const [prevSnapshot, setPrevSnapshot] = useState<{
     grid: number[][];
@@ -305,17 +340,59 @@ export function Game2048({
   } | null>(null);
   const [popKeys, setPopKeys] = useState<Set<string>>(new Set());
   const [gameOver, setGameOver] = useState<boolean>(false);
+  const [onlineMsLeft, setOnlineMsLeft] = useState<number>(0);
+  const [confirmRestartOpen, setConfirmRestartOpen] = useState<boolean>(false);
 
   const swipeStartRef = useRef<{ x: number; y: number; active: boolean } | null>(
     null
   );
   const popTimerRef = useRef<number | null>(null);
+  const onlineSeedRef = useRef<number | null>(
+    isOnline && g2048Room ? g2048Room.seed : null
+  );
+
+  const myPlayer = useMemo(() => {
+    if (!onlineRoom || !clientId) return null;
+    return onlineRoom.players.find((p) => p.id === clientId) ?? null;
+  }, [onlineRoom, clientId]);
+
+  useEffect(() => {
+    if (!isOnline || !g2048Room) return;
+    if (onlineSeedRef.current !== g2048Room.seed) {
+      onlineSeedRef.current = g2048Room.seed;
+      const startGrid = createSeeded2048Grid(g2048Room.seed);
+      setGrid(startGrid);
+      setScore(0);
+      setPrevSnapshot(null);
+      setWonAcknowledged(false);
+      setPopKeys(new Set());
+      setGameOver(false);
+    }
+  }, [isOnline, g2048Room]);
+
+  useEffect(() => {
+    if (!isOnline || !g2048Room?.deadline) {
+      setOnlineMsLeft(0);
+      return;
+    }
+    const tick = () => {
+      const left = Math.max(
+        0,
+        g2048Room.deadline! - (Date.now() + serverOffsetMs)
+      );
+      setOnlineMsLeft(left);
+    };
+    tick();
+    const id = window.setInterval(tick, 100);
+    return () => window.clearInterval(id);
+  }, [isOnline, g2048Room, serverOffsetMs]);
 
   useEffect(() => {
     setGameOver(!canMoveGrid(grid));
   }, [grid]);
 
   useEffect(() => {
+    if (isOnline) return;
     try {
       window.localStorage.setItem(
         STATE_KEY,
@@ -324,7 +401,7 @@ export function Game2048({
     } catch {
       // ignore
     }
-  }, [grid, score, wonAcknowledged]);
+  }, [isOnline, grid, score, wonAcknowledged]);
 
   useEffect(() => {
     return () => {
@@ -332,11 +409,12 @@ export function Game2048({
     };
   }, []);
 
-  const showWinModal = !wonAcknowledged && has2048Tile(grid);
+  const showWinModal = !isOnline && !wonAcknowledged && has2048Tile(grid);
 
   const applyMove = useCallback(
     (dir: Direction) => {
       if (gameOver || showWinModal) return;
+      if (isOnline && g2048Room?.phase !== 'PLAYING') return;
 
       const { nextGrid, moved, gained, mergedKeys } = moveGrid(grid, dir);
       if (!moved) return;
@@ -344,17 +422,22 @@ export function Game2048({
       setPrevSnapshot({ grid: cloneGrid(grid), score });
       const { grid: withSpawn, spawnedKey } = addRandomTile(nextGrid);
       const nextScore = score + gained;
+      const stuck = !canMoveGrid(withSpawn);
 
       setGrid(withSpawn);
       setScore(nextScore);
 
-      if (nextScore > bestScore) {
+      if (!isOnline && nextScore > bestScore) {
         setBestScore(nextScore);
         try {
           window.localStorage.setItem(BEST_KEY, String(nextScore));
         } catch {
           // ignore
         }
+      }
+
+      if (isOnline) {
+        onSendProgress?.(nextScore, computeMaxTile(withSpawn), stuck);
       }
 
       const nextPop = new Set(mergedKeys);
@@ -373,14 +456,27 @@ export function Game2048({
         soundFX.playPickup();
       }
 
-      if (!canMoveGrid(withSpawn)) {
+      if (stuck) {
         soundFX.playGameOver();
       }
     },
-    [grid, score, bestScore, gameOver, showWinModal]
+    [
+      grid,
+      score,
+      bestScore,
+      gameOver,
+      showWinModal,
+      isOnline,
+      g2048Room?.phase,
+      onSendProgress,
+    ]
   );
 
   const handleRestart = () => {
+    if (isOnline) {
+      if (myPlayer?.isHost) onRestartRoom?.();
+      return;
+    }
     setGrid(createInitialGrid());
     setScore(0);
     setPrevSnapshot(null);
@@ -391,7 +487,7 @@ export function Game2048({
   };
 
   const handleUndo = () => {
-    if (!prevSnapshot) return;
+    if (isOnline || !prevSnapshot) return;
     setGrid(prevSnapshot.grid);
     setScore(prevSnapshot.score);
     setPrevSnapshot(null);
@@ -435,24 +531,26 @@ export function Game2048({
             </button>
             <div className="min-w-0">
               <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white truncate">
-                {t.game2048Title}
+                {isOnline ? onlineRoom!.name : t.game2048Title}
               </h1>
               <p className="text-[11px] text-slate-400 truncate">
-                {t.game2048SwipeHint}
+                {isOnline ? t.game2048Title : t.game2048SwipeHint}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleUndo}
-              disabled={!prevSnapshot}
-              aria-label={t.chessUndo}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-35 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
-            >
-              <Undo2 className="w-4 h-4" />
-            </button>
+            {!isOnline && (
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={!prevSnapshot}
+                aria-label={t.chessUndo}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-35 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              >
+                <Undo2 className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onToggleSound}
@@ -465,18 +563,40 @@ export function Game2048({
                 <VolumeX className="w-4 h-4 text-slate-500" />
               )}
             </button>
-            <button
-              type="button"
-              onClick={handleRestart}
-              aria-label={t.restart}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
+            {(!isOnline || myPlayer?.isHost) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    gameOver ||
+                    score === 0 ||
+                    (isOnline && g2048Room?.phase === 'FINISHED')
+                  ) {
+                    handleRestart();
+                  } else {
+                    setConfirmRestartOpen(true);
+                  }
+                }}
+                aria-label={t.restart}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
+            {isOnline && onLeaveRoom && (
+              <button
+                type="button"
+                onClick={onLeaveRoom}
+                aria-label={t.leaveRoom}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-rose-500/20 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </header>
 
-        {/* Score & Best Bar */}
+        {/* Score & Best/Timer Bar */}
         <section className="grid grid-cols-2 gap-2.5 shrink-0">
           <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between">
             <div>
@@ -492,15 +612,59 @@ export function Game2048({
           <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between">
             <div>
               <div className="text-[11px] font-medium text-slate-400">
-                {t.bestScore}
+                {isOnline ? t.raceTimeLeft : t.bestScore}
               </div>
-              <div className="font-display text-2xl font-bold text-amber-400 tabular-nums leading-tight">
-                {bestScore}
+              <div
+                className={`font-display text-2xl font-bold tabular-nums leading-tight ${
+                  isOnline
+                    ? Math.ceil(onlineMsLeft / 1000) <= 10
+                      ? 'text-rose-400'
+                      : 'text-sky-300'
+                    : 'text-amber-400'
+                }`}
+              >
+                {isOnline
+                  ? `${Math.ceil(onlineMsLeft / 1000)}s`
+                  : bestScore}
               </div>
             </div>
-            <Trophy className="w-5 h-5 text-amber-400/75 shrink-0" />
+            {isOnline ? (
+              <Clock className="w-5 h-5 text-sky-400/80 shrink-0" />
+            ) : (
+              <Trophy className="w-5 h-5 text-amber-400/75 shrink-0" />
+            )}
           </div>
         </section>
+
+        {/* Online Live Leaderboard */}
+        {isOnline && onlineRoom && g2048Room && (
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
+            {onlineRoom.players.map((p) => {
+              const prog = g2048Room.progress.find((x) => x.playerId === p.id);
+              const isMe = p.id === clientId;
+              return (
+                <div
+                  key={p.id}
+                  className={`px-2.5 py-1.5 rounded-xl border text-xs tabular-nums ${
+                    isMe
+                      ? 'bg-white/10 border-white/30 text-white'
+                      : 'bg-[#161F33]/85 border-slate-800 text-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="truncate font-semibold">{p.name}</span>
+                    <span className="font-bold text-amber-400">
+                      {prog?.score ?? p.score}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    {t.maxTileLabel}: {prog?.maxTile ?? 2}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        )}
 
         {/* 4x4 Interactive Swipe Board */}
         <section className="relative flex-1 min-h-0 flex items-center justify-center">
@@ -578,9 +742,21 @@ export function Game2048({
               )}
             </div>
 
-            {/* 2048 Reached Overlay */}
-            {showWinModal && (
+            {/* Online Waiting Overlay */}
+            {isOnline && g2048Room?.phase === 'WAITING' && (
               <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center">
+                <div className="font-display text-lg font-bold text-white mb-1">
+                  {t.waitingFriend}
+                </div>
+                <div className="text-xs text-slate-400">
+                  {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
+                </div>
+              </div>
+            )}
+
+            {/* 2048 Reached Overlay (Offline) */}
+            {showWinModal && (
+              <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
                 <Trophy className="w-10 h-10 text-amber-400 mb-2" />
                 <h2 className="font-display text-3xl font-extrabold text-white mb-1">
                   2048!
@@ -607,28 +783,75 @@ export function Game2048({
               </div>
             )}
 
-            {/* Game Over Overlay */}
-            {gameOver && (
-              <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center">
-                <div className="text-xs text-slate-400 mb-1">
-                  {t.noMovesLeft}
-                </div>
-                <h2 className="font-display text-3xl font-extrabold text-white mb-4">
-                  {t.gameOver}
-                </h2>
-                <div className="bg-[#161F33] border border-slate-700 rounded-xl px-6 py-3 mb-5">
-                  <div className="text-[11px] text-slate-400">{t.score}</div>
-                  <div className="font-display text-2xl font-bold text-amber-400 tabular-nums">
-                    {score}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleRestart}
-                  className="w-full max-w-[200px] min-h-[46px] px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 font-display text-sm font-bold text-slate-950 cursor-pointer"
-                >
-                  {t.playAgain}
-                </button>
+            {/* Game Over / Online Match Finished Overlay */}
+            {((!isOnline && gameOver) ||
+              (isOnline && g2048Room?.phase === 'FINISHED')) && (
+              <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+                {isOnline && onlineRoom && g2048Room ? (
+                  <>
+                    <Crown className="w-10 h-10 text-amber-400 mb-2" />
+                    <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-3">
+                      {t.colorMatchMatchDone}
+                    </h2>
+                    <div className="w-full max-w-[260px] mb-4 bg-[#161F33] border border-slate-700 rounded-xl p-3 space-y-1.5 text-left">
+                      {[...onlineRoom.players]
+                        .sort((a, b) => b.score - a.score)
+                        .map((p, idx) => {
+                          const pr = g2048Room.progress.find(
+                            (x) => x.playerId === p.id
+                          );
+                          return (
+                            <div
+                              key={p.id}
+                              className="flex items-center justify-between text-xs tabular-nums"
+                            >
+                              <span className="truncate text-slate-200">
+                                {idx + 1}. {p.name} ({pr?.maxTile ?? 2})
+                              </span>
+                              <span className="font-bold text-amber-400">
+                                {p.score}
+                              </span>
+                            </div>
+                          );
+                        })}
+                    </div>
+                    {myPlayer?.isHost ? (
+                      <button
+                        type="button"
+                        onClick={handleRestart}
+                        className="w-full max-w-[200px] min-h-[46px] px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 font-display text-sm font-bold text-slate-950 cursor-pointer"
+                      >
+                        {t.restartForAll}
+                      </button>
+                    ) : (
+                      <div className="text-xs text-slate-400">
+                        {t.waitingForHost}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="text-xs text-slate-400 mb-1">
+                      {t.noMovesLeft}
+                    </div>
+                    <h2 className="font-display text-3xl font-extrabold text-white mb-4">
+                      {t.gameOver}
+                    </h2>
+                    <div className="bg-[#161F33] border border-slate-700 rounded-xl px-6 py-3 mb-5">
+                      <div className="text-[11px] text-slate-400">{t.score}</div>
+                      <div className="font-display text-2xl font-bold text-amber-400 tabular-nums">
+                        {score}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRestart}
+                      className="w-full max-w-[200px] min-h-[46px] px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 font-display text-sm font-bold text-slate-950 cursor-pointer"
+                    >
+                      {t.playAgain}
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -670,6 +893,19 @@ export function Game2048({
           </button>
         </section>
       </div>
+
+      <ConfirmDialog
+        open={confirmRestartOpen}
+        title={t.restartConfirmTitle}
+        description={t.restartConfirmDesc}
+        confirmLabel={t.confirmYes}
+        cancelLabel={t.confirmNo}
+        onCancel={() => setConfirmRestartOpen(false)}
+        onConfirm={() => {
+          setConfirmRestartOpen(false);
+          handleRestart();
+        }}
+      />
     </div>
   );
 }

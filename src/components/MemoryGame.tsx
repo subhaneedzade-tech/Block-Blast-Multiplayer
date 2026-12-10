@@ -15,6 +15,7 @@ import {
   Heart,
   KeyRound,
   Leaf,
+  LogOut,
   Moon,
   Rocket,
   RotateCcw,
@@ -29,6 +30,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Translations } from '../game/i18n';
 import { soundFX } from '../game/soundFx';
+import type { RoomDetail } from '../game/useRoomClient';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface MemoryGameProps {
   t: Translations;
@@ -39,6 +42,11 @@ interface MemoryGameProps {
   onSelectLevel: (level: number) => void;
   onCompleteLevel: (completedLevel: number) => void;
   onBack: () => void;
+  onlineRoom?: RoomDetail | null;
+  clientId?: string | null;
+  onSendOnlineFlip?: (index: number) => void;
+  onLeaveRoom?: () => void;
+  onRestartRoom?: () => void;
 }
 
 interface CardSymbol {
@@ -121,8 +129,22 @@ export function MemoryGame({
   onSelectLevel,
   onCompleteLevel,
   onBack,
+  onlineRoom = null,
+  clientId = null,
+  onSendOnlineFlip,
+  onLeaveRoom,
+  onRestartRoom,
 }: MemoryGameProps) {
-  const spec = useMemo(() => getLevelSpec(level), [level]);
+  const isOnline = Boolean(onlineRoom && onlineRoom.memoryOnline);
+  const memOnline = onlineRoom?.memoryOnline ?? null;
+
+  const spec = useMemo(
+    () =>
+      isOnline
+        ? { cols: 4, rows: 4, pairs: memOnline?.totalPairs ?? 8, peekMs: 0 }
+        : getLevelSpec(level),
+    [isOnline, memOnline?.totalPairs, level]
+  );
   const [deck, setDeck] = useState<MemoryCard[]>(() =>
     buildDeck(spec.pairs, level)
   );
@@ -130,9 +152,10 @@ export function MemoryGame({
   const [matchedIndices, setMatchedIndices] = useState<Set<number>>(new Set());
   const [shakeIndices, setShakeIndices] = useState<Set<number>>(new Set());
   const [moves, setMoves] = useState(0);
-  const [isPeeking, setIsPeeking] = useState(spec.peekMs > 0);
+  const [isPeeking, setIsPeeking] = useState(!isOnline && spec.peekMs > 0);
   const [locked, setLocked] = useState(false);
   const [levelCompleted, setLevelCompleted] = useState(false);
+  const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
 
   const timersRef = useRef<number[]>([]);
   const clearAllTimers = useCallback(() => {
@@ -141,6 +164,11 @@ export function MemoryGame({
     }
     timersRef.current = [];
   }, []);
+
+  const myPlayer = useMemo(() => {
+    if (!onlineRoom || !clientId) return null;
+    return onlineRoom.players.find((p) => p.id === clientId) ?? null;
+  }, [onlineRoom, clientId]);
 
   const initLevel = useCallback(
     (targetLevel: number) => {
@@ -168,11 +196,32 @@ export function MemoryGame({
   );
 
   useEffect(() => {
-    initLevel(level);
+    if (!isOnline) {
+      initLevel(level);
+    }
     return () => clearAllTimers();
-  }, [level, initLevel, clearAllTimers]);
+  }, [isOnline, level, initLevel, clearAllTimers]);
 
   const handleCardTap = (index: number) => {
+    if (isOnline && memOnline) {
+      if (
+        memOnline.phase !== 'PLAYING' ||
+        memOnline.locked ||
+        memOnline.turnPlayerId !== clientId
+      ) {
+        return;
+      }
+      if (
+        memOnline.matchedIndices.includes(index) ||
+        memOnline.flippedIndices.includes(index)
+      ) {
+        return;
+      }
+      soundFX.playPickup();
+      onSendOnlineFlip?.(index);
+      return;
+    }
+
     if (isPeeking || locked || levelCompleted) return;
     if (matchedIndices.has(index) || flippedIndices.includes(index)) return;
 
@@ -242,7 +291,7 @@ export function MemoryGame({
             </button>
             <div className="min-w-0">
               <div className="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight truncate tabular-nums">
-                {t.memoryLevelLabel} {level}
+                {isOnline ? onlineRoom!.name : `${t.memoryLevelLabel} ${level}`}
               </div>
               <div className="text-xs text-slate-400">
                 {t.memoryTitle} · {spec.cols}×{spec.rows}
@@ -251,26 +300,30 @@ export function MemoryGame({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              disabled={level <= 1}
-              onClick={() => onSelectLevel(Math.max(1, level - 1))}
-              aria-label="Previous level"
-              className="min-w-[40px] min-h-[44px] px-2 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-35 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              disabled={level >= maxUnlockedLevel}
-              onClick={() =>
-                onSelectLevel(Math.min(maxUnlockedLevel, level + 1))
-              }
-              aria-label="Next level"
-              className="min-w-[40px] min-h-[44px] px-2 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-35 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+            {!isOnline && (
+              <>
+                <button
+                  type="button"
+                  disabled={level <= 1}
+                  onClick={() => onSelectLevel(Math.max(1, level - 1))}
+                  aria-label="Previous level"
+                  className="min-w-[40px] min-h-[44px] px-2 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-35 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={level >= maxUnlockedLevel}
+                  onClick={() =>
+                    onSelectLevel(Math.min(maxUnlockedLevel, level + 1))
+                  }
+                  aria-label="Next level"
+                  className="min-w-[40px] min-h-[44px] px-2 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] disabled:opacity-35 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={onToggleSound}
@@ -283,48 +336,112 @@ export function MemoryGame({
                 <VolumeX className="w-4 h-4 text-slate-500" />
               )}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                soundFX.playPickup();
-                initLevel(level);
-              }}
-              aria-label={t.restart}
-              className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
+            {(!isOnline || myPlayer?.isHost) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isOnline) {
+                    if (memOnline?.phase === 'FINISHED') onRestartRoom?.();
+                    else setConfirmRestartOpen(true);
+                  } else if (levelCompleted || moves === 0) {
+                    soundFX.playPickup();
+                    initLevel(level);
+                  } else {
+                    setConfirmRestartOpen(true);
+                  }
+                }}
+                aria-label={t.restart}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
+            {isOnline && onLeaveRoom && (
+              <button
+                type="button"
+                onClick={onLeaveRoom}
+                aria-label={t.leaveRoom}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-rose-500/20 border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </header>
 
-        {/* Stats Strip */}
-        <section className="grid grid-cols-2 gap-2.5 shrink-0">
-          <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">
-              {t.memoryPairs}
-            </span>
-            <span className="font-display text-xl font-bold text-emerald-400 tabular-nums">
-              {matchedIndices.size / 2} / {spec.pairs}
-            </span>
-          </div>
-          <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">
-              {t.memoryMoves}
-            </span>
-            <span className="font-display text-xl font-bold text-white tabular-nums">
-              {moves}
-            </span>
-          </div>
-        </section>
+        {/* Stats Strip (Offline) / Player Turn Strip (Online) */}
+        {!isOnline ? (
+          <section className="grid grid-cols-2 gap-2.5 shrink-0">
+            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+              <span className="text-xs font-medium text-slate-400">
+                {t.memoryPairs}
+              </span>
+              <span className="font-display text-xl font-bold text-emerald-400 tabular-nums">
+                {matchedIndices.size / 2} / {spec.pairs}
+              </span>
+            </div>
+            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+              <span className="text-xs font-medium text-slate-400">
+                {t.memoryMoves}
+              </span>
+              <span className="font-display text-xl font-bold text-white tabular-nums">
+                {moves}
+              </span>
+            </div>
+          </section>
+        ) : (
+          <section className="space-y-2 shrink-0">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {onlineRoom!.players.map((p) => {
+                const isTurn =
+                  memOnline?.phase === 'PLAYING' &&
+                  memOnline.turnPlayerId === p.id;
+                return (
+                  <div
+                    key={p.id}
+                    className={`px-2.5 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-1 tabular-nums ${
+                      isTurn
+                        ? 'bg-emerald-500/15 border-emerald-400/70 text-white'
+                        : 'bg-[#161F33]/85 border-slate-800 text-slate-300'
+                    }`}
+                  >
+                    <span className="truncate font-semibold">{p.name}</span>
+                    <span className="font-display font-bold text-emerald-400">
+                      {p.score}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="text-center text-xs font-bold">
+              {memOnline?.phase === 'WAITING' ? (
+                <span className="text-amber-300">{t.waitingFriend}</span>
+              ) : memOnline?.phase === 'FINISHED' ? (
+                <span className="text-emerald-400">{t.colorMatchMatchDone}</span>
+              ) : memOnline?.turnPlayerId === clientId ? (
+                <span className="text-emerald-400">{t.yourTurn}</span>
+              ) : (
+                <span className="text-slate-300">
+                  {onlineRoom!.players.find(
+                    (p) => p.id === memOnline?.turnPlayerId
+                  )?.name ?? ''}{' '}
+                  {t.playerTurnSuffix}
+                </span>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* Peek Indicator */}
-        <div className="h-5 flex items-center justify-center shrink-0">
-          {isPeeking && (
-            <span className="text-xs font-semibold text-amber-300">
-              {t.memoryPeekHint}
-            </span>
-          )}
-        </div>
+        {!isOnline && (
+          <div className="h-5 flex items-center justify-center shrink-0">
+            {isPeeking && (
+              <span className="text-xs font-semibold text-amber-300">
+                {t.memoryPeekHint}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Card Grid */}
         <section className="relative flex-1 flex items-center justify-center min-h-0">
@@ -335,19 +452,30 @@ export function MemoryGame({
               maxWidth: spec.cols <= 3 ? '340px' : '440px',
             }}
           >
-            {deck.map((card, idx) => {
-              const isMatched = matchedIndices.has(idx);
-              const isFaceUp =
-                isPeeking || isMatched || flippedIndices.includes(idx);
-              const isShaking = shakeIndices.has(idx);
+            {Array.from({
+              length: isOnline ? memOnline?.totalCards ?? 16 : deck.length,
+            }).map((_, idx) => {
+              const isMatched = isOnline
+                ? Boolean(memOnline?.matchedIndices.includes(idx))
+                : matchedIndices.has(idx);
+              const isFaceUp = isOnline
+                ? Boolean(
+                    isMatched || memOnline?.flippedIndices.includes(idx)
+                  )
+                : Boolean(
+                    isPeeking || isMatched || flippedIndices.includes(idx)
+                  );
+              const isShaking = !isOnline && shakeIndices.has(idx);
+              const symId = isOnline
+                ? memOnline?.revealedSymbols[idx] ?? 'crown'
+                : deck[idx].symbolId;
               const sym =
-                CARD_SYMBOLS.find((s) => s.id === card.symbolId) ??
-                CARD_SYMBOLS[0];
+                CARD_SYMBOLS.find((s) => s.id === symId) ?? CARD_SYMBOLS[0];
               const Icon = sym.Icon;
 
               return (
                 <button
-                  key={`${level}-${card.uid}`}
+                  key={isOnline ? `online-${idx}` : `${level}-${deck[idx].uid}`}
                   type="button"
                   onClick={() => handleCardTap(idx)}
                   aria-label={`Card ${idx + 1}`}
@@ -377,7 +505,7 @@ export function MemoryGame({
                     <div
                       className={`absolute inset-0 backface-hidden rotate-y-180 rounded-xl sm:rounded-2xl border shadow-lg flex items-center justify-center transition-colors ${
                         isMatched
-                          ? 'bg-[#132C28] border-emerald-400/70'
+                          ? 'bg-[#132C28] border-emerald-400/70 animate-match-bounce'
                           : 'bg-[#F8FAFC] border-white'
                       }`}
                     >
@@ -408,52 +536,124 @@ export function MemoryGame({
             })}
           </div>
 
-          {/* Level Complete Modal */}
-          {levelCompleted && (
-            <div className="absolute inset-0 z-30 rounded-2xl bg-[#090E1A]/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
-              <div className="flex items-center gap-1.5 mb-3">
-                {[1, 2, 3].map((s) => (
-                  <Star
-                    key={s}
-                    className={`w-8 h-8 ${
-                      s <= starCount
-                        ? 'text-amber-400 fill-amber-400'
-                        : 'text-slate-700'
-                    }`}
-                  />
-                ))}
+          {/* Online Waiting Overlay */}
+          {isOnline && memOnline?.phase === 'WAITING' && (
+            <div className="absolute inset-0 z-20 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-5 text-center">
+              <div className="font-display text-lg font-bold text-white mb-1">
+                {t.waitingFriend}
               </div>
-              <div className="text-xs font-semibold text-emerald-400 mb-1 tabular-nums">
-                {t.memoryLevelLabel} {level}
+              <div className="text-xs text-slate-400">
+                {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-2">
-                {t.memoryLevelComplete}
-              </h2>
-              <p className="text-xs text-slate-300 mb-6 tabular-nums">
-                {t.memoryMoves}: {moves} · {t.memoryPairs}: {spec.pairs}
-              </p>
-              <div className="w-full max-w-[240px] flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onSelectLevel(level + 1)}
-                  className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 font-display text-sm font-bold text-slate-950 cursor-pointer whitespace-nowrap"
-                >
-                  {t.memoryNextLevel} · {level + 1}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => initLevel(level)}
-                  className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-display text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
-                >
-                  {t.memoryReplayLevel}
-                </button>
-              </div>
+            </div>
+          )}
+
+          {/* Level Complete / Online Match Finished Modal */}
+          {((!isOnline && levelCompleted) ||
+            (isOnline && memOnline?.phase === 'FINISHED')) && (
+            <div className="absolute inset-0 z-30 rounded-2xl bg-[#090E1A]/90 flex flex-col items-center justify-center p-6 text-center animate-modal-enter">
+              {isOnline && onlineRoom ? (
+                <>
+                  <Crown className="w-10 h-10 text-amber-400 mb-2" />
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-3">
+                    {t.colorMatchMatchDone}
+                  </h2>
+                  <div className="w-full max-w-[260px] mb-5 bg-[#161F33] border border-slate-700 rounded-xl p-3 space-y-1.5 text-left">
+                    {[...onlineRoom.players]
+                      .sort((a, b) => b.score - a.score)
+                      .map((p, idx) => (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between text-xs tabular-nums"
+                        >
+                          <span className="truncate text-slate-200">
+                            {idx + 1}. {p.name}
+                          </span>
+                          <span className="font-bold text-amber-400">
+                            {p.score}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                  {myPlayer?.isHost ? (
+                    <button
+                      type="button"
+                      onClick={onRestartRoom}
+                      className="w-full max-w-[220px] min-h-[48px] px-5 py-3 rounded-xl bg-slate-100 hover:bg-white font-display text-sm font-bold text-slate-950 cursor-pointer"
+                    >
+                      {t.restartForAll}
+                    </button>
+                  ) : (
+                    <div className="text-xs text-slate-400">
+                      {t.waitingForHost}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-1.5 mb-3">
+                    {[1, 2, 3].map((s) => (
+                      <Star
+                        key={s}
+                        className={`w-8 h-8 ${
+                          s <= starCount
+                            ? 'text-amber-400 fill-amber-400'
+                            : 'text-slate-700'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <div className="text-xs font-semibold text-emerald-400 mb-1 tabular-nums">
+                    {t.memoryLevelLabel} {level}
+                  </div>
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-2">
+                    {t.memoryLevelComplete}
+                  </h2>
+                  <p className="text-xs text-slate-300 mb-6 tabular-nums">
+                    {t.memoryMoves}: {moves} · {t.memoryPairs}: {spec.pairs}
+                  </p>
+                  <div className="w-full max-w-[240px] flex flex-col gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onSelectLevel(level + 1)}
+                      className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 font-display text-sm font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+                    >
+                      {t.memoryNextLevel} · {level + 1}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => initLevel(level)}
+                      className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-display text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+                    >
+                      {t.memoryReplayLevel}
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           )}
         </section>
 
         <div className="h-1 shrink-0" />
       </div>
+
+      <ConfirmDialog
+        open={confirmRestartOpen}
+        title={t.restartConfirmTitle}
+        description={t.restartConfirmDesc}
+        confirmLabel={t.confirmYes}
+        cancelLabel={t.confirmNo}
+        onCancel={() => setConfirmRestartOpen(false)}
+        onConfirm={() => {
+          setConfirmRestartOpen(false);
+          if (isOnline) {
+            onRestartRoom?.();
+          } else {
+            soundFX.playPickup();
+            initLevel(level);
+          }
+        }}
+      />
     </div>
   );
 }

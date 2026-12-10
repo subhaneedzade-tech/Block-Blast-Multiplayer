@@ -2,8 +2,27 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChessMove, ChessState, ChessStatus, PieceColor } from './chessEngine';
 import type { RgbColor } from './colorMatchCore';
 import type { BlockPiece, ColorId } from './gameCore';
+import type {
+  C4Color,
+  CheckersColor,
+  CheckersMove,
+  CheckersState,
+  Connect4State,
+  MathQuestion,
+  TicTacToeState,
+} from './miniGamesCore';
 
-export type RoomGameType = 'block_blast' | 'chess' | 'color_match';
+export type RoomGameType =
+  | 'block_blast'
+  | '2048'
+  | 'chess'
+  | 'memory'
+  | 'color_match'
+  | 'tictactoe'
+  | 'connect4'
+  | 'checkers'
+  | 'minesweeper'
+  | 'math_blitz';
 
 export interface RoomSummary {
   id: string;
@@ -51,6 +70,90 @@ export interface ChessRoomView {
   winner: PieceColor | 'DRAW' | null;
 }
 
+export interface TicTacToeRoomView {
+  state: TicTacToeState;
+  xPlayerId: string | null;
+  oPlayerId: string | null;
+}
+
+export interface Connect4RoomView {
+  state: Connect4State;
+  redPlayerId: string | null;
+  yellowPlayerId: string | null;
+}
+
+export interface CheckersRoomView {
+  state: CheckersState;
+  whitePlayerId: string | null;
+  blackPlayerId: string | null;
+  winner: CheckersColor | null;
+}
+
+export interface MemoryOnlineRoomView {
+  phase: 'WAITING' | 'PLAYING' | 'FINISHED';
+  totalCards: number;
+  totalPairs: number;
+  revealedSymbols: (string | null)[]; // null while face down so clients cannot peek
+  flippedIndices: number[];
+  matchedIndices: number[];
+  turnPlayerId: string | null;
+  locked: boolean;
+}
+
+export interface MinesweeperProgressItem {
+  playerId: string;
+  revealed: number;
+  status: 'PLAYING' | 'WON' | 'LOST';
+  score: number;
+}
+
+export interface MinesweeperRoomView {
+  phase: 'WAITING' | 'PLAYING' | 'FINISHED';
+  seed: number;
+  startRow: number;
+  startCol: number;
+  deadline: number | null;
+  durationMs: number;
+  progress: MinesweeperProgressItem[];
+  winnerId: string | null;
+}
+
+export interface MathAnswerView {
+  playerId: string;
+  answered: boolean;
+  correct: boolean | null;
+  pointsEarned: number;
+}
+
+export interface MathBlitzRoomView {
+  phase: 'WAITING' | 'QUESTION' | 'ROUND_END' | 'FINISHED';
+  round: number;
+  maxRounds: number;
+  question: {
+    prompt: string;
+    options: number[];
+    correctIndex: number | null; // revealed only on ROUND_END / FINISHED
+  } | null;
+  phaseDeadline: number | null;
+  phaseDurationMs: number;
+  answers: MathAnswerView[];
+}
+
+export interface Game2048ProgressItem {
+  playerId: string;
+  score: number;
+  maxTile: number;
+  gameOver: boolean;
+}
+
+export interface Game2048RoomView {
+  phase: 'WAITING' | 'PLAYING' | 'FINISHED';
+  seed: number;
+  deadline: number | null;
+  durationMs: number;
+  progress: Game2048ProgressItem[];
+}
+
 export interface RoomDetail {
   id: string;
   name: string;
@@ -69,6 +172,13 @@ export interface RoomDetail {
   gameOver: boolean;
   chess: ChessRoomView | null;
   colorMatch: ColorMatchRoomView | null;
+  tictactoe: TicTacToeRoomView | null;
+  connect4: Connect4RoomView | null;
+  checkers: CheckersRoomView | null;
+  memoryOnline: MemoryOnlineRoomView | null;
+  minesweeper: MinesweeperRoomView | null;
+  mathBlitz: MathBlitzRoomView | null;
+  game2048: Game2048RoomView | null;
 }
 
 export interface RoomMoveEvent {
@@ -126,6 +236,7 @@ export function useRoomClient({
 }: UseRoomClientOptions) {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
+  const unmountedRef = useRef(false);
   const callbacksRef = useRef({
     onRoomJoined,
     onRoomRestarted,
@@ -151,7 +262,11 @@ export function useRoomClient({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const connect = useCallback(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || unmountedRef.current) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setConnected(false);
+      return;
+    }
     if (
       wsRef.current &&
       (wsRef.current.readyState === WebSocket.OPEN ||
@@ -160,7 +275,13 @@ export function useRoomClient({
       return;
     }
 
-    const ws = new WebSocket(resolveWebSocketUrl());
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(resolveWebSocketUrl());
+    } catch {
+      setConnected(false);
+      return;
+    }
     wsRef.current = ws;
 
     ws.onopen = () => {
@@ -282,18 +403,57 @@ export function useRoomClient({
       setConnected(false);
       if (reconnectTimerRef.current) {
         window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
       }
-      reconnectTimerRef.current = window.setTimeout(connect, 1800);
+      if (
+        !unmountedRef.current &&
+        (typeof navigator === 'undefined' || navigator.onLine !== false)
+      ) {
+        reconnectTimerRef.current = window.setTimeout(connect, 2200);
+      }
     };
 
     ws.onerror = () => {
-      ws.close();
+      try {
+        ws.close();
+      } catch {
+        // ignore offline close errors
+      }
     };
   }, []);
 
   useEffect(() => {
+    unmountedRef.current = false;
     connect();
+
+    const handleOnline = () => {
+      if (reconnectTimerRef.current) {
+        window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+      connect();
+    };
+
+    const handleOffline = () => {
+      setConnected(false);
+      if (reconnectTimerRef.current) {
+        window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+      try {
+        wsRef.current?.close();
+      } catch {
+        // ignore
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
     return () => {
+      unmountedRef.current = true;
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
       if (reconnectTimerRef.current) {
         window.clearTimeout(reconnectTimerRef.current);
       }
@@ -395,6 +555,59 @@ export function useRoomClient({
     [sendPayload]
   );
 
+  const sendTicTacToeMove = useCallback(
+    (index: number) => {
+      return sendPayload({ type: 'ttt:move', index });
+    },
+    [sendPayload]
+  );
+
+  const sendConnect4Move = useCallback(
+    (col: number) => {
+      return sendPayload({ type: 'c4:move', col });
+    },
+    [sendPayload]
+  );
+
+  const sendCheckersMove = useCallback(
+    (move: CheckersMove) => {
+      return sendPayload({
+        type: 'checkers:move',
+        from: move.from,
+        to: move.to,
+      });
+    },
+    [sendPayload]
+  );
+
+  const sendMemoryFlip = useCallback(
+    (index: number) => {
+      return sendPayload({ type: 'memory:flip', index });
+    },
+    [sendPayload]
+  );
+
+  const sendMinesweeperProgress = useCallback(
+    (revealed: number, status: 'PLAYING' | 'WON' | 'LOST') => {
+      return sendPayload({ type: 'mines:progress', revealed, status });
+    },
+    [sendPayload]
+  );
+
+  const sendMathSubmit = useCallback(
+    (round: number, optionIndex: number) => {
+      return sendPayload({ type: 'math:submit', round, optionIndex });
+    },
+    [sendPayload]
+  );
+
+  const send2048Progress = useCallback(
+    (score: number, maxTile: number, gameOver: boolean) => {
+      return sendPayload({ type: 'g2048:progress', score, maxTile, gameOver });
+    },
+    [sendPayload]
+  );
+
   const leaveRoom = useCallback(() => {
     sendPayload({ type: 'room:leave' });
     setCurrentRoom(null);
@@ -423,7 +636,17 @@ export function useRoomClient({
     sendChessMove,
     sendColorDraft,
     sendColorSubmit,
+    sendTicTacToeMove,
+    sendConnect4Move,
+    sendCheckersMove,
+    sendMemoryFlip,
+    sendMinesweeperProgress,
+    sendMathSubmit,
+    send2048Progress,
     leaveRoom,
     restartRoomMatch,
   };
 }
+
+export type { C4Color, CheckersColor, MathQuestion };
+

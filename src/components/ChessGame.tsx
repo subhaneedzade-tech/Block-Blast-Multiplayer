@@ -2,6 +2,8 @@ import {
   ArrowLeft,
   Bot,
   Crown,
+  Eye,
+  Home,
   LogOut,
   RotateCcw,
   Undo2,
@@ -28,12 +30,14 @@ import type { Translations } from '../game/i18n';
 import { soundFX } from '../game/soundFx';
 import type { RoomDetail } from '../game/useRoomClient';
 import { ChessPieceSvg } from './ChessPieces';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface ChessGameProps {
   t: Translations;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onBack: () => void;
+  onMainMenu?: () => void;
   // Optional Online Multiplayer Chess props
   onlineRoom?: RoomDetail | null;
   clientId?: string | null;
@@ -50,6 +54,7 @@ export function ChessGame({
   soundEnabled,
   onToggleSound,
   onBack,
+  onMainMenu,
   onlineRoom = null,
   clientId = null,
   onSendOnlineMove,
@@ -69,6 +74,9 @@ export function ChessGame({
     null
   );
   const [botThinking, setBotThinking] = useState(false);
+  const [showEndModal, setShowEndModal] = useState(false);
+  const [inspectingBoard, setInspectingBoard] = useState(false);
+  const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
 
   const botTimerRef = useRef<number | null>(null);
 
@@ -111,6 +119,19 @@ export function ChessGame({
       setPendingPromotion(null);
     }
   }, [isOnline, state.fullMoveNumber, state.turn]);
+
+  // Let opponent's final winning move land visibly on the board before showing the result modal
+  useEffect(() => {
+    if (!isTerminal) {
+      setShowEndModal(false);
+      setInspectingBoard(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setShowEndModal(true);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [isTerminal]);
 
   const legalMovesForSelected = useMemo(() => {
     if (!selected || isTerminal) return [];
@@ -339,7 +360,13 @@ export function ChessGame({
             {(!isOnline || myPlayer?.isHost) && (
               <button
                 type="button"
-                onClick={() => handleRestart()}
+                onClick={() => {
+                  if (isTerminal || (!isOnline && history.length === 0)) {
+                    handleRestart();
+                  } else {
+                    setConfirmRestartOpen(true);
+                  }
+                }}
                 aria-label={t.restart}
                 className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#161F33]/95 hover:bg-[#1E2942] border border-slate-700/70 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
               >
@@ -511,7 +538,7 @@ export function ChessGame({
                   >
                     {isKingCheck && (
                       <div
-                        className="absolute inset-0 pointer-events-none"
+                        className="absolute inset-0 pointer-events-none animate-check-pulse"
                         style={{
                           background:
                             'radial-gradient(circle, rgba(239,68,68,0.85) 0%, rgba(239,68,68,0.2) 70%, transparent 100%)',
@@ -541,7 +568,20 @@ export function ChessGame({
 
                     {/* Chess Piece */}
                     {piece && (
-                      <div className="relative z-10 w-[84%] h-[84%]">
+                      <div
+                        key={
+                          state.lastMove?.to.row === r &&
+                          state.lastMove?.to.col === c
+                            ? `${piece.color}-${piece.type}-${state.fullMoveNumber}-${state.turn}`
+                            : undefined
+                        }
+                        className={`relative z-10 w-[84%] h-[84%] ${
+                          state.lastMove?.to.row === r &&
+                          state.lastMove?.to.col === c
+                            ? 'animate-piece-pop'
+                            : ''
+                        }`}
+                      >
                         <ChessPieceSvg type={piece.type} color={piece.color} />
                       </div>
                     )}
@@ -587,31 +627,93 @@ export function ChessGame({
           )}
 
           {/* Checkmate / Stalemate / Draw Overlay */}
-          {isTerminal && (
-            <div className="absolute inset-0 z-30 bg-[#090E1A]/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
-              <Crown className="w-10 h-10 text-amber-400 mb-3" />
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-1.5">
+          {isTerminal && showEndModal && !inspectingBoard && (
+            <div className="absolute inset-0 z-30 bg-[#090E1A]/88 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+              <Crown className="w-9 h-9 text-amber-400 mb-2.5" />
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-1">
                 {status === 'CHECKMATE'
                   ? t.chessCheckmate
                   : status === 'STALEMATE'
                   ? t.chessStalemate
                   : t.chessDraw}
               </h2>
-              <p className="text-sm text-slate-300 mb-6">{turnLabel}</p>
-              {(!isOnline || myPlayer?.isHost) ? (
+              <p className="text-sm text-slate-300 mb-5">{turnLabel}</p>
+
+              <div className="w-full max-w-[230px] flex flex-col gap-2.5">
                 <button
                   type="button"
-                  onClick={() => handleRestart()}
-                  className="min-h-[48px] px-7 py-3 rounded-xl bg-slate-100 hover:bg-white font-display text-sm font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+                  onClick={() => setInspectingBoard(true)}
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#161F33] hover:bg-[#1E2942] border border-slate-600/80 font-display text-sm font-semibold text-sky-300 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                 >
-                  {isOnline ? t.restartForAll : t.playAgain}
+                  <Eye className="w-4 h-4 shrink-0" />
+                  <span>{t.chessInspectPosition}</span>
                 </button>
-              ) : (
-                <div className="text-xs text-slate-400">{t.waitingForHost}</div>
-              )}
+
+                {(!isOnline || myPlayer?.isHost) ? (
+                  <button
+                    type="button"
+                    onClick={() => handleRestart()}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-white font-display text-sm font-bold text-slate-950 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-4 h-4 shrink-0" />
+                    <span>{isOnline ? t.restartForAll : t.playAgain}</span>
+                  </button>
+                ) : (
+                  <div className="text-[11px] text-slate-400 py-1">
+                    {t.waitingForHost}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => (onMainMenu ? onMainMenu() : onBack())}
+                  className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 font-display text-xs font-semibold text-slate-200 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                >
+                  <Home className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.backToMenu}</span>
+                </button>
+              </div>
             </div>
           )}
         </div>
+
+        {/* Inspecting Final Position Bar */}
+        {isTerminal && inspectingBoard && (
+          <div className="grid grid-cols-3 gap-2 animate-card-enter">
+            <button
+              type="button"
+              onClick={() => setInspectingBoard(false)}
+              className="min-h-[42px] px-2.5 py-2 rounded-xl bg-[#161F33] hover:bg-[#1E2942] border border-sky-400/50 text-xs font-semibold text-sky-300 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.chessBackToResult}</span>
+            </button>
+
+            {(!isOnline || myPlayer?.isHost) ? (
+              <button
+                type="button"
+                onClick={() => handleRestart()}
+                className="min-h-[42px] px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-white text-xs font-bold text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{t.playAgain}</span>
+              </button>
+            ) : (
+              <div className="min-h-[42px] px-2 rounded-xl bg-[#161F33]/70 border border-slate-800 text-[10px] text-slate-400 flex items-center justify-center text-center">
+                {t.waitingForHost}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => (onMainMenu ? onMainMenu() : onBack())}
+              className="min-h-[42px] px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Home className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.backToMenu}</span>
+            </button>
+          </div>
+        )}
 
         {/* Bottom Player / You Bar */}
         <div
@@ -658,6 +760,19 @@ export function ChessGame({
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmRestartOpen}
+        title={t.restartConfirmTitle}
+        description={t.restartConfirmDesc}
+        confirmLabel={t.confirmYes}
+        cancelLabel={t.confirmNo}
+        onCancel={() => setConfirmRestartOpen(false)}
+        onConfirm={() => {
+          setConfirmRestartOpen(false);
+          handleRestart();
+        }}
+      />
     </div>
   );
 }

@@ -23,6 +23,7 @@ import type { Translations } from '../game/i18n';
 import { soundFX } from '../game/soundFx';
 import type { RoomDetail } from '../game/useRoomClient';
 import { ColorPalettePicker } from './ColorPalettePicker';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface ColorMatchGameProps {
   t: Translations;
@@ -90,6 +91,7 @@ export function ColorMatchGame({
   const [soloShowMsLeft, setSoloShowMsLeft] = useState(3000);
   const [soloResultSim, setSoloResultSim] = useState<number>(0);
   const [isLeavingAnimation, setIsLeavingAnimation] = useState(false);
+  const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
 
   // Online countdown & draft throttling
   const [onlineMsLeft, setOnlineMsLeft] = useState(0);
@@ -295,10 +297,14 @@ export function ColorMatchGame({
               <button
                 type="button"
                 onClick={() => {
-                  if (isOnline) {
-                    onRestartRoom?.();
+                  if (activePhase === 'FINISHED' || (!isOnline && activePhase === 'RESULT' && soloResultSim < activeThreshold)) {
+                    if (isOnline) {
+                      onRestartRoom?.();
+                    } else {
+                      startSoloRound(1, true);
+                    }
                   } else {
-                    startSoloRound(1, true);
+                    setConfirmRestartOpen(true);
                   }
                 }}
                 aria-label={t.restart}
@@ -418,7 +424,7 @@ export function ColorMatchGame({
 
           {/* PHASE 1: SHOWING TARGET COLOR FOR 3 SECONDS */}
           {activePhase === 'SHOWING' && (
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-5 flex flex-col items-center gap-4">
+            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-5 flex flex-col items-center gap-4 animate-card-enter">
               <div className="text-sm font-display font-bold text-slate-200">
                 {t.colorMatchMemorize}
               </div>
@@ -504,7 +510,7 @@ export function ColorMatchGame({
 
           {/* PHASE 3: SOLO RESULT */}
           {!isOnline && activePhase === 'RESULT' && (
-            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-5 text-center space-y-4">
+            <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-5 text-center space-y-4 animate-modal-enter">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <div
@@ -567,7 +573,7 @@ export function ColorMatchGame({
           {isOnline &&
             cm &&
             (activePhase === 'RESULT' || activePhase === 'FINISHED') && (
-              <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div className="bg-[#161F33]/95 border border-slate-800 rounded-2xl p-5 space-y-4 animate-modal-enter">
                 {/* Target Color Reveal */}
                 <div className="flex items-center gap-3.5 p-3 rounded-xl bg-[#0D1321] border border-slate-800">
                   <div
@@ -689,6 +695,23 @@ export function ColorMatchGame({
 
         <div className="h-1 shrink-0" />
       </div>
+
+      <ConfirmDialog
+        open={confirmRestartOpen}
+        title={t.restartConfirmTitle}
+        description={t.restartConfirmDesc}
+        confirmLabel={t.confirmYes}
+        cancelLabel={t.confirmNo}
+        onCancel={() => setConfirmRestartOpen(false)}
+        onConfirm={() => {
+          setConfirmRestartOpen(false);
+          if (isOnline) {
+            onRestartRoom?.();
+          } else {
+            startSoloRound(1, true);
+          }
+        }}
+      />
     </div>
   );
 }

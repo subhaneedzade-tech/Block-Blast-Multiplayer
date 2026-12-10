@@ -31,6 +31,25 @@ import {
   findFirstValidPlacement,
   generatePlayablePieceForBoard,
 } from './src/game/gameCore.js';
+import {
+  type CheckersColor,
+  type CheckersMove,
+  type CheckersState,
+  type Connect4State,
+  type MathQuestion,
+  MINE_COUNT,
+  MINE_GRID_SIZE,
+  type TicTacToeState,
+  applyCheckersMove,
+  applyConnect4Move,
+  applyTicTacToeMove,
+  createCheckersState,
+  createConnect4State,
+  createShuffledMemoryDeck,
+  createTicTacToeState,
+  findMinesweeperSafeStart,
+  generateMathQuestion,
+} from './src/game/miniGamesCore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -40,8 +59,23 @@ const COLOR_GUESS_MS = 15_000;
 const COLOR_RESULT_MS = 5_000;
 const COLOR_MAX_ROUNDS = 5;
 const COLOR_STAGE_COUNT = 7;
+const MINES_RACE_MS = 120_000;
+const MATH_QUESTION_MS = 8_000;
+const MATH_ROUND_END_MS = 1_800;
+const MATH_MAX_ROUNDS = 10;
+const G2048_RACE_MS = 90_000;
 
-export type RoomGameType = 'block_blast' | 'chess' | 'color_match';
+export type RoomGameType =
+  | 'block_blast'
+  | '2048'
+  | 'chess'
+  | 'memory'
+  | 'color_match'
+  | 'tictactoe'
+  | 'connect4'
+  | 'checkers'
+  | 'minesweeper'
+  | 'math_blitz';
 
 interface PlayerState {
   id: string;
@@ -93,6 +127,82 @@ interface ColorMatchRoomState {
   roundWinnerId: string | null;
 }
 
+interface TicTacToeRoomState {
+  state: TicTacToeState;
+  xPlayerId: string | null;
+  oPlayerId: string | null;
+}
+
+interface Connect4RoomState {
+  state: Connect4State;
+  redPlayerId: string | null;
+  yellowPlayerId: string | null;
+}
+
+interface CheckersRoomState {
+  state: CheckersState;
+  whitePlayerId: string | null;
+  blackPlayerId: string | null;
+}
+
+interface MemoryOnlineRoomState {
+  phase: 'WAITING' | 'PLAYING' | 'FINISHED';
+  deck: string[];
+  flippedIndices: number[];
+  matchedIndices: number[];
+  turnIndex: number;
+  locked: boolean;
+  flipTimer: NodeJS.Timeout | null;
+}
+
+interface MinesweeperProgress {
+  revealed: number;
+  status: 'PLAYING' | 'WON' | 'LOST';
+  score: number;
+}
+
+interface MinesweeperRoomState {
+  phase: 'WAITING' | 'PLAYING' | 'FINISHED';
+  seed: number;
+  startRow: number;
+  startCol: number;
+  deadline: number | null;
+  raceTimer: NodeJS.Timeout | null;
+  progress: Map<string, MinesweeperProgress>;
+  winnerId: string | null;
+}
+
+interface MathAnswer {
+  optionIndex: number;
+  correct: boolean;
+  pointsEarned: number;
+}
+
+interface MathBlitzRoomState {
+  phase: 'WAITING' | 'QUESTION' | 'ROUND_END' | 'FINISHED';
+  round: number;
+  maxRounds: number;
+  questions: MathQuestion[];
+  phaseDeadline: number | null;
+  phaseDurationMs: number;
+  phaseTimer: NodeJS.Timeout | null;
+  answers: Map<string, MathAnswer>;
+}
+
+interface Game2048Progress {
+  score: number;
+  maxTile: number;
+  gameOver: boolean;
+}
+
+interface Game2048RoomState {
+  phase: 'WAITING' | 'PLAYING' | 'FINISHED';
+  seed: number;
+  deadline: number | null;
+  raceTimer: NodeJS.Timeout | null;
+  progress: Map<string, Game2048Progress>;
+}
+
 interface Room {
   id: string;
   name: string;
@@ -107,6 +217,13 @@ interface Room {
   blockBlast: BlockBlastRoomState | null;
   chess: ChessRoomState | null;
   colorMatch: ColorMatchRoomState | null;
+  tictactoe: TicTacToeRoomState | null;
+  connect4: Connect4RoomState | null;
+  checkers: CheckersRoomState | null;
+  memoryOnline: MemoryOnlineRoomState | null;
+  minesweeper: MinesweeperRoomState | null;
+  mathBlitz: MathBlitzRoomState | null;
+  game2048: Game2048RoomState | null;
 }
 
 interface ClientMeta {
@@ -129,11 +246,36 @@ function sanitizePasscode(raw: unknown): string {
   return raw.replace(/[\r\n\t]/g, '').trim().slice(0, 16);
 }
 
+const VALID_GAME_TYPES: ReadonlySet<string> = new Set([
+  'block_blast',
+  '2048',
+  'chess',
+  'memory',
+  'color_match',
+  'tictactoe',
+  'connect4',
+  'checkers',
+  'minesweeper',
+  'math_blitz',
+]);
+
 function sanitizeGameType(raw: unknown): RoomGameType {
-  if (raw === 'chess' || raw === 'color_match' || raw === 'block_blast') {
-    return raw;
+  if (typeof raw === 'string' && VALID_GAME_TYPES.has(raw)) {
+    return raw as RoomGameType;
   }
   return 'block_blast';
+}
+
+function getMaxPlayersForGame(gameType: RoomGameType): number {
+  if (
+    gameType === 'chess' ||
+    gameType === 'tictactoe' ||
+    gameType === 'connect4' ||
+    gameType === 'checkers'
+  ) {
+    return 2;
+  }
+  return 4;
 }
 
 function hashPasscode(passcode: string, salt: string): string {
@@ -165,6 +307,27 @@ function isRoomGameOver(room: Room): boolean {
   }
   if (room.gameType === 'color_match' && room.colorMatch) {
     return room.colorMatch.phase === 'FINISHED';
+  }
+  if (room.gameType === 'tictactoe' && room.tictactoe) {
+    return room.tictactoe.state.winner !== null;
+  }
+  if (room.gameType === 'connect4' && room.connect4) {
+    return room.connect4.state.winner !== null;
+  }
+  if (room.gameType === 'checkers' && room.checkers) {
+    return room.checkers.state.winner !== null;
+  }
+  if (room.gameType === 'memory' && room.memoryOnline) {
+    return room.memoryOnline.phase === 'FINISHED';
+  }
+  if (room.gameType === 'minesweeper' && room.minesweeper) {
+    return room.minesweeper.phase === 'FINISHED';
+  }
+  if (room.gameType === 'math_blitz' && room.mathBlitz) {
+    return room.mathBlitz.phase === 'FINISHED';
+  }
+  if (room.gameType === '2048' && room.game2048) {
+    return room.game2048.phase === 'FINISHED';
   }
   return false;
 }
@@ -204,6 +367,23 @@ function serializeRoomDetail(room: Room) {
       : null;
   const revealGuesses =
     cm && (cm.phase === 'RESULT' || cm.phase === 'FINISHED');
+
+  const mem = room.memoryOnline;
+  const ms = room.minesweeper;
+  const mb = room.mathBlitz;
+  const g2048 = room.game2048;
+
+  const activeMathQuestion =
+    mb && mb.questions[mb.round - 1]
+      ? {
+          prompt: mb.questions[mb.round - 1].prompt,
+          options: mb.questions[mb.round - 1].options,
+          correctIndex:
+            mb.phase === 'ROUND_END' || mb.phase === 'FINISHED'
+              ? mb.questions[mb.round - 1].correctIndex
+              : null,
+        }
+      : null;
 
   return {
     id: room.id,
@@ -256,6 +436,111 @@ function serializeRoomDetail(room: Room) {
               color: revealGuesses && sub ? sub.color : null,
               similarity: revealGuesses && sub ? sub.similarity : null,
               pointsEarned: revealGuesses && sub ? sub.pointsEarned : 0,
+            };
+          }),
+        }
+      : null,
+    // Tic-Tac-Toe
+    tictactoe: room.tictactoe
+      ? {
+          state: room.tictactoe.state,
+          xPlayerId: room.tictactoe.xPlayerId,
+          oPlayerId: room.tictactoe.oPlayerId,
+        }
+      : null,
+    // Connect Four
+    connect4: room.connect4
+      ? {
+          state: room.connect4.state,
+          redPlayerId: room.connect4.redPlayerId,
+          yellowPlayerId: room.connect4.yellowPlayerId,
+        }
+      : null,
+    // Checkers
+    checkers: room.checkers
+      ? {
+          state: room.checkers.state,
+          whitePlayerId: room.checkers.whitePlayerId,
+          blackPlayerId: room.checkers.blackPlayerId,
+          winner: room.checkers.state.winner,
+        }
+      : null,
+    // Memory Online
+    memoryOnline: mem
+      ? {
+          phase: mem.phase,
+          totalCards: mem.deck.length,
+          totalPairs: mem.deck.length / 2,
+          revealedSymbols: mem.deck.map((sym, idx) =>
+            mem.matchedIndices.includes(idx) || mem.flippedIndices.includes(idx)
+              ? sym
+              : null
+          ),
+          flippedIndices: [...mem.flippedIndices],
+          matchedIndices: [...mem.matchedIndices],
+          turnPlayerId:
+            room.playerOrder.length > 0
+              ? room.playerOrder[mem.turnIndex % room.playerOrder.length]
+              : null,
+          locked: mem.locked,
+        }
+      : null,
+    // Minesweeper Race
+    minesweeper: ms
+      ? {
+          phase: ms.phase,
+          seed: ms.seed,
+          startRow: ms.startRow,
+          startCol: ms.startCol,
+          deadline: ms.deadline,
+          durationMs: MINES_RACE_MS,
+          winnerId: ms.winnerId,
+          progress: orderedPlayers.map((p) => {
+            const pr = ms.progress.get(p.id);
+            return {
+              playerId: p.id,
+              revealed: pr?.revealed ?? 0,
+              status: pr?.status ?? 'PLAYING',
+              score: pr?.score ?? p.score,
+            };
+          }),
+        }
+      : null,
+    // Math Blitz
+    mathBlitz: mb
+      ? {
+          phase: mb.phase,
+          round: mb.round,
+          maxRounds: mb.maxRounds,
+          question: activeMathQuestion,
+          phaseDeadline: mb.phaseDeadline,
+          phaseDurationMs: mb.phaseDurationMs,
+          answers: orderedPlayers.map((p) => {
+            const ans = mb.answers.get(p.id);
+            const reveal = mb.phase === 'ROUND_END' || mb.phase === 'FINISHED';
+            return {
+              playerId: p.id,
+              answered: Boolean(ans),
+              correct: reveal && ans ? ans.correct : null,
+              pointsEarned: reveal && ans ? ans.pointsEarned : 0,
+            };
+          }),
+        }
+      : null,
+    // 2048 Timed Race
+    game2048: g2048
+      ? {
+          phase: g2048.phase,
+          seed: g2048.seed,
+          deadline: g2048.deadline,
+          durationMs: G2048_RACE_MS,
+          progress: orderedPlayers.map((p) => {
+            const pr = g2048.progress.get(p.id);
+            return {
+              playerId: p.id,
+              score: pr?.score ?? p.score,
+              maxTile: pr?.maxTile ?? 2,
+              gameOver: Boolean(pr?.gameOver),
             };
           }),
         }
@@ -601,11 +886,159 @@ function finalizeColorMatchRound(roomId: string) {
   broadcastRoomState(room);
 }
 
+// ---------- NEW MULTIPLAYER MINI-GAMES STATE MACHINES ----------
+
+function clearMemoryFlipTimer(room: Room) {
+  if (room.memoryOnline?.flipTimer) {
+    clearTimeout(room.memoryOnline.flipTimer);
+    room.memoryOnline.flipTimer = null;
+  }
+}
+
+function clearMinesweeperTimer(room: Room) {
+  if (room.minesweeper?.raceTimer) {
+    clearTimeout(room.minesweeper.raceTimer);
+    room.minesweeper.raceTimer = null;
+  }
+  if (room.minesweeper) room.minesweeper.deadline = null;
+}
+
+function clearMathTimer(room: Room) {
+  if (room.mathBlitz?.phaseTimer) {
+    clearTimeout(room.mathBlitz.phaseTimer);
+    room.mathBlitz.phaseTimer = null;
+  }
+  if (room.mathBlitz) room.mathBlitz.phaseDeadline = null;
+}
+
+function clear2048Timer(room: Room) {
+  if (room.game2048?.raceTimer) {
+    clearTimeout(room.game2048.raceTimer);
+    room.game2048.raceTimer = null;
+  }
+  if (room.game2048) room.game2048.deadline = null;
+}
+
+function startMinesweeperRace(room: Room) {
+  const ms = room.minesweeper;
+  if (!ms) return;
+  clearMinesweeperTimer(room);
+  const seed = Math.floor(Math.random() * 1_000_000_000) + 1;
+  const safe = findMinesweeperSafeStart(seed);
+  ms.seed = seed;
+  ms.startRow = safe.row;
+  ms.startCol = safe.col;
+  ms.winnerId = null;
+  ms.progress.clear();
+  for (const p of room.players.values()) {
+    p.score = 0;
+    ms.progress.set(p.id, { revealed: 0, status: 'PLAYING', score: 0 });
+  }
+  if (room.playerOrder.length < 2) {
+    ms.phase = 'WAITING';
+    broadcastRoomState(room);
+    return;
+  }
+  ms.phase = 'PLAYING';
+  ms.deadline = Date.now() + MINES_RACE_MS;
+  const roomId = room.id;
+  ms.raceTimer = setTimeout(() => {
+    const latest = rooms.get(roomId);
+    if (!latest?.minesweeper || latest.minesweeper.phase !== 'PLAYING') return;
+    latest.minesweeper.phase = 'FINISHED';
+    clearMinesweeperTimer(latest);
+    broadcastRoomState(latest);
+    broadcastRoomList();
+  }, MINES_RACE_MS);
+  broadcastRoomState(room);
+}
+
+function startMathRound(room: Room, nextRound: number) {
+  const mb = room.mathBlitz;
+  if (!mb) return;
+  clearMathTimer(room);
+  if (room.playerOrder.length < 2) {
+    mb.phase = 'WAITING';
+    mb.phaseDurationMs = 0;
+    broadcastRoomState(room);
+    return;
+  }
+  mb.round = nextRound;
+  mb.phase = 'QUESTION';
+  mb.answers.clear();
+  mb.phaseDurationMs = MATH_QUESTION_MS;
+  mb.phaseDeadline = Date.now() + MATH_QUESTION_MS;
+  const roomId = room.id;
+  mb.phaseTimer = setTimeout(() => {
+    finalizeMathRound(roomId);
+  }, MATH_QUESTION_MS);
+  broadcastRoomState(room);
+}
+
+function finalizeMathRound(roomId: string) {
+  const room = rooms.get(roomId);
+  const mb = room?.mathBlitz;
+  if (!room || !mb || mb.phase !== 'QUESTION') return;
+  clearMathTimer(room);
+
+  if (mb.round >= mb.maxRounds) {
+    mb.phase = 'FINISHED';
+    mb.phaseDurationMs = 0;
+    broadcastRoomState(room);
+    broadcastRoomList();
+    return;
+  }
+
+  mb.phase = 'ROUND_END';
+  mb.phaseDurationMs = MATH_ROUND_END_MS;
+  mb.phaseDeadline = Date.now() + MATH_ROUND_END_MS;
+  mb.phaseTimer = setTimeout(() => {
+    const latest = rooms.get(roomId);
+    if (latest?.mathBlitz && latest.mathBlitz.phase === 'ROUND_END') {
+      startMathRound(latest, latest.mathBlitz.round + 1);
+    }
+  }, MATH_ROUND_END_MS);
+  broadcastRoomState(room);
+}
+
+function start2048Race(room: Room) {
+  const g = room.game2048;
+  if (!g) return;
+  clear2048Timer(room);
+  g.seed = Math.floor(Math.random() * 1_000_000_000) + 1;
+  g.progress.clear();
+  for (const p of room.players.values()) {
+    p.score = 0;
+    g.progress.set(p.id, { score: 0, maxTile: 2, gameOver: false });
+  }
+  if (room.playerOrder.length < 2) {
+    g.phase = 'WAITING';
+    broadcastRoomState(room);
+    return;
+  }
+  g.phase = 'PLAYING';
+  g.deadline = Date.now() + G2048_RACE_MS;
+  const roomId = room.id;
+  g.raceTimer = setTimeout(() => {
+    const latest = rooms.get(roomId);
+    if (!latest?.game2048 || latest.game2048.phase !== 'PLAYING') return;
+    latest.game2048.phase = 'FINISHED';
+    clear2048Timer(latest);
+    broadcastRoomState(latest);
+    broadcastRoomList();
+  }, G2048_RACE_MS);
+  broadcastRoomState(room);
+}
+
 // ---------- ROOM CLEANUP ON LEAVE ----------
 
 function clearRoomTimers(room: Room) {
   clearBlockBlastTimer(room);
   clearColorMatchTimer(room);
+  clearMemoryFlipTimer(room);
+  clearMinesweeperTimer(room);
+  clearMathTimer(room);
+  clear2048Timer(room);
 }
 
 function removeClientFromCurrentRoom(ws: WebSocket) {
@@ -668,6 +1101,41 @@ function removeClientFromCurrentRoom(ws: WebSocket) {
       room.colorMatch.targetColor = null;
       room.colorMatch.phaseDurationMs = 0;
     }
+  } else if (room.gameType === 'memory' && room.memoryOnline) {
+    if (room.memoryOnline.turnIndex >= room.playerOrder.length) {
+      room.memoryOnline.turnIndex = 0;
+    }
+    if (room.playerOrder.length < 2) {
+      clearMemoryFlipTimer(room);
+      room.memoryOnline.phase = 'WAITING';
+    }
+  } else if (room.gameType === 'minesweeper' && room.minesweeper) {
+    room.minesweeper.progress.delete(meta.clientId);
+    if (room.playerOrder.length < 2) {
+      clearMinesweeperTimer(room);
+      room.minesweeper.phase = 'WAITING';
+    }
+  } else if (room.gameType === 'math_blitz' && room.mathBlitz) {
+    room.mathBlitz.answers.delete(meta.clientId);
+    if (room.playerOrder.length < 2) {
+      clearMathTimer(room);
+      room.mathBlitz.phase = 'WAITING';
+    }
+  } else if (room.gameType === '2048' && room.game2048) {
+    room.game2048.progress.delete(meta.clientId);
+    if (room.playerOrder.length < 2) {
+      clear2048Timer(room);
+      room.game2048.phase = 'WAITING';
+    }
+  } else if (room.gameType === 'tictactoe' && room.tictactoe) {
+    if (room.tictactoe.xPlayerId === meta.clientId) room.tictactoe.xPlayerId = null;
+    if (room.tictactoe.oPlayerId === meta.clientId) room.tictactoe.oPlayerId = null;
+  } else if (room.gameType === 'connect4' && room.connect4) {
+    if (room.connect4.redPlayerId === meta.clientId) room.connect4.redPlayerId = null;
+    if (room.connect4.yellowPlayerId === meta.clientId) room.connect4.yellowPlayerId = null;
+  } else if (room.gameType === 'checkers' && room.checkers) {
+    if (room.checkers.whitePlayerId === meta.clientId) room.checkers.whitePlayerId = null;
+    if (room.checkers.blackPlayerId === meta.clientId) room.checkers.blackPlayerId = null;
   }
 
   broadcastRoomState(room);
@@ -780,11 +1248,13 @@ async function startServer() {
           const hash = isPrivate && salt ? hashPasscode(passcode, salt) : null;
 
           const bbBoard = createEmptyBoard();
+          const minesSeed = Math.floor(Math.random() * 1_000_000_000) + 1;
+          const minesStart = findMinesweeperSafeStart(minesSeed);
           const room: Room = {
             id: roomId,
             name: roomName,
             gameType,
-            maxPlayers: gameType === 'chess' ? 2 : 4,
+            maxPlayers: getMaxPlayersForGame(gameType),
             createdAt: Date.now(),
             isPrivate,
             passcodeSalt: salt,
@@ -827,6 +1297,80 @@ async function startServer() {
                     phaseTimer: null,
                     submissions: new Map(),
                     roundWinnerId: null,
+                  }
+                : null,
+            tictactoe:
+              gameType === 'tictactoe'
+                ? {
+                    state: createTicTacToeState(),
+                    xPlayerId: clientId,
+                    oPlayerId: null,
+                  }
+                : null,
+            connect4:
+              gameType === 'connect4'
+                ? {
+                    state: createConnect4State(),
+                    redPlayerId: clientId,
+                    yellowPlayerId: null,
+                  }
+                : null,
+            checkers:
+              gameType === 'checkers'
+                ? {
+                    state: createCheckersState(),
+                    whitePlayerId: clientId,
+                    blackPlayerId: null,
+                  }
+                : null,
+            memoryOnline:
+              gameType === 'memory'
+                ? {
+                    phase: 'WAITING',
+                    deck: createShuffledMemoryDeck(Date.now()),
+                    flippedIndices: [],
+                    matchedIndices: [],
+                    turnIndex: 0,
+                    locked: false,
+                    flipTimer: null,
+                  }
+                : null,
+            minesweeper:
+              gameType === 'minesweeper'
+                ? {
+                    phase: 'WAITING',
+                    seed: minesSeed,
+                    startRow: minesStart.row,
+                    startCol: minesStart.col,
+                    deadline: null,
+                    raceTimer: null,
+                    progress: new Map([[clientId, { revealed: 0, status: 'PLAYING', score: 0 }]]),
+                    winnerId: null,
+                  }
+                : null,
+            mathBlitz:
+              gameType === 'math_blitz'
+                ? {
+                    phase: 'WAITING',
+                    round: 1,
+                    maxRounds: MATH_MAX_ROUNDS,
+                    questions: Array.from({ length: MATH_MAX_ROUNDS }, (_, i) =>
+                      generateMathQuestion(1 + Math.floor(i / 2))
+                    ),
+                    phaseDeadline: null,
+                    phaseDurationMs: 0,
+                    phaseTimer: null,
+                    answers: new Map(),
+                  }
+                : null,
+            game2048:
+              gameType === '2048'
+                ? {
+                    phase: 'WAITING',
+                    seed: Math.floor(Math.random() * 1_000_000_000) + 1,
+                    deadline: null,
+                    raceTimer: null,
+                    progress: new Map([[clientId, { score: 0, maxTile: 2, gameOver: false }]]),
                   }
                 : null,
           };
@@ -923,6 +1467,53 @@ async function startServer() {
               room.colorMatch.phase === 'WAITING'
             ) {
               startColorMatchRound(room, 1);
+            }
+          } else if (room.gameType === 'tictactoe' && room.tictactoe) {
+            if (!room.tictactoe.xPlayerId) room.tictactoe.xPlayerId = clientId;
+            else if (!room.tictactoe.oPlayerId) room.tictactoe.oPlayerId = clientId;
+          } else if (room.gameType === 'connect4' && room.connect4) {
+            if (!room.connect4.redPlayerId) room.connect4.redPlayerId = clientId;
+            else if (!room.connect4.yellowPlayerId) room.connect4.yellowPlayerId = clientId;
+          } else if (room.gameType === 'checkers' && room.checkers) {
+            if (!room.checkers.whitePlayerId) room.checkers.whitePlayerId = clientId;
+            else if (!room.checkers.blackPlayerId) room.checkers.blackPlayerId = clientId;
+          } else if (room.gameType === 'memory' && room.memoryOnline) {
+            if (
+              room.playerOrder.length >= 2 &&
+              room.memoryOnline.phase === 'WAITING'
+            ) {
+              room.memoryOnline.phase = 'PLAYING';
+            }
+          } else if (room.gameType === 'minesweeper' && room.minesweeper) {
+            room.minesweeper.progress.set(clientId, {
+              revealed: 0,
+              status: 'PLAYING',
+              score: 0,
+            });
+            if (
+              room.playerOrder.length >= 2 &&
+              room.minesweeper.phase === 'WAITING'
+            ) {
+              startMinesweeperRace(room);
+            }
+          } else if (room.gameType === 'math_blitz' && room.mathBlitz) {
+            if (
+              room.playerOrder.length >= 2 &&
+              room.mathBlitz.phase === 'WAITING'
+            ) {
+              startMathRound(room, 1);
+            }
+          } else if (room.gameType === '2048' && room.game2048) {
+            room.game2048.progress.set(clientId, {
+              score: 0,
+              maxTile: 2,
+              gameOver: false,
+            });
+            if (
+              room.playerOrder.length >= 2 &&
+              room.game2048.phase === 'WAITING'
+            ) {
+              start2048Race(room);
             }
           }
 
@@ -1109,6 +1700,273 @@ async function startServer() {
           break;
         }
 
+        case 'ttt:move': {
+          if (!meta.roomId) return;
+          const room = rooms.get(meta.roomId);
+          const ttt = room?.tictactoe;
+          if (!room || !ttt || room.playerOrder.length < 2 || ttt.state.winner) {
+            return;
+          }
+          const myMark =
+            ttt.xPlayerId === clientId
+              ? 'X'
+              : ttt.oPlayerId === clientId
+              ? 'O'
+              : null;
+          if (!myMark || ttt.state.turn !== myMark) return;
+          const idx = typeof msg.index === 'number' ? Math.floor(msg.index) : -1;
+          const next = applyTicTacToeMove(ttt.state, idx);
+          if (!next) return;
+          ttt.state = next;
+          if (next.winner === 'X' || next.winner === 'O') {
+            const p = room.players.get(clientId);
+            if (p) p.score += 1;
+          }
+          broadcastRoomState(room);
+          if (next.winner) broadcastRoomList();
+          break;
+        }
+
+        case 'c4:move': {
+          if (!meta.roomId) return;
+          const room = rooms.get(meta.roomId);
+          const c4 = room?.connect4;
+          if (!room || !c4 || room.playerOrder.length < 2 || c4.state.winner) {
+            return;
+          }
+          const myColor =
+            c4.redPlayerId === clientId
+              ? 'R'
+              : c4.yellowPlayerId === clientId
+              ? 'Y'
+              : null;
+          if (!myColor || c4.state.turn !== myColor) return;
+          const col = typeof msg.col === 'number' ? Math.floor(msg.col) : -1;
+          const next = applyConnect4Move(c4.state, col);
+          if (!next) return;
+          c4.state = next;
+          if (next.winner === 'R' || next.winner === 'Y') {
+            const p = room.players.get(clientId);
+            if (p) p.score += 1;
+          }
+          broadcastRoomState(room);
+          if (next.winner) broadcastRoomList();
+          break;
+        }
+
+        case 'checkers:move': {
+          if (!meta.roomId) return;
+          const room = rooms.get(meta.roomId);
+          const ck = room?.checkers;
+          if (!room || !ck || room.playerOrder.length < 2 || ck.state.winner) {
+            return;
+          }
+          const myColor: CheckersColor | null =
+            ck.whitePlayerId === clientId
+              ? 'w'
+              : ck.blackPlayerId === clientId
+              ? 'b'
+              : null;
+          if (!myColor || ck.state.turn !== myColor) return;
+          const from = msg.from as { row?: number; col?: number } | undefined;
+          const to = msg.to as { row?: number; col?: number } | undefined;
+          if (
+            !from ||
+            !to ||
+            typeof from.row !== 'number' ||
+            typeof from.col !== 'number' ||
+            typeof to.row !== 'number' ||
+            typeof to.col !== 'number'
+          ) {
+            return;
+          }
+          const move: CheckersMove = {
+            from: { row: Math.floor(from.row), col: Math.floor(from.col) },
+            to: { row: Math.floor(to.row), col: Math.floor(to.col) },
+          };
+          const next = applyCheckersMove(ck.state, move);
+          if (!next) return;
+          ck.state = next;
+          if (next.winner) {
+            const p = room.players.get(clientId);
+            if (p) p.score += 1;
+          }
+          broadcastRoomState(room);
+          if (next.winner) broadcastRoomList();
+          break;
+        }
+
+        case 'memory:flip': {
+          if (!meta.roomId) return;
+          const room = rooms.get(meta.roomId);
+          const mem = room?.memoryOnline;
+          if (!room || !mem || mem.phase !== 'PLAYING' || mem.locked) return;
+          const activeId =
+            room.playerOrder[mem.turnIndex % room.playerOrder.length];
+          if (activeId !== clientId) return;
+
+          const idx = typeof msg.index === 'number' ? Math.floor(msg.index) : -1;
+          if (
+            idx < 0 ||
+            idx >= mem.deck.length ||
+            mem.matchedIndices.includes(idx) ||
+            mem.flippedIndices.includes(idx)
+          ) {
+            return;
+          }
+
+          mem.flippedIndices.push(idx);
+          if (mem.flippedIndices.length < 2) {
+            broadcastRoomState(room);
+            return;
+          }
+
+          const [a, b] = mem.flippedIndices;
+          if (mem.deck[a] === mem.deck[b]) {
+            mem.matchedIndices.push(a, b);
+            mem.flippedIndices = [];
+            const player = room.players.get(clientId);
+            if (player) player.score += 100;
+            if (mem.matchedIndices.length >= mem.deck.length) {
+              mem.phase = 'FINISHED';
+              broadcastRoomState(room);
+              broadcastRoomList();
+            } else {
+              broadcastRoomState(room);
+            }
+          } else {
+            mem.locked = true;
+            broadcastRoomState(room);
+            const roomId = room.id;
+            mem.flipTimer = setTimeout(() => {
+              const latest = rooms.get(roomId);
+              const latestMem = latest?.memoryOnline;
+              if (!latest || !latestMem) return;
+              latestMem.flippedIndices = [];
+              latestMem.locked = false;
+              if (latest.playerOrder.length > 0) {
+                latestMem.turnIndex =
+                  (latestMem.turnIndex + 1) % latest.playerOrder.length;
+              }
+              broadcastRoomState(latest);
+            }, 850);
+          }
+          break;
+        }
+
+        case 'mines:progress': {
+          if (!meta.roomId) return;
+          const room = rooms.get(meta.roomId);
+          const ms = room?.minesweeper;
+          if (!room || !ms || ms.phase !== 'PLAYING') return;
+          const totalSafe = MINE_GRID_SIZE * MINE_GRID_SIZE - MINE_COUNT;
+          const revealed =
+            typeof msg.revealed === 'number'
+              ? Math.max(0, Math.min(totalSafe, Math.floor(msg.revealed)))
+              : 0;
+          const st =
+            msg.status === 'WON' || msg.status === 'LOST'
+              ? msg.status
+              : 'PLAYING';
+          const bonus =
+            st === 'WON' && ms.deadline
+              ? 150 + Math.max(0, Math.ceil((ms.deadline - Date.now()) / 1000))
+              : 0;
+          const score = revealed * 10 + bonus;
+          ms.progress.set(clientId, { revealed, status: st, score });
+          const p = room.players.get(clientId);
+          if (p) p.score = score;
+
+          if (st === 'WON' && !ms.winnerId) {
+            ms.winnerId = clientId;
+            ms.phase = 'FINISHED';
+            clearMinesweeperTimer(room);
+            broadcastRoomState(room);
+            broadcastRoomList();
+            return;
+          }
+          const allLost = room.playerOrder.every(
+            (pid) => ms.progress.get(pid)?.status === 'LOST'
+          );
+          if (allLost) {
+            ms.phase = 'FINISHED';
+            clearMinesweeperTimer(room);
+            broadcastRoomState(room);
+            broadcastRoomList();
+            return;
+          }
+          broadcastRoomState(room);
+          break;
+        }
+
+        case 'math:submit': {
+          if (!meta.roomId) return;
+          const room = rooms.get(meta.roomId);
+          const mb = room?.mathBlitz;
+          if (!room || !mb || mb.phase !== 'QUESTION') return;
+          const round =
+            typeof msg.round === 'number' ? Math.floor(msg.round) : -1;
+          if (round !== mb.round || mb.answers.has(clientId)) return;
+          const optionIndex =
+            typeof msg.optionIndex === 'number'
+              ? Math.floor(msg.optionIndex)
+              : -1;
+          const q = mb.questions[mb.round - 1];
+          if (!q) return;
+          const correct = optionIndex === q.correctIndex;
+          const leftMs = mb.phaseDeadline
+            ? Math.max(0, mb.phaseDeadline - Date.now())
+            : 0;
+          const pointsEarned = correct
+            ? 100 + Math.round((leftMs / MATH_QUESTION_MS) * 50)
+            : 0;
+          mb.answers.set(clientId, { optionIndex, correct, pointsEarned });
+          const player = room.players.get(clientId);
+          if (player) player.score += pointsEarned;
+
+          const allAnswered = room.playerOrder.every((pid) =>
+            mb.answers.has(pid)
+          );
+          if (allAnswered) {
+            finalizeMathRound(room.id);
+          } else {
+            broadcastRoomState(room);
+          }
+          break;
+        }
+
+        case 'g2048:progress': {
+          if (!meta.roomId) return;
+          const room = rooms.get(meta.roomId);
+          const g = room?.game2048;
+          if (!room || !g || g.phase !== 'PLAYING') return;
+          const score =
+            typeof msg.score === 'number'
+              ? Math.max(0, Math.floor(msg.score))
+              : 0;
+          const maxTile =
+            typeof msg.maxTile === 'number'
+              ? Math.max(2, Math.floor(msg.maxTile))
+              : 2;
+          const gameOver = Boolean(msg.gameOver);
+          g.progress.set(clientId, { score, maxTile, gameOver });
+          const player = room.players.get(clientId);
+          if (player) player.score = score;
+
+          const allDone = room.playerOrder.every(
+            (pid) => g.progress.get(pid)?.gameOver
+          );
+          if (allDone) {
+            g.phase = 'FINISHED';
+            clear2048Timer(room);
+            broadcastRoomState(room);
+            broadcastRoomList();
+          } else {
+            broadcastRoomState(room);
+          }
+          break;
+        }
+
         case 'room:restart': {
           if (!meta.roomId) return;
           const room = rooms.get(meta.roomId);
@@ -1157,6 +2015,41 @@ async function startServer() {
               room.colorMatch.targetColor = null;
               room.colorMatch.submissions.clear();
             }
+          } else if (room.gameType === 'tictactoe' && room.tictactoe) {
+            room.tictactoe.state = createTicTacToeState();
+          } else if (room.gameType === 'connect4' && room.connect4) {
+            room.connect4.state = createConnect4State();
+          } else if (room.gameType === 'checkers' && room.checkers) {
+            room.checkers.state = createCheckersState();
+          } else if (room.gameType === 'memory' && room.memoryOnline) {
+            for (const p of room.players.values()) p.score = 0;
+            room.memoryOnline.deck = createShuffledMemoryDeck(Date.now());
+            room.memoryOnline.flippedIndices = [];
+            room.memoryOnline.matchedIndices = [];
+            room.memoryOnline.turnIndex = 0;
+            room.memoryOnline.locked = false;
+            room.memoryOnline.phase =
+              room.playerOrder.length >= 2 ? 'PLAYING' : 'WAITING';
+          } else if (room.gameType === 'minesweeper' && room.minesweeper) {
+            startMinesweeperRace(room);
+            return;
+          } else if (room.gameType === 'math_blitz' && room.mathBlitz) {
+            for (const p of room.players.values()) p.score = 0;
+            room.mathBlitz.questions = Array.from(
+              { length: MATH_MAX_ROUNDS },
+              (_, i) => generateMathQuestion(1 + Math.floor(i / 2))
+            );
+            room.mathBlitz.answers.clear();
+            if (room.playerOrder.length >= 2) {
+              startMathRound(room, 1);
+              return;
+            } else {
+              room.mathBlitz.phase = 'WAITING';
+              room.mathBlitz.round = 1;
+            }
+          } else if (room.gameType === '2048' && room.game2048) {
+            start2048Race(room);
+            return;
           }
 
           broadcastToRoom(room, {

@@ -12,14 +12,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AmbientBackdrop } from './components/AmbientBackdrop';
 import { BlockTile, type ClearAnimStyle } from './components/BlockTile';
+import { CheckersGame } from './components/CheckersGame';
 import { ChessGame } from './components/ChessGame';
 import { ColorMatchGame } from './components/ColorMatchGame';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { Connect4Game } from './components/Connect4Game';
 import { Game2048 } from './components/Game2048';
 import { MainMenu } from './components/MainMenu';
+import { MathBlitzGame } from './components/MathBlitzGame';
 import { MemoryGame } from './components/MemoryGame';
+import { MinesweeperGame } from './components/MinesweeperGame';
 import { MoreGamesView } from './components/MoreGamesView';
 import { MultiplayerView } from './components/MultiplayerView';
 import { SettingsView } from './components/SettingsView';
+import { TicTacToeGame } from './components/TicTacToeGame';
 import {
   BlockBlastEngine,
   type BlockPiece,
@@ -58,7 +64,12 @@ type ScreenView =
   | 'CHESS'
   | 'MEMORY'
   | 'COLOR_MATCH'
-  | 'GAME_2048';
+  | 'GAME_2048'
+  | 'TICTACTOE'
+  | 'CONNECT4'
+  | 'CHECKERS'
+  | 'MINESWEEPER'
+  | 'MATH_BLITZ';
 type GameOverPhase = 'NONE' | 'FILLING' | 'MODAL';
 
 const MEMORY_MAX_LEVEL_KEY = 'blok_blast_memory_max_level_v1';
@@ -157,6 +168,7 @@ export default function App() {
   const [activeMemoryLevel, setActiveMemoryLevel] = useState<number>(() =>
     loadMaxMemoryLevel()
   );
+  const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
 
   const boardRef = useRef<HTMLDivElement | null>(null);
   const floatingDragRef = useRef<HTMLDivElement | null>(null);
@@ -1008,6 +1020,11 @@ export default function App() {
           onSelectMemory={() => setScreen('MEMORY')}
           onSelectColorMatch={() => setScreen('COLOR_MATCH')}
           onSelect2048={() => setScreen('GAME_2048')}
+          onSelectTicTacToe={() => setScreen('TICTACTOE')}
+          onSelectConnect4={() => setScreen('CONNECT4')}
+          onSelectCheckers={() => setScreen('CHECKERS')}
+          onSelectMinesweeper={() => setScreen('MINESWEEPER')}
+          onSelectMathBlitz={() => setScreen('MATH_BLITZ')}
           onBack={() => setScreen('MENU')}
         />
       )}
@@ -1018,6 +1035,7 @@ export default function App() {
           soundEnabled={settings.soundEnabled}
           onToggleSound={toggleSound}
           onBack={() => setScreen('MORE_GAMES')}
+          onMainMenu={() => setScreen('MENU')}
         />
       )}
 
@@ -1063,6 +1081,54 @@ export default function App() {
         />
       )}
 
+      {screen === 'TICTACTOE' && (
+        <TicTacToeGame
+          t={t}
+          soundEnabled={settings.soundEnabled}
+          onToggleSound={toggleSound}
+          onBack={() => setScreen('MORE_GAMES')}
+          onMainMenu={() => setScreen('MENU')}
+        />
+      )}
+
+      {screen === 'CONNECT4' && (
+        <Connect4Game
+          t={t}
+          soundEnabled={settings.soundEnabled}
+          onToggleSound={toggleSound}
+          onBack={() => setScreen('MORE_GAMES')}
+          onMainMenu={() => setScreen('MENU')}
+        />
+      )}
+
+      {screen === 'CHECKERS' && (
+        <CheckersGame
+          t={t}
+          soundEnabled={settings.soundEnabled}
+          onToggleSound={toggleSound}
+          onBack={() => setScreen('MORE_GAMES')}
+          onMainMenu={() => setScreen('MENU')}
+        />
+      )}
+
+      {screen === 'MINESWEEPER' && (
+        <MinesweeperGame
+          t={t}
+          soundEnabled={settings.soundEnabled}
+          onToggleSound={toggleSound}
+          onBack={() => setScreen('MORE_GAMES')}
+        />
+      )}
+
+      {screen === 'MATH_BLITZ' && (
+        <MathBlitzGame
+          t={t}
+          soundEnabled={settings.soundEnabled}
+          onToggleSound={toggleSound}
+          onBack={() => setScreen('MORE_GAMES')}
+        />
+      )}
+
       {screen === 'MULTIPLAYER' && (
         <MultiplayerView
           t={t}
@@ -1093,6 +1159,10 @@ export default function App() {
             soundEnabled={settings.soundEnabled}
             onToggleSound={toggleSound}
             onBack={() => setScreen('MENU')}
+            onMainMenu={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
             onlineRoom={activeRoom}
             clientId={roomClient.clientId}
             onSendOnlineMove={roomClient.sendChessMove}
@@ -1117,6 +1187,158 @@ export default function App() {
             serverOffsetMs={roomClient.serverOffsetMs}
             onSendColorDraft={roomClient.sendColorDraft}
             onSendColorSubmit={roomClient.sendColorSubmit}
+            onRestartRoom={roomClient.restartRoomMatch}
+            onLeaveRoom={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+          />
+        )}
+
+      {screen === 'PLAYING' &&
+        isMultiplayer &&
+        activeRoom?.gameType === '2048' && (
+          <Game2048
+            t={t}
+            soundEnabled={settings.soundEnabled}
+            onToggleSound={toggleSound}
+            onBack={() => setScreen('MENU')}
+            onlineRoom={activeRoom}
+            clientId={roomClient.clientId}
+            serverOffsetMs={roomClient.serverOffsetMs}
+            onSendProgress={roomClient.send2048Progress}
+            onRestartRoom={roomClient.restartRoomMatch}
+            onLeaveRoom={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+          />
+        )}
+
+      {screen === 'PLAYING' &&
+        isMultiplayer &&
+        activeRoom?.gameType === 'memory' && (
+          <MemoryGame
+            t={t}
+            soundEnabled={settings.soundEnabled}
+            onToggleSound={toggleSound}
+            level={activeMemoryLevel}
+            maxUnlockedLevel={maxMemoryLevel}
+            onSelectLevel={(nextLvl) => setActiveMemoryLevel(nextLvl)}
+            onCompleteLevel={() => {}}
+            onBack={() => setScreen('MENU')}
+            onlineRoom={activeRoom}
+            clientId={roomClient.clientId}
+            onSendOnlineFlip={roomClient.sendMemoryFlip}
+            onRestartRoom={roomClient.restartRoomMatch}
+            onLeaveRoom={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+          />
+        )}
+
+      {screen === 'PLAYING' &&
+        isMultiplayer &&
+        activeRoom?.gameType === 'tictactoe' && (
+          <TicTacToeGame
+            t={t}
+            soundEnabled={settings.soundEnabled}
+            onToggleSound={toggleSound}
+            onBack={() => setScreen('MENU')}
+            onMainMenu={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+            onlineRoom={activeRoom}
+            clientId={roomClient.clientId}
+            onSendOnlineMove={roomClient.sendTicTacToeMove}
+            onRestartRoom={roomClient.restartRoomMatch}
+            onLeaveRoom={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+          />
+        )}
+
+      {screen === 'PLAYING' &&
+        isMultiplayer &&
+        activeRoom?.gameType === 'connect4' && (
+          <Connect4Game
+            t={t}
+            soundEnabled={settings.soundEnabled}
+            onToggleSound={toggleSound}
+            onBack={() => setScreen('MENU')}
+            onMainMenu={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+            onlineRoom={activeRoom}
+            clientId={roomClient.clientId}
+            onSendOnlineMove={roomClient.sendConnect4Move}
+            onRestartRoom={roomClient.restartRoomMatch}
+            onLeaveRoom={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+          />
+        )}
+
+      {screen === 'PLAYING' &&
+        isMultiplayer &&
+        activeRoom?.gameType === 'checkers' && (
+          <CheckersGame
+            t={t}
+            soundEnabled={settings.soundEnabled}
+            onToggleSound={toggleSound}
+            onBack={() => setScreen('MENU')}
+            onMainMenu={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+            onlineRoom={activeRoom}
+            clientId={roomClient.clientId}
+            onSendOnlineMove={roomClient.sendCheckersMove}
+            onRestartRoom={roomClient.restartRoomMatch}
+            onLeaveRoom={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+          />
+        )}
+
+      {screen === 'PLAYING' &&
+        isMultiplayer &&
+        activeRoom?.gameType === 'minesweeper' && (
+          <MinesweeperGame
+            t={t}
+            soundEnabled={settings.soundEnabled}
+            onToggleSound={toggleSound}
+            onBack={() => setScreen('MENU')}
+            onlineRoom={activeRoom}
+            clientId={roomClient.clientId}
+            serverOffsetMs={roomClient.serverOffsetMs}
+            onSendProgress={roomClient.sendMinesweeperProgress}
+            onRestartRoom={roomClient.restartRoomMatch}
+            onLeaveRoom={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+          />
+        )}
+
+      {screen === 'PLAYING' &&
+        isMultiplayer &&
+        activeRoom?.gameType === 'math_blitz' && (
+          <MathBlitzGame
+            t={t}
+            soundEnabled={settings.soundEnabled}
+            onToggleSound={toggleSound}
+            onBack={() => setScreen('MENU')}
+            onlineRoom={activeRoom}
+            clientId={roomClient.clientId}
+            serverOffsetMs={roomClient.serverOffsetMs}
+            onSendAnswer={roomClient.sendMathSubmit}
             onRestartRoom={roomClient.restartRoomMatch}
             onLeaveRoom={() => {
               roomClient.leaveRoom();
@@ -1170,7 +1392,13 @@ export default function App() {
               {(!isMultiplayer || currentPlayer?.isHost) && (
                 <button
                   type="button"
-                  onClick={handleRestart}
+                  onClick={() => {
+                    if (displayedGameOver || (!isMultiplayer && snapshot.score === 0)) {
+                      handleRestart();
+                    } else {
+                      setConfirmRestartOpen(true);
+                    }
+                  }}
                   aria-label={t.restart}
                   className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-white/10 hover:bg-white/10 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
                   style={{ backgroundColor: activeStage.boardBg }}
@@ -1768,6 +1996,19 @@ export default function App() {
             })()}
           </div>
         )}
+
+      <ConfirmDialog
+        open={confirmRestartOpen}
+        title={t.restartConfirmTitle}
+        description={t.restartConfirmDesc}
+        confirmLabel={t.confirmYes}
+        cancelLabel={t.confirmNo}
+        onCancel={() => setConfirmRestartOpen(false)}
+        onConfirm={() => {
+          setConfirmRestartOpen(false);
+          handleRestart();
+        }}
+      />
     </div>
   );
 }

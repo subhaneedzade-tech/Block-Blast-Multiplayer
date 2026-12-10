@@ -159,6 +159,57 @@ export interface Translations {
   game2048SwipeHint: string;
   game2048WinTitle: string;
   game2048KeepPlaying: string;
+  // Restart confirmation & Chess inspect position
+  restartConfirmTitle: string;
+  restartConfirmDesc: string;
+  confirmYes: string;
+  confirmNo: string;
+  chessInspectPosition: string;
+  chessBackToResult: string;
+  // Tic-Tac-Toe
+  tttTitle: string;
+  tttDesc: string;
+  tttXWins: string;
+  tttOWins: string;
+  tttTurnX: string;
+  tttTurnO: string;
+  // Connect Four
+  c4Title: string;
+  c4Desc: string;
+  c4Red: string;
+  c4Gold: string;
+  c4RedWins: string;
+  c4GoldWins: string;
+  // Checkers / Dama
+  checkersTitle: string;
+  checkersDesc: string;
+  checkersWhite: string;
+  checkersBlack: string;
+  checkersWhiteWins: string;
+  checkersBlackWins: string;
+  checkersMultiJump: string;
+  // Minesweeper
+  minesTitle: string;
+  minesDesc: string;
+  minesDigMode: string;
+  minesFlagMode: string;
+  minesLeft: string;
+  minesWin: string;
+  minesBoom: string;
+  minesRaceCleared: string;
+  // Math Blitz
+  mathTitle: string;
+  mathDesc: string;
+  mathStreak: string;
+  mathBest: string;
+  mathRoundLabel: string;
+  mathCorrect: string;
+  mathWrong: string;
+  // Shared online labels
+  raceTimeLeft: string;
+  maxTileLabel: string;
+  youWon: string;
+  youLost: string;
 }
 
 const DICTIONARY: Record<LanguageCode, Translations> = {
@@ -307,6 +358,50 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     game2048SwipeHint: 'Sürüşdürün və ya oxlarla oynayın',
     game2048WinTitle: 'Əla! 2048 daşına çatdınız',
     game2048KeepPlaying: 'Davam et',
+    restartConfirmTitle: 'Əminsiniz?',
+    restartConfirmDesc: 'Cari oyun sıfırlanacaq və yenidən başlayacaq.',
+    confirmYes: 'Bəli, yenilə',
+    confirmNo: 'Xeyr',
+    chessInspectPosition: 'Pozisiyanı izlə',
+    chessBackToResult: 'Nəticəyə qayıt',
+    tttTitle: 'X-O (Tic-Tac-Toe)',
+    tttDesc: 'Ağıllı bota qarşı və ya dostunuzla sürətli 3×3 X-O dueli',
+    tttXWins: 'X qalib gəldi!',
+    tttOWins: 'O qalib gəldi!',
+    tttTurnX: 'X növbəsi',
+    tttTurnO: 'O növbəsi',
+    c4Title: '4-ü Sırala',
+    c4Desc: 'Daşları sütunlara buraxın və 4 eyni rəngi düz xətdə birləşdirin',
+    c4Red: 'Qırmızı',
+    c4Gold: 'Sarı',
+    c4RedWins: 'Qırmızı qalib gəldi!',
+    c4GoldWins: 'Sarı qalib gəldi!',
+    checkersTitle: 'Dama',
+    checkersDesc: 'Diaqonal daşlarla rəqib daşları vurun və şah daşa çevrilin',
+    checkersWhite: 'Ağ daşlar',
+    checkersBlack: 'Tünd daşlar',
+    checkersWhiteWins: 'Ağ daşlar qazandı!',
+    checkersBlackWins: 'Tünd daşlar qazandı!',
+    checkersMultiJump: 'Ardıcıl vuruş davam edir!',
+    minesTitle: 'Mina Axtaran',
+    minesDesc: '8×8 sahədə minalardan yayının və təhlükəsiz xanaları açın',
+    minesDigMode: 'Qaz',
+    minesFlagMode: 'Bayraq',
+    minesLeft: 'Mina',
+    minesWin: 'Sahə Təmizləndi!',
+    minesBoom: 'Minaya Düşdünüz!',
+    minesRaceCleared: 'Açıldı',
+    mathTitle: 'Sürətli Hesab',
+    mathDesc: 'Vaxt bitmədən riyazi misalları sürətlə həll edin və seriya yığın',
+    mathStreak: 'Seriya',
+    mathBest: 'Rekord',
+    mathRoundLabel: 'Sual',
+    mathCorrect: 'Düzgün!',
+    mathWrong: 'Yanlış',
+    raceTimeLeft: 'Vaxt',
+    maxTileLabel: 'Ən böyük',
+    youWon: 'Qalib gəldiniz!',
+    youLost: 'Uduzdunuz',
   },
   tr: {
     appTitle: 'Blok Blast',
@@ -453,6 +548,50 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     game2048SwipeHint: 'Kaydırarak veya tuşlarla oyna',
     game2048WinTitle: 'Harika! 2048 taşına ulaştın',
     game2048KeepPlaying: 'Devam Et',
+    restartConfirmTitle: 'Emin misin?',
+    restartConfirmDesc: 'Mevcut oyun sıfırlanacak ve baştan başlayacak.',
+    confirmYes: 'Evet, yenile',
+    confirmNo: 'Hayır',
+    chessInspectPosition: 'Pozisyonu izle',
+    chessBackToResult: 'Sonuca dön',
+    tttTitle: 'X-O (Tic-Tac-Toe)',
+    tttDesc: 'Akıllı bota karşı veya arkadaşınla hızlı 3×3 X-O düellosu',
+    tttXWins: 'X kazandı!',
+    tttOWins: 'O kazandı!',
+    tttTurnX: 'X sırası',
+    tttTurnO: 'O sırası',
+    c4Title: '4’ü Sırala',
+    c4Desc: 'Pulları sütunlara bırak ve 4 aynı rengi yan yana veya çapraz diz',
+    c4Red: 'Kırmızı',
+    c4Gold: 'Sarı',
+    c4RedWins: 'Kırmızı kazandı!',
+    c4GoldWins: 'Sarı kazandı!',
+    checkersTitle: 'Dama',
+    checkersDesc: 'Çapraz taşlarla rakip taşları topla ve şah taşa yüksel',
+    checkersWhite: 'Beyazlar',
+    checkersBlack: 'Koyular',
+    checkersWhiteWins: 'Beyazlar kazandı!',
+    checkersBlackWins: 'Koyular kazandı!',
+    checkersMultiJump: 'Çoklu yeme devam ediyor!',
+    minesTitle: 'Mayın Tarlası',
+    minesDesc: '8×8 alanda mayınlardan kaçınarak tüm güvenli kareleri aç',
+    minesDigMode: 'Kaz',
+    minesFlagMode: 'Bayrak',
+    minesLeft: 'Mayın',
+    minesWin: 'Alan Temizlendi!',
+    minesBoom: 'Mayına Bastın!',
+    minesRaceCleared: 'Açılan',
+    mathTitle: 'Hızlı Matematik',
+    mathDesc: 'Süre bitmeden soruları hızla çöz ve seri bonusu topla',
+    mathStreak: 'Seri',
+    mathBest: 'Rekor',
+    mathRoundLabel: 'Soru',
+    mathCorrect: 'Doğru!',
+    mathWrong: 'Yanlış',
+    raceTimeLeft: 'Süre',
+    maxTileLabel: 'En büyük',
+    youWon: 'Kazandın!',
+    youLost: 'Kaybettin',
   },
   en: {
     appTitle: 'Block Blast',
@@ -599,6 +738,50 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     game2048SwipeHint: 'Swipe board or use arrow buttons',
     game2048WinTitle: 'Nice! You built the 2048 tile',
     game2048KeepPlaying: 'Keep Playing',
+    restartConfirmTitle: 'Are you sure?',
+    restartConfirmDesc: 'Current progress will reset and start a fresh match.',
+    confirmYes: 'Yes, restart',
+    confirmNo: 'Cancel',
+    chessInspectPosition: 'Inspect Board',
+    chessBackToResult: 'Show Result',
+    tttTitle: 'Tic-Tac-Toe',
+    tttDesc: 'Quick 3×3 X-O duel against an unbeatable bot or local friend',
+    tttXWins: 'X Wins!',
+    tttOWins: 'O Wins!',
+    tttTurnX: 'X to move',
+    tttTurnO: 'O to move',
+    c4Title: 'Connect Four',
+    c4Desc: 'Drop discs into columns and align 4 matching colors in any line',
+    c4Red: 'Red',
+    c4Gold: 'Gold',
+    c4RedWins: 'Red Wins!',
+    c4GoldWins: 'Gold Wins!',
+    checkersTitle: 'Checkers',
+    checkersDesc: 'Capture diagonally, chain jumps, and crown Kings across the 8×8 board',
+    checkersWhite: 'White',
+    checkersBlack: 'Dark',
+    checkersWhiteWins: 'White Wins!',
+    checkersBlackWins: 'Dark Wins!',
+    checkersMultiJump: 'Multi-jump capture active!',
+    minesTitle: 'Minesweeper',
+    minesDesc: 'Uncover every safe tile on the 8×8 minefield without hitting bombs',
+    minesDigMode: 'Dig',
+    minesFlagMode: 'Flag',
+    minesLeft: 'Mines',
+    minesWin: 'Field Cleared!',
+    minesBoom: 'Boom! Hit a Mine',
+    minesRaceCleared: 'Cleared',
+    mathTitle: 'Math Blitz',
+    mathDesc: 'Solve rapid arithmetic challenges before time runs out for streak points',
+    mathStreak: 'Streak',
+    mathBest: 'Best',
+    mathRoundLabel: 'Question',
+    mathCorrect: 'Correct!',
+    mathWrong: 'Wrong',
+    raceTimeLeft: 'Time',
+    maxTileLabel: 'Top tile',
+    youWon: 'You Won!',
+    youLost: 'You Lost',
   },
   ru: {
     appTitle: 'Блок Бласт',
@@ -745,6 +928,50 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     game2048SwipeHint: 'Свайпайте по полю или используйте стрелки',
     game2048WinTitle: 'Отлично! Плитка 2048 собрана',
     game2048KeepPlaying: 'Продолжить',
+    restartConfirmTitle: 'Вы уверены?',
+    restartConfirmDesc: 'Текущая партия будет сброшена и начнётся заново.',
+    confirmYes: 'Да, заново',
+    confirmNo: 'Отмена',
+    chessInspectPosition: 'Смотреть доску',
+    chessBackToResult: 'К результату',
+    tttTitle: 'Крестики-нолики',
+    tttDesc: 'Быстрая партия 3×3 против умного бота или вдвоём',
+    tttXWins: 'Победа X!',
+    tttOWins: 'Победа O!',
+    tttTurnX: 'Ход X',
+    tttTurnO: 'Ход O',
+    c4Title: '4 в ряд',
+    c4Desc: 'Бросайте фишки в столбцы и соберите линию из 4 цветов',
+    c4Red: 'Красные',
+    c4Gold: 'Жёлтые',
+    c4RedWins: 'Красные победили!',
+    c4GoldWins: 'Жёлтые победили!',
+    checkersTitle: 'Шашки',
+    checkersDesc: 'Рубите шашки соперника по диагонали и проводите дамки',
+    checkersWhite: 'Белые',
+    checkersBlack: 'Тёмные',
+    checkersWhiteWins: 'Белые победили!',
+    checkersBlackWins: 'Тёмные победили!',
+    checkersMultiJump: 'Серия взятий продолжается!',
+    minesTitle: 'Сапёр',
+    minesDesc: 'Откройте все безопасные клетки 8×8, избегая скрытых мин',
+    minesDigMode: 'Открыть',
+    minesFlagMode: 'Флаг',
+    minesLeft: 'Мины',
+    minesWin: 'Поле чисто!',
+    minesBoom: 'Взрыв! Мина',
+    minesRaceCleared: 'Открыто',
+    mathTitle: 'Быстрый счёт',
+    mathDesc: 'Решайте примеры на скорость до окончания таймера и копите серию',
+    mathStreak: 'Серия',
+    mathBest: 'Рекорд',
+    mathRoundLabel: 'Вопрос',
+    mathCorrect: 'Верно!',
+    mathWrong: 'Ошибка',
+    raceTimeLeft: 'Время',
+    maxTileLabel: 'Макс.',
+    youWon: 'Победа!',
+    youLost: 'Поражение',
   },
   de: {
     appTitle: 'Block Blast',
@@ -891,6 +1118,50 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     game2048SwipeHint: 'Wischen oder Pfeiltasten nutzen',
     game2048WinTitle: 'Stark! Du hast 2048 erreicht',
     game2048KeepPlaying: 'Weiterspielen',
+    restartConfirmTitle: 'Bist du sicher?',
+    restartConfirmDesc: 'Das aktuelle Spiel wird zurückgesetzt und neu gestartet.',
+    confirmYes: 'Ja, neu starten',
+    confirmNo: 'Abbrechen',
+    chessInspectPosition: 'Stellung ansehen',
+    chessBackToResult: 'Ergebnis zeigen',
+    tttTitle: 'Tic-Tac-Toe',
+    tttDesc: 'Schnelles 3×3-Duell gegen KI oder lokal zu zweit',
+    tttXWins: 'X gewinnt!',
+    tttOWins: 'O gewinnt!',
+    tttTurnX: 'X am Zug',
+    tttTurnO: 'O am Zug',
+    c4Title: 'Vier Gewinnt',
+    c4Desc: 'Lass Scheiben fallen und bilde eine 4er-Reihe gleicher Farbe',
+    c4Red: 'Rot',
+    c4Gold: 'Gold',
+    c4RedWins: 'Rot gewinnt!',
+    c4GoldWins: 'Gold gewinnt!',
+    checkersTitle: 'Dame',
+    checkersDesc: 'Schlage diagonal, nutze Mehrfachsprünge und kröne Damen',
+    checkersWhite: 'Weiß',
+    checkersBlack: 'Dunkel',
+    checkersWhiteWins: 'Weiß gewinnt!',
+    checkersBlackWins: 'Dunkel gewinnt!',
+    checkersMultiJump: 'Mehrfachsprung aktiv!',
+    minesTitle: 'Minesweeper',
+    minesDesc: 'Decke alle sicheren Felder auf dem 8×8-Minenfeld auf',
+    minesDigMode: 'Graben',
+    minesFlagMode: 'Flagge',
+    minesLeft: 'Minen',
+    minesWin: 'Feld geräumt!',
+    minesBoom: 'Bumm! Mine getroffen',
+    minesRaceCleared: 'Gelöst',
+    mathTitle: 'Kopfrechnen',
+    mathDesc: 'Löse Aufgaben blitzschnell gegen die Zeit für Serienpunkte',
+    mathStreak: 'Serie',
+    mathBest: 'Rekord',
+    mathRoundLabel: 'Frage',
+    mathCorrect: 'Richtig!',
+    mathWrong: 'Falsch',
+    raceTimeLeft: 'Zeit',
+    maxTileLabel: 'Max.',
+    youWon: 'Gewonnen!',
+    youLost: 'Verloren',
   },
 };
 
