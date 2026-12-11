@@ -179,6 +179,44 @@
   animation: tilePlacePop 170ms cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
 }
 
+@keyframes tileSpawnPop {
+  0% {
+    transform: scale(0.25);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tileMergePop {
+  0% {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.13);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-tile-spawn {
+  animation: tileSpawnPop 150ms cubic-bezier(0.22, 1.28, 0.36, 1) 65ms both;
+}
+
+.animate-tile-merge {
+  animation: tileMergePop 160ms cubic-bezier(0.22, 1.28, 0.36, 1) 70ms both;
+}
+
 .animate-float-score {
   animation: floatScoreUp 840ms cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
 }
@@ -337,6 +375,8 @@
   .animate-clear-cascade,
   .animate-confetti-particle,
   .animate-tile-place,
+  .animate-tile-spawn,
+  .animate-tile-merge,
   .animate-float-score,
   .animate-score-bump,
   .animate-clear-slot-shimmer,

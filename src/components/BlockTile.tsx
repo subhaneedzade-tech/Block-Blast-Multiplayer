@@ -23,6 +23,7 @@ interface BlockTileProps {
   justPlaced?: boolean;
   dimmed?: boolean;
   largeRadius?: boolean;
+  onLightBoard?: boolean;
   className?: string;
 }
 
@@ -41,6 +42,7 @@ export const BlockTile = memo(function BlockTile({
   justPlaced = false,
   dimmed = false,
   largeRadius = false,
+  onLightBoard = false,
   className = '',
 }: BlockTileProps) {
   const colorStyle =
@@ -72,9 +74,15 @@ export const BlockTile = memo(function BlockTile({
     boxShadow = 'inset 0 0 8px rgba(6, 214, 250, 0.45)';
     border = '1.5px dashed rgba(140, 240, 255, 0.9)';
   } else if (ghost) {
-    background = 'rgba(255, 253, 245, 0.78)';
-    boxShadow = 'inset 0 0 0 1.5px rgba(255, 255, 255, 0.95)';
-    border = '1.5px solid rgba(255, 255, 255, 0.9)';
+    if (onLightBoard) {
+      background = colorStyle.blockBg;
+      boxShadow = `inset 0 0 0 1.5px rgba(255, 255, 255, 0.55)`;
+      border = `2px dashed ${colorStyle.bottomBevel}`;
+    } else {
+      background = 'rgba(255, 253, 245, 0.78)';
+      boxShadow = 'inset 0 0 0 1.5px rgba(255, 255, 255, 0.95)';
+      border = '1.5px solid rgba(255, 255, 255, 0.9)';
+    }
   } else if (material === 'glass') {
     background = `linear-gradient(155deg, ${colorStyle.topBevel} 0%, ${colorStyle.blockBg} 52%, ${colorStyle.bottomBevel} 100%)`;
     boxShadow = `inset 0 1.5px 1px rgba(255,255,255,0.75), inset 0 -2px 0 ${colorStyle.bottomBevel}, 0 2px 6px ${colorStyle.glow}`;
@@ -111,7 +119,9 @@ export const BlockTile = memo(function BlockTile({
     opacity: opponentGhost
       ? 0.92
       : ghost
-      ? 0.72
+      ? onLightBoard
+        ? 0.52
+        : 0.72
       : dimmed
       ? 0.38
       : material === 'glass'
@@ -120,7 +130,9 @@ export const BlockTile = memo(function BlockTile({
     boxShadow,
     outline:
       highlightClear && !opponentGhost
-        ? '2px solid rgba(255, 255, 255, 0.95)'
+        ? onLightBoard
+          ? '2px solid #FFD22E'
+          : '2px solid rgba(255, 255, 255, 0.95)'
         : undefined,
     animationDelay: clearing && clearDelayMs > 0 ? `${clearDelayMs}ms` : undefined,
   };

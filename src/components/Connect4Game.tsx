@@ -195,7 +195,7 @@ export function Connect4Game({
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-400" />
+                <VolumeX className="w-4 h-4 text-slate-700" />
               )}
             </button>
             {(!isOnline || myPlayer?.isHost) && (
@@ -234,7 +234,7 @@ export function Connect4Game({
                 className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   mode === 'bot'
                     ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
-                    : 'text-slate-600 hover:text-[#131C33]'
+                    : 'text-slate-800 hover:text-[#131C33]'
                 }`}
               >
                 <Bot className="w-3.5 h-3.5" />
@@ -246,7 +246,7 @@ export function Connect4Game({
                 className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   mode === 'local'
                     ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
-                    : 'text-slate-600 hover:text-[#131C33]'
+                    : 'text-slate-800 hover:text-[#131C33]'
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
@@ -311,7 +311,7 @@ export function Connect4Game({
             ) : isOnline ? (
               <span
                 className={
-                  state.turn === myColor ? 'text-[#16A34A]' : 'text-slate-600'
+                  state.turn === myColor ? 'text-[#16A34A]' : 'text-slate-800'
                 }
               >
                 {state.turn === myColor

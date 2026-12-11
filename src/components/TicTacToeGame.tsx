@@ -197,7 +197,7 @@ export function TicTacToeGame({
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-400" />
+                <VolumeX className="w-4 h-4 text-slate-700" />
               )}
             </button>
             {(!isOnline || myPlayer?.isHost) && (
@@ -236,7 +236,7 @@ export function TicTacToeGame({
                 className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   mode === 'bot'
                     ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
-                    : 'text-slate-600 hover:text-[#131C33]'
+                    : 'text-slate-800 hover:text-[#131C33]'
                 }`}
               >
                 <Bot className="w-3.5 h-3.5" />
@@ -248,7 +248,7 @@ export function TicTacToeGame({
                 className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   mode === 'local'
                     ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
-                    : 'text-slate-600 hover:text-[#131C33]'
+                    : 'text-slate-800 hover:text-[#131C33]'
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
@@ -266,7 +266,7 @@ export function TicTacToeGame({
                     className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                       difficulty === d
                         ? 'bg-[#06D6FA] text-[#131C33] border border-[#131C33]/30'
-                        : 'text-slate-600 hover:text-[#131C33]'
+                        : 'text-slate-800 hover:text-[#131C33]'
                     }`}
                   >
                     {d === 'easy' ? t.chessDiffEasy : t.chessDiffHard}
@@ -323,7 +323,7 @@ export function TicTacToeGame({
             ) : isOnline ? (
               <span
                 className={
-                  state.turn === myMark ? 'text-[#16A34A]' : 'text-slate-600'
+                  state.turn === myMark ? 'text-[#16A34A]' : 'text-slate-800'
                 }
               >
                 {state.turn === myMark
@@ -342,7 +342,7 @@ export function TicTacToeGame({
           {!isOnline && (
             <div className="flex items-center gap-3 text-xs font-extrabold tabular-nums">
               <span className="text-[#0284C7]">X: {scoreboard.x}</span>
-              <span className="text-slate-400">· {scoreboard.draws} ·</span>
+              <span className="text-slate-700">· {scoreboard.draws} ·</span>
               <span className="text-[#D97706]">O: {scoreboard.o}</span>
             </div>
           )}

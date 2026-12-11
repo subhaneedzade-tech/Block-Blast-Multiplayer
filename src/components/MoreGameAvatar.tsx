@@ -4,8 +4,8 @@ export type MoreGameAvatarId =
   | 'ttt'
   | 'c4'
   | 'checkers'
-  | 'mines'
-  | 'math'
+  | 'minecraft'
+  | 'rocket'
   | 'memory'
   | 'color';
 
@@ -152,45 +152,74 @@ export function MoreGameAvatar({ game }: MoreGameAvatarProps) {
           </g>
         )}
 
-        {game === 'mines' && (
+        {game === 'minecraft' && (
           <g>
-            {/* Playful Block-Blast Tiles */}
-            <rect x="8" y="8" width="22" height="22" rx="6" fill="#34D366" stroke="#0B1120" strokeWidth="2" />
-            <path d="M11 12 H27" stroke="#8CEFA9" strokeWidth="2.2" strokeLinecap="round" />
-            <text x="19" y="23.5" textAnchor="middle" fill="#131C33" fontSize="13" fontWeight="900" fontFamily="Outfit, sans-serif">1</text>
-
-            {/* Flag Block */}
-            <rect x="34" y="8" width="22" height="22" rx="6" fill="#FFD22E" stroke="#0B1120" strokeWidth="2" />
-            <path d="M42 25 V13 L50 16.5 L42 20" fill="#FF5A4E" stroke="#131C33" strokeWidth="2" strokeLinejoin="round" />
-
-            {/* Safe Cyan Tile */}
-            <rect x="8" y="34" width="22" height="22" rx="6" fill="#06D6FA" stroke="#0B1120" strokeWidth="2" />
-            <path d="M11 38 H27" stroke="#8CF0FF" strokeWidth="2.2" strokeLinecap="round" />
-            <text x="19" y="49.5" textAnchor="middle" fill="#131C33" fontSize="13" fontWeight="900" fontFamily="Outfit, sans-serif">2</text>
-
-            {/* Cute Cartoon Bomb Block */}
-            <rect x="34" y="34" width="22" height="22" rx="6" fill="#FF5A4E" stroke="#0B1120" strokeWidth="2" />
-            <circle cx="44" cy="46.5" r="6" fill="#131C33" />
-            <circle cx="42.2" cy="44.5" r="1.5" fill="#FFFDF5" />
-            <path d="M46.5 41.5 Q49 37.5 52 38" stroke="#FFD22E" strokeWidth="2" strokeLinecap="round" />
-            <circle cx="52.5" cy="38" r="2" fill="#FFD22E" />
+            {/* Isometric Minecraft Grass Block */}
+            <polygon
+              points="32,10 52,21 32,32 12,21"
+              fill="#5EB846"
+              stroke="#0B1120"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="12,21 32,32 32,54 12,43"
+              fill="#8B5A3C"
+              stroke="#0B1120"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="32,32 52,21 52,43 32,54"
+              fill="#6E462C"
+              stroke="#0B1120"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            {/* Grass overhang edge */}
+            <polygon
+              points="12,21 32,32 32,39 27,36 23,38 18,34 12,30"
+              fill="#479434"
+            />
+            <polygon
+              points="32,32 52,21 52,29 46,33 41,31 37,37 32,39"
+              fill="#3D822C"
+            />
+            {/* Sparkling Diamond Ore Flecks */}
+            <rect x="20" y="18" width="4" height="3" rx="0.5" fill="#8CF0FF" />
+            <rect x="38" y="39" width="4.5" height="4.5" rx="0.8" fill="#06D6FA" stroke="#0B1120" strokeWidth="1" />
+            <rect x="18" y="38" width="4" height="4" rx="0.8" fill="#FFD22E" stroke="#0B1120" strokeWidth="1" />
           </g>
         )}
 
-        {game === 'math' && (
+        {game === 'rocket' && (
           <g>
-            {/* 4 Colorful Operator Blocks */}
-            <rect x="8" y="8" width="22" height="22" rx="6" fill="#06D6FA" stroke="#0B1120" strokeWidth="2.2" />
-            <path d="M19 14 V24 M14 19 H24" stroke="#131C33" strokeWidth="3" strokeLinecap="round" />
+            {/* Pitch Midfield Line & Circle */}
+            <path d="M32 6 V58" stroke="#2A4382" strokeWidth="2.5" strokeDasharray="4 3" />
+            <circle cx="32" cy="32" r="11" stroke="#2A4382" strokeWidth="2.5" />
 
-            <rect x="34" y="8" width="22" height="22" rx="6" fill="#FF5A4E" stroke="#0B1120" strokeWidth="2.2" />
-            <path d="M40.5 14.5 L49.5 23.5 M49.5 14.5 L40.5 23.5" stroke="#FFFDF5" strokeWidth="3" strokeLinecap="round" />
+            {/* Boost Exhaust Flame */}
+            <path
+              d="M9 36 L17 31 L18 40 Z"
+              fill="#FF5A4E"
+              stroke="#0B1120"
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+            />
+            <path d="M12 35.5 L17.5 33 L18 38 Z" fill="#FFD22E" />
 
-            <rect x="8" y="34" width="22" height="22" rx="6" fill="#34D366" stroke="#0B1120" strokeWidth="2.2" />
-            <path d="M14 45 H24" stroke="#131C33" strokeWidth="3" strokeLinecap="round" />
+            {/* Pop-Art Cyan Rocket Car */}
+            <g transform="rotate(-18 26 35)">
+              <rect x="15" y="25" width="22" height="15" rx="6" fill="#06D6FA" stroke="#0B1120" strokeWidth="2.4" />
+              <rect x="18" y="27.5" width="12" height="3.5" rx="1.8" fill="#8CF0FF" />
+              <rect x="26" y="28" width="7" height="9" rx="2.5" fill="#131C33" />
+              <rect x="12" y="24.5" width="4.5" height="16" rx="2" fill="#0284C7" stroke="#0B1120" strokeWidth="2" />
+            </g>
 
-            <rect x="34" y="34" width="22" height="22" rx="6" fill="#FFD22E" stroke="#0B1120" strokeWidth="2.2" />
-            <path d="M40 42.5 H50 M40 47.5 H50" stroke="#131C33" strokeWidth="3" strokeLinecap="round" />
+            {/* Arcade Soccer Ball */}
+            <circle cx="46" cy="24" r="9.5" fill="#FFFDF5" stroke="#0B1120" strokeWidth="2.4" />
+            <polygon points="46,19.5 49.8,22.2 48.3,26.8 43.7,26.8 42.2,22.2" fill="#131C33" />
+            <circle cx="43" cy="19.5" r="1.5" fill="#FFFFFF" />
           </g>
         )}
 

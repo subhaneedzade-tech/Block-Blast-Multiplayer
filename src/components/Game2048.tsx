@@ -40,122 +40,203 @@ interface Saved2048State {
   wonAcknowledged: boolean;
 }
 
+interface TileEntity {
+  id: number;
+  value: number;
+  row: number;
+  col: number;
+  isNew?: boolean;
+  isMerged?: boolean;
+}
+
+interface MergingGhost {
+  id: number;
+  value: number;
+  fromRow: number;
+  fromCol: number;
+  toRow: number;
+  toCol: number;
+}
+
 const SIZE = 4;
 const BEST_KEY = 'blok_blast_2048_best_v1';
 const STATE_KEY = 'blok_blast_2048_state_v1';
+
+let nextTileUid = 1;
 
 function createEmptyGrid(): number[][] {
   return Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
 }
 
-function cloneGrid(grid: number[][]): number[][] {
-  return grid.map((row) => [...row]);
-}
-
-function addRandomTile(grid: number[][]): { grid: number[][]; spawnedKey: string | null } {
-  const empty: { r: number; c: number }[] = [];
+function gridToTiles(grid: number[][]): TileEntity[] {
+  const result: TileEntity[] = [];
   for (let r = 0; r < SIZE; r++) {
     for (let c = 0; c < SIZE; c++) {
-      if (grid[r][c] === 0) empty.push({ r, c });
+      const val = grid[r]?.[c] ?? 0;
+      if (val > 0) {
+        result.push({
+          id: nextTileUid++,
+          value: val,
+          row: r,
+          col: c,
+        });
+      }
     }
   }
-  if (empty.length === 0) return { grid, spawnedKey: null };
-  const pick = empty[Math.floor(Math.random() * empty.length)];
-  const next = cloneGrid(grid);
-  next[pick.r][pick.c] = Math.random() < 0.9 ? 2 : 4;
-  return { grid: next, spawnedKey: `${pick.r},${pick.c}` };
+  return result;
 }
 
-function createInitialGrid(): number[][] {
-  let g = createEmptyGrid();
-  g = addRandomTile(g).grid;
-  g = addRandomTile(g).grid;
-  return g;
-}
-
-function slideLineLeft(line: number[]): {
-  result: number[];
-  gained: number;
-  mergedIndices: number[];
-} {
-  const nonZero = line.filter((v) => v !== 0);
-  const result: number[] = [];
-  const mergedIndices: number[] = [];
-  let gained = 0;
-
-  let i = 0;
-  while (i < nonZero.length) {
-    if (i + 1 < nonZero.length && nonZero[i] === nonZero[i + 1]) {
-      const merged = nonZero[i] * 2;
-      mergedIndices.push(result.length);
-      result.push(merged);
-      gained += merged;
-      i += 2;
-    } else {
-      result.push(nonZero[i]);
-      i += 1;
+function tilesToGrid(tiles: TileEntity[]): number[][] {
+  const grid = createEmptyGrid();
+  for (const t of tiles) {
+    if (t.row >= 0 && t.row < SIZE && t.col >= 0 && t.col < SIZE) {
+      grid[t.row][t.col] = t.value;
     }
   }
-
-  while (result.length < SIZE) {
-    result.push(0);
-  }
-  return { result, gained, mergedIndices };
+  return grid;
 }
 
-function moveGrid(
-  grid: number[][],
+function cloneTiles(tiles: TileEntity[]): TileEntity[] {
+  return tiles.map((t) => ({
+    id: t.id,
+    value: t.value,
+    row: t.row,
+    col: t.col,
+  }));
+}
+
+function createInitialTiles(): TileEntity[] {
+  const grid = createEmptyGrid();
+  const spawnOnce = (g: number[][]) => {
+    const empty: { r: number; c: number }[] = [];
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (g[r][c] === 0) empty.push({ r, c });
+      }
+    }
+    if (empty.length === 0) return;
+    const pick = empty[Math.floor(Math.random() * empty.length)];
+    g[pick.r][pick.c] = Math.random() < 0.9 ? 2 : 4;
+  };
+  spawnOnce(grid);
+  spawnOnce(grid);
+  return gridToTiles(grid);
+}
+
+function coordForLinePos(dir: Direction, lineIdx: number, pos: number): { row: number; col: number } {
+  if (dir === 'LEFT') return { row: lineIdx, col: pos };
+  if (dir === 'RIGHT') return { row: lineIdx, col: SIZE - 1 - pos };
+  if (dir === 'UP') return { row: pos, col: lineIdx };
+  return { row: SIZE - 1 - pos, col: lineIdx };
+}
+
+function slideTilesWithTracking(
+  currentTiles: TileEntity[],
   dir: Direction
 ): {
-  nextGrid: number[][];
+  nextTiles: TileEntity[];
+  ghosts: MergingGhost[];
   moved: boolean;
   gained: number;
-  mergedKeys: Set<string>;
 } {
-  const nextGrid = createEmptyGrid();
-  const mergedKeys = new Set<string>();
+  const board: (TileEntity | null)[][] = Array.from({ length: SIZE }, () =>
+    Array<TileEntity | null>(SIZE).fill(null)
+  );
+  for (const t of currentTiles) {
+    board[t.row][t.col] = t;
+  }
+
+  const nextTiles: TileEntity[] = [];
+  const ghosts: MergingGhost[] = [];
   let moved = false;
   let totalGained = 0;
 
   for (let i = 0; i < SIZE; i++) {
-    const line: number[] = [];
+    const line: TileEntity[] = [];
     for (let j = 0; j < SIZE; j++) {
-      if (dir === 'LEFT') line.push(grid[i][j]);
-      else if (dir === 'RIGHT') line.push(grid[i][SIZE - 1 - j]);
-      else if (dir === 'UP') line.push(grid[j][i]);
-      else line.push(grid[SIZE - 1 - j][i]);
+      const { row, col } = coordForLinePos(dir, i, j);
+      const cell = board[row][col];
+      if (cell) line.push(cell);
     }
 
-    const { result, gained, mergedIndices } = slideLineLeft(line);
-    totalGained += gained;
+    let idx = 0;
+    let writePos = 0;
+    while (idx < line.length) {
+      const target = coordForLinePos(dir, i, writePos);
+      const first = line[idx];
+      const second = idx + 1 < line.length ? line[idx + 1] : null;
 
-    for (let j = 0; j < SIZE; j++) {
-      let r = 0;
-      let c = 0;
-      if (dir === 'LEFT') {
-        r = i;
-        c = j;
-      } else if (dir === 'RIGHT') {
-        r = i;
-        c = SIZE - 1 - j;
-      } else if (dir === 'UP') {
-        r = j;
-        c = i;
-      } else {
-        r = SIZE - 1 - j;
-        c = i;
-      }
-      nextGrid[r][c] = result[j];
-      if (nextGrid[r][c] !== grid[r][c]) {
+      if (second && first.value === second.value) {
         moved = true;
-      }
-      if (mergedIndices.includes(j)) {
-        mergedKeys.add(`${r},${c}`);
+        const mergedVal = first.value * 2;
+        totalGained += mergedVal;
+        ghosts.push(
+          {
+            id: first.id,
+            value: first.value,
+            fromRow: first.row,
+            fromCol: first.col,
+            toRow: target.row,
+            toCol: target.col,
+          },
+          {
+            id: second.id,
+            value: second.value,
+            fromRow: second.row,
+            fromCol: second.col,
+            toRow: target.row,
+            toCol: target.col,
+          }
+        );
+        nextTiles.push({
+          id: nextTileUid++,
+          value: mergedVal,
+          row: target.row,
+          col: target.col,
+          isMerged: true,
+        });
+        idx += 2;
+        writePos += 1;
+      } else {
+        if (first.row !== target.row || first.col !== target.col) {
+          moved = true;
+        }
+        nextTiles.push({
+          id: first.id,
+          value: first.value,
+          row: target.row,
+          col: target.col,
+        });
+        idx += 1;
+        writePos += 1;
       }
     }
   }
 
-  return { nextGrid, moved, gained: totalGained, mergedKeys };
+  if (!moved) {
+    return { nextTiles: currentTiles, ghosts: [], moved: false, gained: 0 };
+  }
+
+  // Spawn 1 new random tile in an empty slot
+  const occupied = new Set(nextTiles.map((t) => `${t.row},${t.col}`));
+  const empty: { r: number; c: number }[] = [];
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (!occupied.has(`${r},${c}`)) empty.push({ r, c });
+    }
+  }
+  if (empty.length > 0) {
+    const pick = empty[Math.floor(Math.random() * empty.length)];
+    nextTiles.push({
+      id: nextTileUid++,
+      value: Math.random() < 0.9 ? 2 : 4,
+      row: pick.r,
+      col: pick.c,
+      isNew: true,
+    });
+  }
+
+  return { nextTiles, ghosts, moved: true, gained: totalGained };
 }
 
 function canMoveGrid(grid: number[][]): boolean {
@@ -322,11 +403,16 @@ export function Game2048({
   const initialSaved = useRef<Saved2048State | null>(
     isOnline ? null : loadSaved2048()
   );
-  const [grid, setGrid] = useState<number[][]>(() =>
+  const [tiles, setTiles] = useState<TileEntity[]>(() =>
     isOnline && g2048Room
-      ? createSeeded2048Grid(g2048Room.seed)
-      : initialSaved.current?.grid ?? createInitialGrid()
+      ? gridToTiles(createSeeded2048Grid(g2048Room.seed))
+      : initialSaved.current?.grid
+      ? gridToTiles(initialSaved.current.grid)
+      : createInitialTiles()
   );
+  const [mergingGhosts, setMergingGhosts] = useState<MergingGhost[]>([]);
+  const [ghostsLanded, setGhostsLanded] = useState(false);
+  const [ghostBatchId, setGhostBatchId] = useState(0);
   const [score, setScore] = useState<number>(() =>
     isOnline ? 0 : initialSaved.current?.score ?? 0
   );
@@ -335,10 +421,9 @@ export function Game2048({
     isOnline ? false : initialSaved.current?.wonAcknowledged ?? false
   );
   const [prevSnapshot, setPrevSnapshot] = useState<{
-    grid: number[][];
+    tiles: TileEntity[];
     score: number;
   } | null>(null);
-  const [popKeys, setPopKeys] = useState<Set<string>>(new Set());
   const [gameOver, setGameOver] = useState<boolean>(false);
   const [onlineMsLeft, setOnlineMsLeft] = useState<number>(0);
   const [confirmRestartOpen, setConfirmRestartOpen] = useState<boolean>(false);
@@ -346,29 +431,49 @@ export function Game2048({
   const swipeStartRef = useRef<{ x: number; y: number; active: boolean } | null>(
     null
   );
-  const popTimerRef = useRef<number | null>(null);
+  const animTimerRef = useRef<number | null>(null);
+  const ghostRaf1Ref = useRef<number | null>(null);
+  const ghostRaf2Ref = useRef<number | null>(null);
   const onlineSeedRef = useRef<number | null>(
     isOnline && g2048Room ? g2048Room.seed : null
   );
+
+  const grid = useMemo(() => tilesToGrid(tiles), [tiles]);
 
   const myPlayer = useMemo(() => {
     if (!onlineRoom || !clientId) return null;
     return onlineRoom.players.find((p) => p.id === clientId) ?? null;
   }, [onlineRoom, clientId]);
 
+  const clearAnimHelpers = useCallback(() => {
+    if (animTimerRef.current) {
+      window.clearTimeout(animTimerRef.current);
+      animTimerRef.current = null;
+    }
+    if (ghostRaf1Ref.current) {
+      window.cancelAnimationFrame(ghostRaf1Ref.current);
+      ghostRaf1Ref.current = null;
+    }
+    if (ghostRaf2Ref.current) {
+      window.cancelAnimationFrame(ghostRaf2Ref.current);
+      ghostRaf2Ref.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     if (!isOnline || !g2048Room) return;
     if (onlineSeedRef.current !== g2048Room.seed) {
       onlineSeedRef.current = g2048Room.seed;
+      clearAnimHelpers();
       const startGrid = createSeeded2048Grid(g2048Room.seed);
-      setGrid(startGrid);
+      setTiles(gridToTiles(startGrid));
+      setMergingGhosts([]);
       setScore(0);
       setPrevSnapshot(null);
       setWonAcknowledged(false);
-      setPopKeys(new Set());
       setGameOver(false);
     }
-  }, [isOnline, g2048Room]);
+  }, [isOnline, g2048Room, clearAnimHelpers]);
 
   useEffect(() => {
     if (!isOnline || !g2048Room?.deadline) {
@@ -404,10 +509,8 @@ export function Game2048({
   }, [isOnline, grid, score, wonAcknowledged]);
 
   useEffect(() => {
-    return () => {
-      if (popTimerRef.current) window.clearTimeout(popTimerRef.current);
-    };
-  }, []);
+    return () => clearAnimHelpers();
+  }, [clearAnimHelpers]);
 
   const showWinModal = !isOnline && !wonAcknowledged && has2048Tile(grid);
 
@@ -416,16 +519,45 @@ export function Game2048({
       if (gameOver || showWinModal) return;
       if (isOnline && g2048Room?.phase !== 'PLAYING') return;
 
-      const { nextGrid, moved, gained, mergedKeys } = moveGrid(grid, dir);
+      const { nextTiles, ghosts, moved, gained } = slideTilesWithTracking(
+        tiles,
+        dir
+      );
       if (!moved) return;
 
-      setPrevSnapshot({ grid: cloneGrid(grid), score });
-      const { grid: withSpawn, spawnedKey } = addRandomTile(nextGrid);
-      const nextScore = score + gained;
-      const stuck = !canMoveGrid(withSpawn);
+      clearAnimHelpers();
+      setPrevSnapshot({ tiles: cloneTiles(tiles), score });
 
-      setGrid(withSpawn);
+      const nextGrid = tilesToGrid(nextTiles);
+      const nextScore = score + gained;
+      const stuck = !canMoveGrid(nextGrid);
+
+      setTiles(nextTiles);
       setScore(nextScore);
+
+      if (ghosts.length > 0) {
+        setMergingGhosts(ghosts);
+        setGhostsLanded(false);
+        setGhostBatchId((b) => b + 1);
+        ghostRaf1Ref.current = window.requestAnimationFrame(() => {
+          ghostRaf2Ref.current = window.requestAnimationFrame(() => {
+            setGhostsLanded(true);
+          });
+        });
+      } else {
+        setMergingGhosts([]);
+      }
+
+      animTimerRef.current = window.setTimeout(() => {
+        setMergingGhosts([]);
+        setTiles((cur) =>
+          cur.map((t) =>
+            t.isNew || t.isMerged
+              ? { id: t.id, value: t.value, row: t.row, col: t.col }
+              : t
+          )
+        );
+      }, 240);
 
       if (!isOnline && nextScore > bestScore) {
         setBestScore(nextScore);
@@ -437,16 +569,8 @@ export function Game2048({
       }
 
       if (isOnline) {
-        onSendProgress?.(nextScore, computeMaxTile(withSpawn), stuck);
+        onSendProgress?.(nextScore, computeMaxTile(nextGrid), stuck);
       }
-
-      const nextPop = new Set(mergedKeys);
-      if (spawnedKey) nextPop.add(spawnedKey);
-      setPopKeys(nextPop);
-      if (popTimerRef.current) window.clearTimeout(popTimerRef.current);
-      popTimerRef.current = window.setTimeout(() => {
-        setPopKeys(new Set());
-      }, 170);
 
       if (gained >= 32) {
         soundFX.playClear(1, 2);
@@ -461,7 +585,7 @@ export function Game2048({
       }
     },
     [
-      grid,
+      tiles,
       score,
       bestScore,
       gameOver,
@@ -469,6 +593,7 @@ export function Game2048({
       isOnline,
       g2048Room?.phase,
       onSendProgress,
+      clearAnimHelpers,
     ]
   );
 
@@ -477,18 +602,21 @@ export function Game2048({
       if (myPlayer?.isHost) onRestartRoom?.();
       return;
     }
-    setGrid(createInitialGrid());
+    clearAnimHelpers();
+    setMergingGhosts([]);
+    setTiles(createInitialTiles());
     setScore(0);
     setPrevSnapshot(null);
     setWonAcknowledged(false);
-    setPopKeys(new Set());
     setGameOver(false);
     soundFX.playPickup();
   };
 
   const handleUndo = () => {
     if (isOnline || !prevSnapshot) return;
-    setGrid(prevSnapshot.grid);
+    clearAnimHelpers();
+    setMergingGhosts([]);
+    setTiles(prevSnapshot.tiles);
     setScore(prevSnapshot.score);
     setPrevSnapshot(null);
     setGameOver(false);
@@ -560,7 +688,7 @@ export function Game2048({
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-400" />
+                <VolumeX className="w-4 h-4 text-slate-700" />
               )}
             </button>
             {(!isOnline || myPlayer?.isHost) && (
@@ -600,7 +728,7 @@ export function Game2048({
         <section className="grid grid-cols-2 gap-2.5 shrink-0">
           <div className="bg-[#FFFDF5] border-2 border-[#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between shadow-[0_3px_0_#131C33]">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-700">
                 {t.score}
               </div>
               <div className="font-display text-2xl font-black text-[#131C33] tabular-nums leading-tight">
@@ -611,7 +739,7 @@ export function Game2048({
 
           <div className="bg-[#FFFDF5] border-2 border-[#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between shadow-[0_3px_0_#131C33]">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-700">
                 {isOnline ? t.raceTimeLeft : t.bestScore}
               </div>
               <div
@@ -661,7 +789,7 @@ export function Game2048({
                       {prog?.score ?? p.score}
                     </span>
                   </div>
-                  <div className="text-[10px] font-semibold text-slate-500">
+                  <div className="text-[10px] font-semibold text-slate-700">
                     {t.maxTileLabel}: {prog?.maxTile ?? 2}
                   </div>
                 </div>
@@ -714,37 +842,85 @@ export function Game2048({
             }}
             className="relative w-[min(88vw,46dvh,390px)] sm:w-[min(90vw,400px)] aspect-square bg-[#131C33] border-[3px] border-[#0B1120] rounded-2xl p-2.5 sm:p-3 shadow-[0_6px_0_#0B1120,0_0_24px_rgba(6,214,250,0.22)] touch-none"
           >
-            <div className="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-2.5 w-full h-full">
-              {grid.map((rowArr, r) =>
-                rowArr.map((val, c) => {
-                  const key = `${r},${c}`;
-                  if (val === 0) {
-                    return (
-                      <div
-                        key={key}
-                        className="rounded-xl bg-[#1B2747] border border-[#263761]/80"
-                      />
-                    );
-                  }
-                  const style = getTileStyle(val);
-                  const shouldPop = popKeys.has(key);
+            {/* Static 4x4 background slots + sliding tile layer */}
+            <div className="relative w-full h-full [--g:8px] sm:[--g:10px]">
+              <div className="grid grid-cols-4 grid-rows-4 gap-[var(--g)] w-full h-full">
+                {Array.from({ length: SIZE * SIZE }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl bg-[#1B2747] border border-[#263761]/80"
+                  />
+                ))}
+              </div>
+
+              <div className="absolute inset-0 pointer-events-none">
+                {/* Merging source tiles gliding into target square */}
+                {mergingGhosts.map((g) => {
+                  const style = getTileStyle(g.value);
+                  const r = ghostsLanded ? g.toRow : g.fromRow;
+                  const c = ghostsLanded ? g.toCol : g.fromCol;
                   return (
                     <div
-                      key={key}
-                      className={`rounded-xl border-b-[3px] flex items-center justify-center font-display font-extrabold tabular-nums shadow-md ${
-                        style.fontSize
-                      } ${shouldPop ? 'animate-tile-place' : ''}`}
+                      key={`ghost-${ghostBatchId}-${g.id}`}
+                      className="absolute top-0 left-0 z-10 will-change-transform"
                       style={{
-                        backgroundColor: style.bg,
-                        borderColor: style.border,
-                        color: style.text,
+                        width: 'calc((100% - 3 * var(--g)) / 4)',
+                        height: 'calc((100% - 3 * var(--g)) / 4)',
+                        transform: `translate3d(calc(${c} * (100% + var(--g))), calc(${r} * (100% + var(--g))), 0)`,
+                        transition:
+                          'transform 125ms cubic-bezier(0.22, 1, 0.36, 1)',
                       }}
                     >
-                      {val}
+                      <div
+                        className={`w-full h-full rounded-xl border-b-[3px] flex items-center justify-center font-display font-extrabold tabular-nums shadow-md ${style.fontSize}`}
+                        style={{
+                          backgroundColor: style.bg,
+                          borderColor: style.border,
+                          color: style.text,
+                        }}
+                      >
+                        {g.value}
+                      </div>
                     </div>
                   );
-                })
-              )}
+                })}
+
+                {/* Active tiles */}
+                {tiles.map((tile) => {
+                  const style = getTileStyle(tile.value);
+                  const animClass = tile.isMerged
+                    ? 'animate-tile-merge'
+                    : tile.isNew
+                    ? 'animate-tile-spawn'
+                    : '';
+                  return (
+                    <div
+                      key={tile.id}
+                      className={`absolute top-0 left-0 will-change-transform ${
+                        tile.isMerged ? 'z-20' : 'z-10'
+                      }`}
+                      style={{
+                        width: 'calc((100% - 3 * var(--g)) / 4)',
+                        height: 'calc((100% - 3 * var(--g)) / 4)',
+                        transform: `translate3d(calc(${tile.col} * (100% + var(--g))), calc(${tile.row} * (100% + var(--g))), 0)`,
+                        transition:
+                          'transform 130ms cubic-bezier(0.22, 1, 0.36, 1)',
+                      }}
+                    >
+                      <div
+                        className={`w-full h-full rounded-xl border-b-[3px] flex items-center justify-center font-display font-extrabold tabular-nums shadow-md ${style.fontSize} ${animClass}`}
+                        style={{
+                          backgroundColor: style.bg,
+                          borderColor: style.border,
+                          color: style.text,
+                        }}
+                      >
+                        {tile.value}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Online Waiting Overlay */}
@@ -754,7 +930,7 @@ export function Game2048({
                   <div className="font-display text-lg font-extrabold text-[#131C33] mb-1">
                     {t.waitingFriend}
                   </div>
-                  <div className="text-xs font-semibold text-slate-600">
+                  <div className="text-xs font-semibold text-slate-700">
                     {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
                   </div>
                 </div>
@@ -771,7 +947,7 @@ export function Game2048({
                   <h2 className="font-display text-3xl font-black text-[#131C33] mb-1">
                     2048!
                   </h2>
-                  <p className="text-xs font-medium text-slate-600 mb-4">
+                  <p className="text-xs font-medium text-slate-700 mb-4">
                     {t.game2048WinTitle}
                   </p>
                   <div className="flex flex-col gap-2.5 w-full">
@@ -838,21 +1014,21 @@ export function Game2048({
                           {t.restartForAll}
                         </button>
                       ) : (
-                        <div className="text-xs font-semibold text-slate-600">
+                        <div className="text-xs font-semibold text-slate-700">
                           {t.waitingForHost}
                         </div>
                       )}
                     </>
                   ) : (
                     <>
-                      <div className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">
                         {t.noMovesLeft}
                       </div>
                       <h2 className="font-display text-2xl sm:text-3xl font-black text-[#131C33] mb-3">
                         {t.gameOver}
                       </h2>
                       <div className="w-full bg-[#FFF6D6] border-2 border-[#131C33] rounded-xl px-6 py-3 mb-4">
-                        <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{t.score}</div>
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-slate-700">{t.score}</div>
                         <div className="font-display text-2xl font-black text-[#131C33] tabular-nums">
                           {score}
                         </div>

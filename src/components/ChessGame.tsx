@@ -49,6 +49,22 @@ interface ChessGameProps {
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const PROMO_OPTIONS: Exclude<PieceType, 'p' | 'k'>[] = ['q', 'r', 'b', 'n'];
 
+interface SlidingChessPiece {
+  piece: NonNullable<ChessState['board'][number][number]>;
+  fromVr: number;
+  fromVc: number;
+  toVr: number;
+  toVc: number;
+  toRow: number;
+  toCol: number;
+}
+
+interface ActiveChessSlide {
+  key: string;
+  landed: boolean;
+  pieces: SlidingChessPiece[];
+}
+
 export function ChessGame({
   t,
   soundEnabled,
@@ -77,8 +93,12 @@ export function ChessGame({
   const [showEndModal, setShowEndModal] = useState(false);
   const [inspectingBoard, setInspectingBoard] = useState(false);
   const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
+  const [activeSlide, setActiveSlide] = useState<ActiveChessSlide | null>(null);
 
   const botTimerRef = useRef<number | null>(null);
+  const skipNextAnimRef = useRef(false);
+  const prevMoveKeyRef = useRef<string | null>(null);
+  const initializedAnimRef = useRef(false);
 
   const clearBotTimer = useCallback(() => {
     if (botTimerRef.current) {
@@ -223,6 +243,8 @@ export function ChessGame({
       return;
     }
     clearBotTimer();
+    skipNextAnimRef.current = true;
+    setActiveSlide(null);
     setMode(nextMode);
     setDifficulty(nextDiff);
     setBotThinking(false);
@@ -236,6 +258,8 @@ export function ChessGame({
   const handleUndo = () => {
     if (isOnline || history.length === 0 || botThinking) return;
     clearBotTimer();
+    skipNextAnimRef.current = true;
+    setActiveSlide(null);
     const stepsBack =
       mode === 'bot' && state.turn === 'w' && history.length >= 2 ? 2 : 1;
     const targetIdx = Math.max(0, history.length - stepsBack);
@@ -298,6 +322,98 @@ export function ChessGame({
   const rowIndices = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
   const colIndices = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
 
+  const moveAnimKey = state.lastMove
+    ? `${state.fullMoveNumber}-${state.turn}-${state.lastMove.from.row},${state.lastMove.from.col}->${state.lastMove.to.row},${state.lastMove.to.col}`
+    : null;
+
+  useEffect(() => {
+    if (!initializedAnimRef.current) {
+      initializedAnimRef.current = true;
+      prevMoveKeyRef.current = moveAnimKey;
+      return;
+    }
+
+    if (moveAnimKey === prevMoveKeyRef.current) return;
+    prevMoveKeyRef.current = moveAnimKey;
+
+    if (skipNextAnimRef.current || !state.lastMove || !moveAnimKey) {
+      skipNextAnimRef.current = false;
+      setActiveSlide(null);
+      return;
+    }
+
+    const { from, to } = state.lastMove;
+    const movedPiece = state.board[to.row]?.[to.col];
+    if (!movedPiece) {
+      setActiveSlide(null);
+      return;
+    }
+
+    const toVisual = (r: number, c: number) => ({
+      vr: flipped ? 7 - r : r,
+      vc: flipped ? 7 - c : c,
+    });
+
+    const fromV = toVisual(from.row, from.col);
+    const toV = toVisual(to.row, to.col);
+    const slidingPieces: SlidingChessPiece[] = [
+      {
+        piece: movedPiece,
+        fromVr: fromV.vr,
+        fromVc: fromV.vc,
+        toVr: toV.vr,
+        toVc: toV.vc,
+        toRow: to.row,
+        toCol: to.col,
+      },
+    ];
+
+    if (movedPiece.type === 'k' && Math.abs(to.col - from.col) === 2) {
+      const rookFromCol = to.col > from.col ? 7 : 0;
+      const rookToCol = to.col > from.col ? 5 : 3;
+      const rookPiece = state.board[to.row]?.[rookToCol];
+      if (rookPiece) {
+        const rFromV = toVisual(to.row, rookFromCol);
+        const rToV = toVisual(to.row, rookToCol);
+        slidingPieces.push({
+          piece: rookPiece,
+          fromVr: rFromV.vr,
+          fromVc: rFromV.vc,
+          toVr: rToV.vr,
+          toVc: rToV.vc,
+          toRow: to.row,
+          toCol: rookToCol,
+        });
+      }
+    }
+
+    setActiveSlide({
+      key: moveAnimKey,
+      landed: false,
+      pieces: slidingPieces,
+    });
+
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setActiveSlide((cur) =>
+          cur && cur.key === moveAnimKey ? { ...cur, landed: true } : cur
+        );
+      });
+    });
+
+    const doneTimer = window.setTimeout(() => {
+      setActiveSlide((cur) => (cur && cur.key === moveAnimKey ? null : cur));
+    }, 235);
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      window.clearTimeout(doneTimer);
+    };
+  }, [moveAnimKey, state.lastMove, state.board, flipped]);
+
   const topColor = flipped ? 'w' : 'b';
   const bottomColor = flipped ? 'b' : 'w';
   const topCaptured = topColor === 'b' ? state.capturedByBlack : state.capturedByWhite;
@@ -353,7 +469,7 @@ export function ChessGame({
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-400" />
+                <VolumeX className="w-4 h-4 text-slate-700" />
               )}
             </button>
 
@@ -397,7 +513,7 @@ export function ChessGame({
                 className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   mode === 'bot'
                     ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
-                    : 'text-slate-600 hover:text-[#131C33]'
+                    : 'text-slate-800 hover:text-[#131C33]'
                 }`}
               >
                 <Bot className="w-3.5 h-3.5 shrink-0" />
@@ -409,7 +525,7 @@ export function ChessGame({
                 className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   mode === 'local'
                     ? 'bg-[#FFD22E] text-[#131C33] border border-[#131C33]/30'
-                    : 'text-slate-600 hover:text-[#131C33]'
+                    : 'text-slate-800 hover:text-[#131C33]'
                 }`}
               >
                 <Users className="w-3.5 h-3.5 shrink-0" />
@@ -434,7 +550,7 @@ export function ChessGame({
                       className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                         difficulty === diff
                           ? 'bg-[#06D6FA] text-[#131C33] border border-[#131C33]/30'
-                          : 'text-slate-600 hover:text-[#131C33]'
+                          : 'text-slate-800 hover:text-[#131C33]'
                       }`}
                     >
                       {label}
@@ -548,7 +664,7 @@ export function ChessGame({
                     {visualColIdx === 0 && (
                       <span
                         className={`absolute top-0.5 left-1 text-[9px] font-bold leading-none pointer-events-none ${
-                          isLight ? 'text-slate-600' : 'text-slate-200/85'
+                          isLight ? 'text-slate-700' : 'text-slate-200/90'
                         }`}
                       >
                         {8 - r}
@@ -557,32 +673,25 @@ export function ChessGame({
                     {visualRowIdx === 7 && (
                       <span
                         className={`absolute bottom-0.5 right-1 text-[9px] font-bold leading-none pointer-events-none ${
-                          isLight ? 'text-slate-600' : 'text-slate-200/85'
+                          isLight ? 'text-slate-700' : 'text-slate-200/90'
                         }`}
                       >
                         {FILES[c]}
                       </span>
                     )}
 
-                    {/* Chess Piece */}
-                    {piece && (
-                      <div
-                        key={
-                          state.lastMove?.to.row === r &&
-                          state.lastMove?.to.col === c
-                            ? `${piece.color}-${piece.type}-${state.fullMoveNumber}-${state.turn}`
-                            : undefined
-                        }
-                        className={`relative z-10 w-[84%] h-[84%] ${
-                          state.lastMove?.to.row === r &&
-                          state.lastMove?.to.col === c
-                            ? 'animate-piece-pop'
-                            : ''
-                        }`}
-                      >
-                        <ChessPieceSvg type={piece.type} color={piece.color} />
-                      </div>
-                    )}
+                    {/* Chess Piece (hidden cleanly during active glide animation) */}
+                    {piece &&
+                      !(
+                        activeSlide &&
+                        activeSlide.pieces.some(
+                          (sp) => sp.toRow === r && sp.toCol === c
+                        )
+                      ) && (
+                        <div className="relative z-10 w-[84%] h-[84%]">
+                          <ChessPieceSvg type={piece.type} color={piece.color} />
+                        </div>
+                      )}
 
                     {/* Legal Move Indicators */}
                     {isLegalTarget && !piece && (
@@ -596,6 +705,29 @@ export function ChessGame({
               })
             )}
           </div>
+
+          {/* Smooth Piece Glide Layer */}
+          {activeSlide && (
+            <div className="absolute inset-0 pointer-events-none z-20">
+              {activeSlide.pieces.map((sp, idx) => (
+                <div
+                  key={`${activeSlide.key}-${idx}`}
+                  className="absolute top-0 left-0 w-[12.5%] h-[12.5%] flex items-center justify-center will-change-transform"
+                  style={{
+                    transform: `translate3d(${
+                      (activeSlide.landed ? sp.toVc : sp.fromVc) * 100
+                    }%, ${(activeSlide.landed ? sp.toVr : sp.fromVr) * 100}%, 0)`,
+                    transition:
+                      'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                >
+                  <div className="w-[84%] h-[84%] drop-shadow-[0_6px_10px_rgba(11,17,32,0.38)]">
+                    <ChessPieceSvg type={sp.piece.type} color={sp.piece.color} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Pawn Promotion Picker Modal */}
           {pendingPromotion && (
@@ -640,7 +772,7 @@ export function ChessGame({
                     ? t.chessStalemate
                     : t.chessDraw}
                 </h2>
-                <p className="text-xs font-bold text-slate-600 mb-4">{turnLabel}</p>
+                <p className="text-xs font-bold text-slate-700 mb-4">{turnLabel}</p>
 
                 <div className="w-full flex flex-col gap-2">
                   <button
@@ -662,7 +794,7 @@ export function ChessGame({
                       <span>{isOnline ? t.restartForAll : t.playAgain}</span>
                     </button>
                   ) : (
-                    <div className="text-[11px] font-semibold text-slate-600 py-1">
+                    <div className="text-[11px] font-semibold text-slate-700 py-1">
                       {t.waitingForHost}
                     </div>
                   )}
@@ -703,7 +835,7 @@ export function ChessGame({
                 <span className="truncate">{t.playAgain}</span>
               </button>
             ) : (
-              <div className="min-h-[42px] px-2 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] text-[10px] font-semibold text-slate-600 flex items-center justify-center text-center">
+              <div className="min-h-[42px] px-2 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] text-[10px] font-semibold text-slate-700 flex items-center justify-center text-center">
                 {t.waitingForHost}
               </div>
             )}

@@ -8,9 +8,9 @@ import type {
   CheckersMove,
   CheckersState,
   Connect4State,
-  MathQuestion,
   TicTacToeState,
 } from './miniGamesCore';
+import type { RocketInput, RocketMatchState } from './rocketLeagueCore';
 
 export type RoomGameType =
   | 'block_blast'
@@ -21,8 +21,8 @@ export type RoomGameType =
   | 'tictactoe'
   | 'connect4'
   | 'checkers'
-  | 'minesweeper'
-  | 'math_blitz';
+  | 'minecraft'
+  | 'rocket_league';
 
 export interface RoomSummary {
   id: string;
@@ -100,43 +100,31 @@ export interface MemoryOnlineRoomView {
   locked: boolean;
 }
 
-export interface MinesweeperProgressItem {
-  playerId: string;
-  revealed: number;
-  status: 'PLAYING' | 'WON' | 'LOST';
-  score: number;
+export interface MinecraftEditItem {
+  x: number;
+  y: number;
+  z: number;
+  blockId: number;
 }
 
-export interface MinesweeperRoomView {
-  phase: 'WAITING' | 'PLAYING' | 'FINISHED';
+export interface MinecraftPeerPos {
+  clientId: string;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+}
+
+export interface MinecraftRoomView {
   seed: number;
-  startRow: number;
-  startCol: number;
-  deadline: number | null;
-  durationMs: number;
-  progress: MinesweeperProgressItem[];
-  winnerId: string | null;
+  edits: MinecraftEditItem[];
 }
 
-export interface MathAnswerView {
-  playerId: string;
-  answered: boolean;
-  correct: boolean | null;
-  pointsEarned: number;
-}
-
-export interface MathBlitzRoomView {
-  phase: 'WAITING' | 'QUESTION' | 'ROUND_END' | 'FINISHED';
-  round: number;
-  maxRounds: number;
-  question: {
-    prompt: string;
-    options: number[];
-    correctIndex: number | null; // revealed only on ROUND_END / FINISHED
-  } | null;
-  phaseDeadline: number | null;
-  phaseDurationMs: number;
-  answers: MathAnswerView[];
+export interface RocketLeagueRoomView {
+  p1Id: string | null;
+  p2Id: string | null;
+  match: RocketMatchState;
 }
 
 export interface Game2048ProgressItem {
@@ -176,8 +164,8 @@ export interface RoomDetail {
   connect4: Connect4RoomView | null;
   checkers: CheckersRoomView | null;
   memoryOnline: MemoryOnlineRoomView | null;
-  minesweeper: MinesweeperRoomView | null;
-  mathBlitz: MathBlitzRoomView | null;
+  minecraft: MinecraftRoomView | null;
+  rocketLeague: RocketLeagueRoomView | null;
   game2048: Game2048RoomView | null;
 }
 
@@ -260,6 +248,12 @@ export function useRoomClient({
   const [remoteHover, setRemoteHover] = useState<RemoteHoverState | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const mcListenersRef = useRef<
+    Set<{
+      onEdited: (edits: MinecraftEditItem[], actorId: string) => void;
+      onPeerPos: (peer: MinecraftPeerPos) => void;
+    }>
+  >(new Set());
 
   const connect = useCallback(() => {
     if (typeof window === 'undefined' || unmountedRef.current) return;
@@ -381,6 +375,50 @@ export function useRoomClient({
                 : null
             );
             callbacksRef.current.onRoomState(room);
+          }
+          break;
+        }
+        case 'mc:edited': {
+          const edits = Array.isArray(msg.edits) ? (msg.edits as MinecraftEditItem[]) : [];
+          const actorId = typeof msg.actorId === 'string' ? msg.actorId : '';
+          const actorScore = typeof msg.actorScore === 'number' ? msg.actorScore : null;
+          if (actorId && actorScore !== null) {
+            setCurrentRoom((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    players: prev.players.map((p) =>
+                      p.id === actorId ? { ...p, score: actorScore } : p
+                    ),
+                  }
+                : prev
+            );
+          }
+          for (const listener of mcListenersRef.current) {
+            listener.onEdited(edits, actorId);
+          }
+          break;
+        }
+        case 'mc:peer_pos': {
+          if (
+            typeof msg.clientId === 'string' &&
+            typeof msg.x === 'number' &&
+            typeof msg.y === 'number' &&
+            typeof msg.z === 'number' &&
+            typeof msg.yaw === 'number' &&
+            typeof msg.pitch === 'number'
+          ) {
+            const peer: MinecraftPeerPos = {
+              clientId: msg.clientId,
+              x: msg.x,
+              y: msg.y,
+              z: msg.z,
+              yaw: msg.yaw,
+              pitch: msg.pitch,
+            };
+            for (const listener of mcListenersRef.current) {
+              listener.onPeerPos(peer);
+            }
           }
           break;
         }
@@ -587,16 +625,41 @@ export function useRoomClient({
     [sendPayload]
   );
 
-  const sendMinesweeperProgress = useCallback(
-    (revealed: number, status: 'PLAYING' | 'WON' | 'LOST') => {
-      return sendPayload({ type: 'mines:progress', revealed, status });
+  const sendMinecraftEdit = useCallback(
+    (x: number, y: number, z: number, blockId: number) => {
+      return sendPayload({ type: 'mc:edit', x, y, z, blockId });
     },
     [sendPayload]
   );
 
-  const sendMathSubmit = useCallback(
-    (round: number, optionIndex: number) => {
-      return sendPayload({ type: 'math:submit', round, optionIndex });
+  const sendMinecraftPos = useCallback(
+    (x: number, y: number, z: number, yaw: number, pitch: number) => {
+      return sendPayload({ type: 'mc:pos', x, y, z, yaw, pitch });
+    },
+    [sendPayload]
+  );
+
+  const subscribeMinecraftEvents = useCallback(
+    (handlers: {
+      onEdited: (edits: MinecraftEditItem[], actorId: string) => void;
+      onPeerPos: (peer: MinecraftPeerPos) => void;
+    }) => {
+      mcListenersRef.current.add(handlers);
+      return () => {
+        mcListenersRef.current.delete(handlers);
+      };
+    },
+    []
+  );
+
+  const sendRocketInput = useCallback(
+    (input: RocketInput) => {
+      return sendPayload({
+        type: 'rocket:input',
+        moveX: input.moveX,
+        moveY: input.moveY,
+        boost: input.boost,
+      });
     },
     [sendPayload]
   );
@@ -640,13 +703,15 @@ export function useRoomClient({
     sendConnect4Move,
     sendCheckersMove,
     sendMemoryFlip,
-    sendMinesweeperProgress,
-    sendMathSubmit,
+    sendMinecraftEdit,
+    sendMinecraftPos,
+    subscribeMinecraftEvents,
+    sendRocketInput,
     send2048Progress,
     leaveRoom,
     restartRoomMatch,
   };
 }
 
-export type { C4Color, CheckersColor, MathQuestion };
+export type { C4Color, CheckersColor };
 

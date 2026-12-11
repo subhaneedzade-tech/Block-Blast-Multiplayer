@@ -12,8 +12,8 @@ interface MoreGamesViewProps {
   onSelectTicTacToe: () => void;
   onSelectConnect4: () => void;
   onSelectCheckers: () => void;
-  onSelectMinesweeper: () => void;
-  onSelectMathBlitz: () => void;
+  onSelectMinecraft: () => void;
+  onSelectRocketLeague: () => void;
   onBack: () => void;
 }
 
@@ -27,8 +27,8 @@ export function MoreGamesView({
   onSelectTicTacToe,
   onSelectConnect4,
   onSelectCheckers,
-  onSelectMinesweeper,
-  onSelectMathBlitz,
+  onSelectMinecraft,
+  onSelectRocketLeague,
   onBack,
 }: MoreGamesViewProps) {
   const cards: {
@@ -92,23 +92,23 @@ export function MoreGamesView({
       delay: 140,
     },
     {
-      key: 'mines',
-      onClick: onSelectMinesweeper,
-      title: t.minesTitle,
-      desc: t.minesDesc,
-      metaLeft: '8×8',
-      metaRight: `10 ${t.minesLeft}`,
+      key: 'minecraft',
+      onClick: onSelectMinecraft,
+      title: t.mcTitle,
+      desc: t.mcDesc,
+      metaLeft: '3D Voxel',
+      metaRight: '28+ Blocks',
       metaClass: 'text-[#16A34A]',
       delay: 175,
     },
     {
-      key: 'math',
-      onClick: onSelectMathBlitz,
-      title: t.mathTitle,
-      desc: t.mathDesc,
-      metaLeft: '45s',
-      metaRight: '+ − ×',
-      metaClass: 'text-[#0891B2]',
+      key: 'rocket',
+      onClick: onSelectRocketLeague,
+      title: t.rocketTitle,
+      desc: t.rocketDesc,
+      metaLeft: '90s',
+      metaRight: `${t.chessVsBot} · ${t.chessLocal2P}`,
+      metaClass: 'text-[#0284C7]',
       delay: 210,
     },
     {
@@ -172,17 +172,17 @@ export function MoreGamesView({
                   <div className="font-display text-lg font-extrabold text-[#131C33] leading-tight">
                     {card.title}
                   </div>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  <p className="text-xs font-medium text-slate-700 mt-1 leading-relaxed">
                     {card.desc}
                   </p>
                   <div
                     className={`flex items-center gap-2 text-[11px] font-bold ${card.metaClass} mt-2 tabular-nums`}
                   >
                     <span>{card.metaLeft}</span>
-                    <span aria-hidden="true" className="text-slate-400">
+                    <span aria-hidden="true" className="text-slate-600">
                       ·
                     </span>
-                    <span className="text-slate-500">{card.metaRight}</span>
+                    <span className="text-slate-700">{card.metaRight}</span>
                   </div>
                 </div>
               </div>

@@ -476,7 +476,7 @@ export function MainMenu({
           className="mt-3 inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-xs sm:text-sm text-[#131C33] cursor-grab active:cursor-grabbing touch-none"
         >
           <Trophy className="w-4 h-4 text-[#EAB308] shrink-0" />
-          <span className="font-semibold text-slate-600">{t.bestScore}:</span>
+          <span className="font-semibold text-slate-700">{t.bestScore}:</span>
           <span className="font-display font-extrabold text-[#131C33] tabular-nums">
             {bestScore}
           </span>

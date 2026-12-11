@@ -289,7 +289,7 @@ export function ColorMatchGame({
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-400" />
+                <VolumeX className="w-4 h-4 text-slate-700" />
               )}
             </button>
 
@@ -330,7 +330,7 @@ export function ColorMatchGame({
         {/* Top HUD Strip: Round + 65%+ Target + Score/Timer */}
         <section className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
           <div>
-            <div className="text-[11px] font-bold uppercase text-slate-500">
+            <div className="text-[11px] font-bold uppercase text-slate-700">
               {t.colorMatchRound} {displayRound}
             </div>
             <div className="font-display text-lg font-black text-[#D97706] tabular-nums">
@@ -359,7 +359,7 @@ export function ColorMatchGame({
 
             {!isOnline && (
               <div className="text-right">
-                <div className="text-[11px] font-bold text-slate-500">
+                <div className="text-[11px] font-bold text-slate-700">
                   {t.score} · {t.bestScore}: {soloBest}
                 </div>
                 <div className="font-display text-xl font-black text-[#131C33] tabular-nums">
@@ -390,7 +390,7 @@ export function ColorMatchGame({
                     {cm.phase === 'GUESSING' && (
                       <div
                         className={`text-[10px] font-bold ${
-                          sub?.locked ? 'text-[#16A34A]' : 'text-slate-500'
+                          sub?.locked ? 'text-[#16A34A]' : 'text-slate-700'
                         }`}
                       >
                         {sub?.locked
@@ -416,7 +416,7 @@ export function ColorMatchGame({
               <div className="font-display text-lg font-extrabold text-[#131C33]">
                 {t.waitingFriend}
               </div>
-              <p className="text-xs font-semibold text-slate-600">
+              <p className="text-xs font-semibold text-slate-700">
                 {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
               </p>
             </div>
@@ -477,7 +477,7 @@ export function ColorMatchGame({
                 </div>
               </div>
 
-              <div className="text-xs font-bold text-slate-600 text-center">
+              <div className="text-xs font-bold text-slate-700 text-center">
                 {t.colorMatchPickPrompt}
               </div>
 
@@ -543,7 +543,7 @@ export function ColorMatchGame({
                 >
                   {soloResultSim}%
                 </div>
-                <div className="text-xs font-bold text-slate-600 mt-1">
+                <div className="text-xs font-bold text-slate-700 mt-1">
                   {soloResultSim >= activeThreshold
                     ? t.colorMatchPassed.replace('{n}', String(activeThreshold))
                     : t.colorMatchFailed.replace('{n}', String(activeThreshold))}
@@ -582,7 +582,7 @@ export function ColorMatchGame({
                     style={{ backgroundColor: targetColorHex }}
                   />
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-500">
+                    <div className="text-xs font-bold text-slate-700">
                       {t.colorMatchTargetWas}
                     </div>
                     <div className="font-display text-lg font-black text-[#131C33]">
@@ -646,7 +646,7 @@ export function ColorMatchGame({
                                 )}
                                 <span className="truncate">{p.name}</span>
                               </div>
-                              <div className="text-xs font-semibold text-slate-600 tabular-nums">
+                              <div className="text-xs font-semibold text-slate-700 tabular-nums">
                                 {t.colorMatchAccuracy}:{' '}
                                 <span
                                   className={`font-black ${
@@ -684,7 +684,7 @@ export function ColorMatchGame({
                         {t.restartForAll}
                       </button>
                     ) : (
-                      <div className="text-xs font-semibold text-slate-600 text-center">
+                      <div className="text-xs font-semibold text-slate-700 text-center">
                         {t.waitingForHost}
                       </div>
                     )}

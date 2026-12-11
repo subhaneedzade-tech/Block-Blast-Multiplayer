@@ -57,7 +57,7 @@ function ToggleRow({
       <div className="flex items-center gap-3 min-w-0">
         <div
           className={`w-10 h-10 rounded-xl border-2 border-[#131C33] flex items-center justify-center shrink-0 transition-colors ${
-            checked ? 'bg-[#8CEFA9] text-[#131C33]' : 'bg-slate-100 text-slate-500'
+            checked ? 'bg-[#8CEFA9] text-[#131C33]' : 'bg-slate-100 text-slate-700'
           }`}
         >
           {icon}
@@ -66,7 +66,7 @@ function ToggleRow({
           <div className="font-display text-sm font-extrabold text-[#131C33] leading-tight">
             {title}
           </div>
-          <div className="text-[11px] font-medium text-slate-600 leading-snug mt-0.5">
+          <div className="text-[11px] font-medium text-slate-700 leading-snug mt-0.5">
             {description}
           </div>
         </div>
@@ -244,7 +244,7 @@ export function SettingsView({
                 <div className="font-display text-sm font-extrabold text-[#131C33] leading-tight">
                   Language
                 </div>
-                <div className="text-[11px] font-semibold text-slate-600 leading-snug mt-0.5 truncate">
+                <div className="text-[11px] font-semibold text-slate-700 leading-snug mt-0.5 truncate">
                   {activeLanguage.native}
                 </div>
               </div>
@@ -273,7 +273,7 @@ export function SettingsView({
               onClick={() => setConfirmingResetScore(true)}
               className={`w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#131C33] font-display text-sm font-extrabold flex items-center justify-center gap-2 transition-all ${
                 bestScore === 0
-                  ? 'bg-slate-100 text-slate-400 border-slate-300 cursor-not-allowed'
+                  ? 'bg-slate-100 text-slate-600 border-slate-400 cursor-not-allowed'
                   : 'bg-[#FFF5F5] hover:bg-[#FFE5E5] active:translate-y-[2px] active:shadow-none text-[#D62E22] shadow-[0_3px_0_#131C33] cursor-pointer'
               }`}
             >
@@ -311,7 +311,7 @@ export function SettingsView({
           )}
         </div>
 
-        <footer className="pt-0.5 text-center text-[11px] font-bold text-slate-500 tracking-wide">
+        <footer className="pt-0.5 text-center text-[11px] font-bold text-slate-700 tracking-wide">
           Created by Subhan
         </footer>
       </div>

@@ -333,7 +333,7 @@ export function MemoryGame({
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-400" />
+                <VolumeX className="w-4 h-4 text-slate-700" />
               )}
             </button>
             {(!isOnline || myPlayer?.isHost) && (
@@ -373,7 +373,7 @@ export function MemoryGame({
         {!isOnline ? (
           <section className="grid grid-cols-2 gap-2.5 shrink-0">
             <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500">
+              <span className="text-xs font-bold text-slate-700">
                 {t.memoryPairs}
               </span>
               <span className="font-display text-xl font-black text-[#16A34A] tabular-nums">
@@ -381,7 +381,7 @@ export function MemoryGame({
               </span>
             </div>
             <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500">
+              <span className="text-xs font-bold text-slate-700">
                 {t.memoryMoves}
               </span>
               <span className="font-display text-xl font-black text-[#131C33] tabular-nums">
@@ -543,7 +543,7 @@ export function MemoryGame({
                 <div className="font-display text-lg font-extrabold text-[#131C33] mb-1">
                   {t.waitingFriend}
                 </div>
-                <div className="text-xs font-semibold text-slate-600">
+                <div className="text-xs font-semibold text-slate-700">
                   {onlineRoom?.name} · {t.roomCode}: {onlineRoom?.id}
                 </div>
               </div>
@@ -589,7 +589,7 @@ export function MemoryGame({
                         {t.restartForAll}
                       </button>
                     ) : (
-                      <div className="text-xs font-semibold text-slate-600">
+                      <div className="text-xs font-semibold text-slate-700">
                         {t.waitingForHost}
                       </div>
                     )}
@@ -614,7 +614,7 @@ export function MemoryGame({
                     <h2 className="font-display text-2xl sm:text-3xl font-black text-[#131C33] mb-2">
                       {t.memoryLevelComplete}
                     </h2>
-                    <p className="text-xs font-semibold text-slate-600 mb-5 tabular-nums">
+                    <p className="text-xs font-semibold text-slate-700 mb-5 tabular-nums">
                       {t.memoryMoves}: {moves} · {t.memoryPairs}: {spec.pairs}
                     </p>
                     <div className="w-full flex flex-col gap-2.5">

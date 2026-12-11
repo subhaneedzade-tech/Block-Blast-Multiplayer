@@ -36,9 +36,6 @@ import {
   type CheckersMove,
   type CheckersState,
   type Connect4State,
-  type MathQuestion,
-  MINE_COUNT,
-  MINE_GRID_SIZE,
   type TicTacToeState,
   applyCheckersMove,
   applyConnect4Move,
@@ -47,9 +44,24 @@ import {
   createConnect4State,
   createShuffledMemoryDeck,
   createTicTacToeState,
-  findMinesweeperSafeStart,
-  generateMathQuestion,
 } from './src/game/miniGamesCore.js';
+import {
+  BlockId,
+  type MinecraftEdit,
+  applyWorldEdit,
+  computeTntExplosionEdits,
+  createMinecraftWorldData,
+  getBlock,
+  isInsideWorld,
+} from './src/game/minecraftCore.js';
+import {
+  EMPTY_ROCKET_INPUT,
+  type RocketInput,
+  type RocketMatchState,
+  createRocketMatchState,
+  sanitizeRocketInput,
+  stepRocketMatch,
+} from './src/game/rocketLeagueCore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -59,11 +71,8 @@ const COLOR_GUESS_MS = 15_000;
 const COLOR_RESULT_MS = 5_000;
 const COLOR_MAX_ROUNDS = 5;
 const COLOR_STAGE_COUNT = 7;
-const MINES_RACE_MS = 120_000;
-const MATH_QUESTION_MS = 8_000;
-const MATH_ROUND_END_MS = 1_800;
-const MATH_MAX_ROUNDS = 10;
 const G2048_RACE_MS = 90_000;
+const ROCKET_TICK_MS = 33;
 
 export type RoomGameType =
   | 'block_blast'
@@ -74,8 +83,8 @@ export type RoomGameType =
   | 'tictactoe'
   | 'connect4'
   | 'checkers'
-  | 'minesweeper'
-  | 'math_blitz';
+  | 'minecraft'
+  | 'rocket_league';
 
 interface PlayerState {
   id: string;
@@ -155,38 +164,19 @@ interface MemoryOnlineRoomState {
   flipTimer: NodeJS.Timeout | null;
 }
 
-interface MinesweeperProgress {
-  revealed: number;
-  status: 'PLAYING' | 'WON' | 'LOST';
-  score: number;
-}
-
-interface MinesweeperRoomState {
-  phase: 'WAITING' | 'PLAYING' | 'FINISHED';
+interface MinecraftRoomState {
   seed: number;
-  startRow: number;
-  startCol: number;
-  deadline: number | null;
-  raceTimer: NodeJS.Timeout | null;
-  progress: Map<string, MinesweeperProgress>;
-  winnerId: string | null;
+  blocks: Uint8Array;
+  edits: Map<string, MinecraftEdit>;
 }
 
-interface MathAnswer {
-  optionIndex: number;
-  correct: boolean;
-  pointsEarned: number;
-}
-
-interface MathBlitzRoomState {
-  phase: 'WAITING' | 'QUESTION' | 'ROUND_END' | 'FINISHED';
-  round: number;
-  maxRounds: number;
-  questions: MathQuestion[];
-  phaseDeadline: number | null;
-  phaseDurationMs: number;
-  phaseTimer: NodeJS.Timeout | null;
-  answers: Map<string, MathAnswer>;
+interface RocketLeagueRoomState {
+  match: RocketMatchState;
+  p1Id: string | null;
+  p2Id: string | null;
+  inputs: Map<string, RocketInput>;
+  tickTimer: NodeJS.Timeout | null;
+  lastTickAt: number;
 }
 
 interface Game2048Progress {
@@ -221,8 +211,8 @@ interface Room {
   connect4: Connect4RoomState | null;
   checkers: CheckersRoomState | null;
   memoryOnline: MemoryOnlineRoomState | null;
-  minesweeper: MinesweeperRoomState | null;
-  mathBlitz: MathBlitzRoomState | null;
+  minecraft: MinecraftRoomState | null;
+  rocketLeague: RocketLeagueRoomState | null;
   game2048: Game2048RoomState | null;
 }
 
@@ -255,8 +245,8 @@ const VALID_GAME_TYPES: ReadonlySet<string> = new Set([
   'tictactoe',
   'connect4',
   'checkers',
-  'minesweeper',
-  'math_blitz',
+  'minecraft',
+  'rocket_league',
 ]);
 
 function sanitizeGameType(raw: unknown): RoomGameType {
@@ -271,7 +261,8 @@ function getMaxPlayersForGame(gameType: RoomGameType): number {
     gameType === 'chess' ||
     gameType === 'tictactoe' ||
     gameType === 'connect4' ||
-    gameType === 'checkers'
+    gameType === 'checkers' ||
+    gameType === 'rocket_league'
   ) {
     return 2;
   }
@@ -320,11 +311,8 @@ function isRoomGameOver(room: Room): boolean {
   if (room.gameType === 'memory' && room.memoryOnline) {
     return room.memoryOnline.phase === 'FINISHED';
   }
-  if (room.gameType === 'minesweeper' && room.minesweeper) {
-    return room.minesweeper.phase === 'FINISHED';
-  }
-  if (room.gameType === 'math_blitz' && room.mathBlitz) {
-    return room.mathBlitz.phase === 'FINISHED';
+  if (room.gameType === 'rocket_league' && room.rocketLeague) {
+    return room.rocketLeague.match.phase === 'FINISHED';
   }
   if (room.gameType === '2048' && room.game2048) {
     return room.game2048.phase === 'FINISHED';
@@ -369,21 +357,9 @@ function serializeRoomDetail(room: Room) {
     cm && (cm.phase === 'RESULT' || cm.phase === 'FINISHED');
 
   const mem = room.memoryOnline;
-  const ms = room.minesweeper;
-  const mb = room.mathBlitz;
+  const mc = room.minecraft;
+  const rl = room.rocketLeague;
   const g2048 = room.game2048;
-
-  const activeMathQuestion =
-    mb && mb.questions[mb.round - 1]
-      ? {
-          prompt: mb.questions[mb.round - 1].prompt,
-          options: mb.questions[mb.round - 1].options,
-          correctIndex:
-            mb.phase === 'ROUND_END' || mb.phase === 'FINISHED'
-              ? mb.questions[mb.round - 1].correctIndex
-              : null,
-        }
-      : null;
 
   return {
     id: room.id,
@@ -485,46 +461,19 @@ function serializeRoomDetail(room: Room) {
           locked: mem.locked,
         }
       : null,
-    // Minesweeper Race
-    minesweeper: ms
+    // Minecraft 3D Sandbox
+    minecraft: mc
       ? {
-          phase: ms.phase,
-          seed: ms.seed,
-          startRow: ms.startRow,
-          startCol: ms.startCol,
-          deadline: ms.deadline,
-          durationMs: MINES_RACE_MS,
-          winnerId: ms.winnerId,
-          progress: orderedPlayers.map((p) => {
-            const pr = ms.progress.get(p.id);
-            return {
-              playerId: p.id,
-              revealed: pr?.revealed ?? 0,
-              status: pr?.status ?? 'PLAYING',
-              score: pr?.score ?? p.score,
-            };
-          }),
+          seed: mc.seed,
+          edits: Array.from(mc.edits.values()),
         }
       : null,
-    // Math Blitz
-    mathBlitz: mb
+    // Rocket League
+    rocketLeague: rl
       ? {
-          phase: mb.phase,
-          round: mb.round,
-          maxRounds: mb.maxRounds,
-          question: activeMathQuestion,
-          phaseDeadline: mb.phaseDeadline,
-          phaseDurationMs: mb.phaseDurationMs,
-          answers: orderedPlayers.map((p) => {
-            const ans = mb.answers.get(p.id);
-            const reveal = mb.phase === 'ROUND_END' || mb.phase === 'FINISHED';
-            return {
-              playerId: p.id,
-              answered: Boolean(ans),
-              correct: reveal && ans ? ans.correct : null,
-              pointsEarned: reveal && ans ? ans.pointsEarned : 0,
-            };
-          }),
+          p1Id: rl.p1Id,
+          p2Id: rl.p2Id,
+          match: rl.match,
         }
       : null,
     // 2048 Timed Race
@@ -895,20 +844,11 @@ function clearMemoryFlipTimer(room: Room) {
   }
 }
 
-function clearMinesweeperTimer(room: Room) {
-  if (room.minesweeper?.raceTimer) {
-    clearTimeout(room.minesweeper.raceTimer);
-    room.minesweeper.raceTimer = null;
+function clearRocketTimer(room: Room) {
+  if (room.rocketLeague?.tickTimer) {
+    clearInterval(room.rocketLeague.tickTimer);
+    room.rocketLeague.tickTimer = null;
   }
-  if (room.minesweeper) room.minesweeper.deadline = null;
-}
-
-function clearMathTimer(room: Room) {
-  if (room.mathBlitz?.phaseTimer) {
-    clearTimeout(room.mathBlitz.phaseTimer);
-    room.mathBlitz.phaseTimer = null;
-  }
-  if (room.mathBlitz) room.mathBlitz.phaseDeadline = null;
 }
 
 function clear2048Timer(room: Room) {
@@ -919,85 +859,69 @@ function clear2048Timer(room: Room) {
   if (room.game2048) room.game2048.deadline = null;
 }
 
-function startMinesweeperRace(room: Room) {
-  const ms = room.minesweeper;
-  if (!ms) return;
-  clearMinesweeperTimer(room);
-  const seed = Math.floor(Math.random() * 1_000_000_000) + 1;
-  const safe = findMinesweeperSafeStart(seed);
-  ms.seed = seed;
-  ms.startRow = safe.row;
-  ms.startCol = safe.col;
-  ms.winnerId = null;
-  ms.progress.clear();
+function initMinecraftRoomState(seed: number): MinecraftRoomState {
+  const data = createMinecraftWorldData(seed);
+  return {
+    seed,
+    blocks: data.blocks,
+    edits: new Map(),
+  };
+}
+
+function startRocketMatch(room: Room) {
+  const rl = room.rocketLeague;
+  if (!rl) return;
+  clearRocketTimer(room);
+  rl.inputs.clear();
   for (const p of room.players.values()) {
     p.score = 0;
-    ms.progress.set(p.id, { revealed: 0, status: 'PLAYING', score: 0 });
   }
-  if (room.playerOrder.length < 2) {
-    ms.phase = 'WAITING';
+  if (room.playerOrder.length < 2 || !rl.p1Id || !rl.p2Id) {
+    rl.match = createRocketMatchState('WAITING');
     broadcastRoomState(room);
     return;
   }
-  ms.phase = 'PLAYING';
-  ms.deadline = Date.now() + MINES_RACE_MS;
+
+  rl.match = createRocketMatchState('PLAYING');
+  rl.lastTickAt = Date.now();
   const roomId = room.id;
-  ms.raceTimer = setTimeout(() => {
+
+  rl.tickTimer = setInterval(() => {
     const latest = rooms.get(roomId);
-    if (!latest?.minesweeper || latest.minesweeper.phase !== 'PLAYING') return;
-    latest.minesweeper.phase = 'FINISHED';
-    clearMinesweeperTimer(latest);
-    broadcastRoomState(latest);
-    broadcastRoomList();
-  }, MINES_RACE_MS);
-  broadcastRoomState(room);
-}
+    const latestRl = latest?.rocketLeague;
+    if (!latest || !latestRl) return;
 
-function startMathRound(room: Room, nextRound: number) {
-  const mb = room.mathBlitz;
-  if (!mb) return;
-  clearMathTimer(room);
-  if (room.playerOrder.length < 2) {
-    mb.phase = 'WAITING';
-    mb.phaseDurationMs = 0;
-    broadcastRoomState(room);
-    return;
-  }
-  mb.round = nextRound;
-  mb.phase = 'QUESTION';
-  mb.answers.clear();
-  mb.phaseDurationMs = MATH_QUESTION_MS;
-  mb.phaseDeadline = Date.now() + MATH_QUESTION_MS;
-  const roomId = room.id;
-  mb.phaseTimer = setTimeout(() => {
-    finalizeMathRound(roomId);
-  }, MATH_QUESTION_MS);
-  broadcastRoomState(room);
-}
+    const now = Date.now();
+    const dtSec = Math.min(0.05, Math.max(0.01, (now - latestRl.lastTickAt) / 1000));
+    latestRl.lastTickAt = now;
 
-function finalizeMathRound(roomId: string) {
-  const room = rooms.get(roomId);
-  const mb = room?.mathBlitz;
-  if (!room || !mb || mb.phase !== 'QUESTION') return;
-  clearMathTimer(room);
+    const i1 = latestRl.p1Id
+      ? latestRl.inputs.get(latestRl.p1Id) ?? EMPTY_ROCKET_INPUT
+      : EMPTY_ROCKET_INPUT;
+    const i2 = latestRl.p2Id
+      ? latestRl.inputs.get(latestRl.p2Id) ?? EMPTY_ROCKET_INPUT
+      : EMPTY_ROCKET_INPUT;
 
-  if (mb.round >= mb.maxRounds) {
-    mb.phase = 'FINISHED';
-    mb.phaseDurationMs = 0;
-    broadcastRoomState(room);
-    broadcastRoomList();
-    return;
-  }
+    const prevPhase = latestRl.match.phase;
+    stepRocketMatch(latestRl.match, i1, i2, dtSec);
 
-  mb.phase = 'ROUND_END';
-  mb.phaseDurationMs = MATH_ROUND_END_MS;
-  mb.phaseDeadline = Date.now() + MATH_ROUND_END_MS;
-  mb.phaseTimer = setTimeout(() => {
-    const latest = rooms.get(roomId);
-    if (latest?.mathBlitz && latest.mathBlitz.phase === 'ROUND_END') {
-      startMathRound(latest, latest.mathBlitz.round + 1);
+    if (latestRl.p1Id) {
+      const p1 = latest.players.get(latestRl.p1Id);
+      if (p1) p1.score = latestRl.match.score1;
     }
-  }, MATH_ROUND_END_MS);
+    if (latestRl.p2Id) {
+      const p2 = latest.players.get(latestRl.p2Id);
+      if (p2) p2.score = latestRl.match.score2;
+    }
+
+    broadcastRoomState(latest);
+
+    if (prevPhase !== 'FINISHED' && latestRl.match.phase === 'FINISHED') {
+      clearRocketTimer(latest);
+      broadcastRoomList();
+    }
+  }, ROCKET_TICK_MS);
+
   broadcastRoomState(room);
 }
 
@@ -1036,8 +960,7 @@ function clearRoomTimers(room: Room) {
   clearBlockBlastTimer(room);
   clearColorMatchTimer(room);
   clearMemoryFlipTimer(room);
-  clearMinesweeperTimer(room);
-  clearMathTimer(room);
+  clearRocketTimer(room);
   clear2048Timer(room);
 }
 
@@ -1109,17 +1032,13 @@ function removeClientFromCurrentRoom(ws: WebSocket) {
       clearMemoryFlipTimer(room);
       room.memoryOnline.phase = 'WAITING';
     }
-  } else if (room.gameType === 'minesweeper' && room.minesweeper) {
-    room.minesweeper.progress.delete(meta.clientId);
+  } else if (room.gameType === 'rocket_league' && room.rocketLeague) {
+    room.rocketLeague.inputs.delete(meta.clientId);
+    if (room.rocketLeague.p1Id === meta.clientId) room.rocketLeague.p1Id = null;
+    if (room.rocketLeague.p2Id === meta.clientId) room.rocketLeague.p2Id = null;
     if (room.playerOrder.length < 2) {
-      clearMinesweeperTimer(room);
-      room.minesweeper.phase = 'WAITING';
-    }
-  } else if (room.gameType === 'math_blitz' && room.mathBlitz) {
-    room.mathBlitz.answers.delete(meta.clientId);
-    if (room.playerOrder.length < 2) {
-      clearMathTimer(room);
-      room.mathBlitz.phase = 'WAITING';
+      clearRocketTimer(room);
+      room.rocketLeague.match = createRocketMatchState('WAITING');
     }
   } else if (room.gameType === '2048' && room.game2048) {
     room.game2048.progress.delete(meta.clientId);
@@ -1248,8 +1167,7 @@ async function startServer() {
           const hash = isPrivate && salt ? hashPasscode(passcode, salt) : null;
 
           const bbBoard = createEmptyBoard();
-          const minesSeed = Math.floor(Math.random() * 1_000_000_000) + 1;
-          const minesStart = findMinesweeperSafeStart(minesSeed);
+          const mcSeed = Math.floor(Math.random() * 1_000_000_000) + 1;
           const room: Room = {
             id: roomId,
             name: roomName,
@@ -1335,32 +1253,19 @@ async function startServer() {
                     flipTimer: null,
                   }
                 : null,
-            minesweeper:
-              gameType === 'minesweeper'
-                ? {
-                    phase: 'WAITING',
-                    seed: minesSeed,
-                    startRow: minesStart.row,
-                    startCol: minesStart.col,
-                    deadline: null,
-                    raceTimer: null,
-                    progress: new Map([[clientId, { revealed: 0, status: 'PLAYING', score: 0 }]]),
-                    winnerId: null,
-                  }
+            minecraft:
+              gameType === 'minecraft'
+                ? initMinecraftRoomState(mcSeed)
                 : null,
-            mathBlitz:
-              gameType === 'math_blitz'
+            rocketLeague:
+              gameType === 'rocket_league'
                 ? {
-                    phase: 'WAITING',
-                    round: 1,
-                    maxRounds: MATH_MAX_ROUNDS,
-                    questions: Array.from({ length: MATH_MAX_ROUNDS }, (_, i) =>
-                      generateMathQuestion(1 + Math.floor(i / 2))
-                    ),
-                    phaseDeadline: null,
-                    phaseDurationMs: 0,
-                    phaseTimer: null,
-                    answers: new Map(),
+                    match: createRocketMatchState('WAITING'),
+                    p1Id: clientId,
+                    p2Id: null,
+                    inputs: new Map(),
+                    tickTimer: null,
+                    lastTickAt: Date.now(),
                   }
                 : null,
             game2048:
@@ -1484,24 +1389,16 @@ async function startServer() {
             ) {
               room.memoryOnline.phase = 'PLAYING';
             }
-          } else if (room.gameType === 'minesweeper' && room.minesweeper) {
-            room.minesweeper.progress.set(clientId, {
-              revealed: 0,
-              status: 'PLAYING',
-              score: 0,
-            });
+          } else if (room.gameType === 'rocket_league' && room.rocketLeague) {
+            if (!room.rocketLeague.p1Id) room.rocketLeague.p1Id = clientId;
+            else if (!room.rocketLeague.p2Id) room.rocketLeague.p2Id = clientId;
             if (
               room.playerOrder.length >= 2 &&
-              room.minesweeper.phase === 'WAITING'
+              room.rocketLeague.p1Id &&
+              room.rocketLeague.p2Id &&
+              room.rocketLeague.match.phase === 'WAITING'
             ) {
-              startMinesweeperRace(room);
-            }
-          } else if (room.gameType === 'math_blitz' && room.mathBlitz) {
-            if (
-              room.playerOrder.length >= 2 &&
-              room.mathBlitz.phase === 'WAITING'
-            ) {
-              startMathRound(room, 1);
+              startRocketMatch(room);
             }
           } else if (room.gameType === '2048' && room.game2048) {
             room.game2048.progress.set(clientId, {
@@ -1854,84 +1751,88 @@ async function startServer() {
           break;
         }
 
-        case 'mines:progress': {
+        case 'mc:edit': {
           if (!meta.roomId) return;
           const room = rooms.get(meta.roomId);
-          const ms = room?.minesweeper;
-          if (!room || !ms || ms.phase !== 'PLAYING') return;
-          const totalSafe = MINE_GRID_SIZE * MINE_GRID_SIZE - MINE_COUNT;
-          const revealed =
-            typeof msg.revealed === 'number'
-              ? Math.max(0, Math.min(totalSafe, Math.floor(msg.revealed)))
-              : 0;
-          const st =
-            msg.status === 'WON' || msg.status === 'LOST'
-              ? msg.status
-              : 'PLAYING';
-          const bonus =
-            st === 'WON' && ms.deadline
-              ? 150 + Math.max(0, Math.ceil((ms.deadline - Date.now()) / 1000))
-              : 0;
-          const score = revealed * 10 + bonus;
-          ms.progress.set(clientId, { revealed, status: st, score });
-          const p = room.players.get(clientId);
-          if (p) p.score = score;
+          const mc = room?.minecraft;
+          if (!room || !mc) return;
+          const x = typeof msg.x === 'number' ? Math.floor(msg.x) : 999;
+          const y = typeof msg.y === 'number' ? Math.floor(msg.y) : 999;
+          const z = typeof msg.z === 'number' ? Math.floor(msg.z) : 999;
+          const blockId =
+            typeof msg.blockId === 'number' ? Math.floor(msg.blockId) : -1;
+          if (!isInsideWorld(x, y, z) || y <= 0 || y >= 31) return;
+          if (blockId < 0 || blockId > BlockId.WoolGreen) return;
 
-          if (st === 'WON' && !ms.winnerId) {
-            ms.winnerId = clientId;
-            ms.phase = 'FINISHED';
-            clearMinesweeperTimer(room);
-            broadcastRoomState(room);
-            broadcastRoomList();
-            return;
+          const existing = getBlock(mc.blocks, x, y, z);
+          let editsToApply: MinecraftEdit[];
+          if (existing === BlockId.TNT && blockId === BlockId.Air) {
+            editsToApply = computeTntExplosionEdits(mc.blocks, x, y, z);
+          } else {
+            editsToApply = [{ x, y, z, blockId }];
           }
-          const allLost = room.playerOrder.every(
-            (pid) => ms.progress.get(pid)?.status === 'LOST'
-          );
-          if (allLost) {
-            ms.phase = 'FINISHED';
-            clearMinesweeperTimer(room);
-            broadcastRoomState(room);
-            broadcastRoomList();
-            return;
+
+          const appliedAll: MinecraftEdit[] = [];
+          for (const ed of editsToApply) {
+            const res = applyWorldEdit(mc.blocks, ed);
+            for (const item of res) {
+              mc.edits.set(`${item.x},${item.y},${item.z}`, item);
+              appliedAll.push(item);
+            }
           }
-          broadcastRoomState(room);
+
+          if (appliedAll.length > 0) {
+            const p = room.players.get(clientId);
+            if (p && blockId === BlockId.Air) {
+              p.score += appliedAll.length;
+            }
+            broadcastToRoom(room, {
+              type: 'mc:edited',
+              actorId: clientId,
+              actorScore: p?.score ?? 0,
+              edits: appliedAll,
+            });
+          }
           break;
         }
 
-        case 'math:submit': {
+        case 'mc:pos': {
           if (!meta.roomId) return;
           const room = rooms.get(meta.roomId);
-          const mb = room?.mathBlitz;
-          if (!room || !mb || mb.phase !== 'QUESTION') return;
-          const round =
-            typeof msg.round === 'number' ? Math.floor(msg.round) : -1;
-          if (round !== mb.round || mb.answers.has(clientId)) return;
-          const optionIndex =
-            typeof msg.optionIndex === 'number'
-              ? Math.floor(msg.optionIndex)
-              : -1;
-          const q = mb.questions[mb.round - 1];
-          if (!q) return;
-          const correct = optionIndex === q.correctIndex;
-          const leftMs = mb.phaseDeadline
-            ? Math.max(0, mb.phaseDeadline - Date.now())
-            : 0;
-          const pointsEarned = correct
-            ? 100 + Math.round((leftMs / MATH_QUESTION_MS) * 50)
-            : 0;
-          mb.answers.set(clientId, { optionIndex, correct, pointsEarned });
-          const player = room.players.get(clientId);
-          if (player) player.score += pointsEarned;
-
-          const allAnswered = room.playerOrder.every((pid) =>
-            mb.answers.has(pid)
-          );
-          if (allAnswered) {
-            finalizeMathRound(room.id);
-          } else {
-            broadcastRoomState(room);
+          if (!room?.minecraft) return;
+          if (
+            typeof msg.x !== 'number' ||
+            typeof msg.y !== 'number' ||
+            typeof msg.z !== 'number' ||
+            typeof msg.yaw !== 'number' ||
+            typeof msg.pitch !== 'number'
+          ) {
+            return;
           }
+          const payload = {
+            type: 'mc:peer_pos',
+            clientId,
+            x: msg.x,
+            y: msg.y,
+            z: msg.z,
+            yaw: msg.yaw,
+            pitch: msg.pitch,
+          };
+          for (const pid of room.playerOrder) {
+            if (pid === clientId) continue;
+            const peerWs = clientSockets.get(pid);
+            if (peerWs) sendJson(peerWs, payload);
+          }
+          break;
+        }
+
+        case 'rocket:input': {
+          if (!meta.roomId) return;
+          const room = rooms.get(meta.roomId);
+          const rl = room?.rocketLeague;
+          if (!room || !rl || rl.match.phase !== 'PLAYING') return;
+          if (clientId !== rl.p1Id && clientId !== rl.p2Id) return;
+          rl.inputs.set(clientId, sanitizeRocketInput(msg));
           break;
         }
 
@@ -2030,23 +1931,13 @@ async function startServer() {
             room.memoryOnline.locked = false;
             room.memoryOnline.phase =
               room.playerOrder.length >= 2 ? 'PLAYING' : 'WAITING';
-          } else if (room.gameType === 'minesweeper' && room.minesweeper) {
-            startMinesweeperRace(room);
-            return;
-          } else if (room.gameType === 'math_blitz' && room.mathBlitz) {
+          } else if (room.gameType === 'minecraft' && room.minecraft) {
             for (const p of room.players.values()) p.score = 0;
-            room.mathBlitz.questions = Array.from(
-              { length: MATH_MAX_ROUNDS },
-              (_, i) => generateMathQuestion(1 + Math.floor(i / 2))
-            );
-            room.mathBlitz.answers.clear();
-            if (room.playerOrder.length >= 2) {
-              startMathRound(room, 1);
-              return;
-            } else {
-              room.mathBlitz.phase = 'WAITING';
-              room.mathBlitz.round = 1;
-            }
+            const nextSeed = Math.floor(Math.random() * 1_000_000_000) + 1;
+            room.minecraft = initMinecraftRoomState(nextSeed);
+          } else if (room.gameType === 'rocket_league' && room.rocketLeague) {
+            startRocketMatch(room);
+            return;
           } else if (room.gameType === '2048' && room.game2048) {
             start2048Race(room);
             return;

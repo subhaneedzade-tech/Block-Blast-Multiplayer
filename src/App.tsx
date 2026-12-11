@@ -20,11 +20,11 @@ import { ConfirmDialog } from './components/ConfirmDialog';
 import { Connect4Game } from './components/Connect4Game';
 import { Game2048 } from './components/Game2048';
 import { MainMenu } from './components/MainMenu';
-import { MathBlitzGame } from './components/MathBlitzGame';
 import { MemoryGame } from './components/MemoryGame';
-import { MinesweeperGame } from './components/MinesweeperGame';
+import { MinecraftGame } from './components/MinecraftGame';
 import { MoreGamesView } from './components/MoreGamesView';
 import { MultiplayerView } from './components/MultiplayerView';
+import { RocketLeagueGame } from './components/RocketLeagueGame';
 import { SettingsView } from './components/SettingsView';
 import { TicTacToeGame } from './components/TicTacToeGame';
 import {
@@ -70,8 +70,8 @@ type ScreenView =
   | 'TICTACTOE'
   | 'CONNECT4'
   | 'CHECKERS'
-  | 'MINESWEEPER'
-  | 'MATH_BLITZ';
+  | 'MINECRAFT'
+  | 'ROCKET_LEAGUE';
 type GameOverPhase = 'NONE' | 'FILLING' | 'MODAL';
 
 const MEMORY_MAX_LEVEL_KEY = 'blok_blast_memory_max_level_v1';
@@ -1120,6 +1120,193 @@ export default function App() {
   const isBlockBlastPlayScreen =
     screen === 'PLAYING' &&
     (!isMultiplayer || activeRoom?.gameType === 'block_blast');
+  const isSoloPlaying = isBlockBlastPlayScreen && !isMultiplayer;
+
+  // Draggable/detachable swimming physics for the top-center Single Player score
+  const soloScoreElRef = useRef<HTMLDivElement | null>(null);
+  const soloScoreBodyRef = useRef({
+    detached: false,
+    homeX: 0,
+    homeY: 0,
+    hw: 48,
+    hh: 24,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    swimDir: 1 as 1 | -1,
+    phase: 0.4,
+  });
+  const soloScoreDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    lastAt: number;
+    moved: boolean;
+    vx: number;
+    vy: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const body = soloScoreBodyRef.current;
+    const el = soloScoreElRef.current;
+    if (!isSoloPlaying) {
+      body.detached = false;
+      body.vx = 0;
+      body.vy = 0;
+      if (el) {
+        el.style.transform = '';
+        el.style.position = '';
+        el.style.zIndex = '';
+      }
+      return;
+    }
+
+    const clampNum = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+    const detachScore = () => {
+      const node = soloScoreElRef.current;
+      if (!node || body.detached) return;
+      const rect = node.getBoundingClientRect();
+      body.homeX = rect.left + rect.width / 2;
+      body.homeY = rect.top + rect.height / 2;
+      body.hw = Math.max(30, rect.width / 2);
+      body.hh = Math.max(18, rect.height / 2);
+      body.x = body.homeX;
+      body.y = body.homeY;
+      body.vx = 0;
+      body.vy = 0;
+      body.detached = true;
+      node.style.position = 'relative';
+      node.style.zIndex = '40';
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const drag = soloScoreDragRef.current;
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) {
+        return;
+      }
+      if (!drag.moved) {
+        drag.moved = true;
+        detachScore();
+      }
+      const now = performance.now();
+      const dt = Math.max(0.004, (now - drag.lastAt) / 1000);
+      const dxStep = e.clientX - drag.lastX;
+      const dyStep = e.clientY - drag.lastY;
+      drag.vx = drag.vx * 0.45 + clampNum(dxStep / dt, -680, 680) * 0.55;
+      drag.vy = drag.vy * 0.45 + clampNum(dyStep / dt, -680, 680) * 0.55;
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+      drag.lastAt = now;
+
+      const vw = Math.max(320, window.innerWidth);
+      const vh = Math.max(480, window.innerHeight);
+      const padX = Math.min(body.hw, vw * 0.35);
+      const padY = Math.min(body.hh, vh * 0.35);
+      body.x = clampNum(body.x + dxStep, padX + 8, vw - padX - 8);
+      body.y = clampNum(body.y + dyStep, padY + 8, vh - padY - 8);
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      const drag = soloScoreDragRef.current;
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      if (drag.moved) {
+        body.vx = clampNum(drag.vx * 0.78, -560, 560);
+        body.vy = clampNum(drag.vy * 0.78, -560, 560);
+        if (Math.abs(drag.vx) > 20) {
+          body.swimDir = drag.vx > 0 ? 1 : -1;
+        }
+      }
+      soloScoreDragRef.current = null;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (soloScoreDragRef.current?.moved) e.preventDefault();
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const node = soloScoreElRef.current;
+      if (node && body.detached) {
+        const isGrabbed = Boolean(soloScoreDragRef.current?.moved);
+        const vw = Math.max(320, window.innerWidth);
+        const vh = Math.max(480, window.innerHeight);
+        if (!isGrabbed) {
+          const damping = Math.exp(-1.9 * dt);
+          body.vx *= damping;
+          body.vy *= damping;
+          body.x += (body.swimDir * 18 + body.vx) * dt;
+          body.y += body.vy * dt;
+
+          const padX = Math.min(body.hw, vw * 0.35);
+          const padY = Math.min(body.hh, vh * 0.35);
+          if (body.x <= padX + 8) {
+            body.x = padX + 8;
+            body.swimDir = 1;
+            body.vx = Math.abs(body.vx) * 0.65;
+          } else if (body.x >= vw - padX - 8) {
+            body.x = vw - padX - 8;
+            body.swimDir = -1;
+            body.vx = -Math.abs(body.vx) * 0.65;
+          }
+          if (body.y <= padY + 8) {
+            body.y = padY + 8;
+            body.vy = Math.abs(body.vy) * 0.65;
+          } else if (body.y >= vh - padY - 8) {
+            body.y = vh - padY - 8;
+            body.vy = -Math.abs(body.vy) * 0.65;
+          }
+        }
+        const tSec = now / 1000;
+        const bobY = isGrabbed ? 0 : Math.sin(tSec * 0.8 + body.phase) * 9;
+        const rot = isGrabbed
+          ? clampNum(body.vx * 0.03, -8, 8)
+          : Math.sin(tSec * 0.56 + body.phase) * 4.5 + clampNum(body.vx * 0.025, -10, 10);
+        const dx = body.x - body.homeX;
+        const dy = body.y + bobY - body.homeY;
+        const scale = isGrabbed ? 1.06 : 1;
+        node.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale})`;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [isSoloPlaying]);
+
+  const handleSoloScorePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    soloScoreDragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      lastAt: performance.now(),
+      moved: false,
+      vx: 0,
+      vy: 0,
+    };
+  }, []);
+
   const backdropStage = isBlockBlastPlayScreen ? activeStage : THEME_STAGES[0];
   const colorShiftOffset = settings.shiftColorsOnClear ? effectiveStageIndex : 0;
   const targetScoreVal = isMultiplayer ? currentPlayer?.score ?? 0 : snapshot.score;
@@ -1175,8 +1362,8 @@ export default function App() {
           onSelectTicTacToe={() => setScreen('TICTACTOE')}
           onSelectConnect4={() => setScreen('CONNECT4')}
           onSelectCheckers={() => setScreen('CHECKERS')}
-          onSelectMinesweeper={() => setScreen('MINESWEEPER')}
-          onSelectMathBlitz={() => setScreen('MATH_BLITZ')}
+          onSelectMinecraft={() => setScreen('MINECRAFT')}
+          onSelectRocketLeague={() => setScreen('ROCKET_LEAGUE')}
           onBack={() => setScreen('MENU')}
         />
       )}
@@ -1263,8 +1450,8 @@ export default function App() {
         />
       )}
 
-      {screen === 'MINESWEEPER' && (
-        <MinesweeperGame
+      {screen === 'MINECRAFT' && (
+        <MinecraftGame
           t={t}
           soundEnabled={settings.soundEnabled}
           onToggleSound={toggleSound}
@@ -1272,8 +1459,8 @@ export default function App() {
         />
       )}
 
-      {screen === 'MATH_BLITZ' && (
-        <MathBlitzGame
+      {screen === 'ROCKET_LEAGUE' && (
+        <RocketLeagueGame
           t={t}
           soundEnabled={settings.soundEnabled}
           onToggleSound={toggleSound}
@@ -1461,16 +1648,17 @@ export default function App() {
 
       {screen === 'PLAYING' &&
         isMultiplayer &&
-        activeRoom?.gameType === 'minesweeper' && (
-          <MinesweeperGame
+        activeRoom?.gameType === 'minecraft' && (
+          <MinecraftGame
             t={t}
             soundEnabled={settings.soundEnabled}
             onToggleSound={toggleSound}
             onBack={() => setScreen('MENU')}
             onlineRoom={activeRoom}
             clientId={roomClient.clientId}
-            serverOffsetMs={roomClient.serverOffsetMs}
-            onSendProgress={roomClient.sendMinesweeperProgress}
+            onSendEdit={roomClient.sendMinecraftEdit}
+            onSendPos={roomClient.sendMinecraftPos}
+            onSubscribeEvents={roomClient.subscribeMinecraftEvents}
             onRestartRoom={roomClient.restartRoomMatch}
             onLeaveRoom={() => {
               roomClient.leaveRoom();
@@ -1481,16 +1669,15 @@ export default function App() {
 
       {screen === 'PLAYING' &&
         isMultiplayer &&
-        activeRoom?.gameType === 'math_blitz' && (
-          <MathBlitzGame
+        activeRoom?.gameType === 'rocket_league' && (
+          <RocketLeagueGame
             t={t}
             soundEnabled={settings.soundEnabled}
             onToggleSound={toggleSound}
             onBack={() => setScreen('MENU')}
             onlineRoom={activeRoom}
             clientId={roomClient.clientId}
-            serverOffsetMs={roomClient.serverOffsetMs}
-            onSendAnswer={roomClient.sendMathSubmit}
+            onSendRocketInput={roomClient.sendRocketInput}
             onRestartRoom={roomClient.restartRoomMatch}
             onLeaveRoom={() => {
               roomClient.leaveRoom();
@@ -1515,14 +1702,27 @@ export default function App() {
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_0_#131C33] whitespace-nowrap truncate flex items-baseline gap-1.5">
-                <span>{t.appTitle}</span>
-                {isMultiplayer && (
+              {isMultiplayer ? (
+                <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_0_#131C33] whitespace-nowrap truncate flex items-baseline gap-1.5">
+                  <span>{t.appTitle}</span>
                   <span className="text-[0.52em] font-extrabold tracking-normal text-[#FFD22E] drop-shadow-[0_2px_0_#131C33]">
                     Multiplayer
                   </span>
-                )}
-              </h1>
+                </h1>
+              ) : (
+                <div
+                  aria-label={t.bestScore}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 text-white drop-shadow-[0_2px_0_#131C33] shrink-0"
+                >
+                  <Trophy className="w-4.5 h-4.5 text-[#FFD22E] shrink-0" />
+                  <span className="text-[11px] font-extrabold text-blue-100 hidden sm:inline">
+                    {t.bestScore}:
+                  </span>
+                  <span className="font-display text-base sm:text-lg font-black tabular-nums leading-none">
+                    {rollingSecondaryScore.display}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
@@ -1546,7 +1746,7 @@ export default function App() {
                 {settings.soundEnabled ? (
                   <Volume2 className="w-5 h-5" />
                 ) : (
-                  <VolumeX className="w-5 h-5 text-slate-400" />
+                  <VolumeX className="w-5 h-5 text-slate-700" />
                 )}
               </button>
 
@@ -1569,67 +1769,95 @@ export default function App() {
             </div>
           </header>
 
-          {/* Pop-Art Cream HUD: Score & Best/Team Score Cards */}
-          <section
-            aria-label={t.score}
-            className="grid grid-cols-2 gap-2.5 shrink-0"
-          >
-            <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between">
-              <div>
-                <div className="text-[11px] font-extrabold text-slate-600">
-                  {t.score}
-                </div>
+          {/* Single Player: Bare Top-Center Draggable Floating Score (no white card) */}
+          {!isMultiplayer ? (
+            <section
+              aria-label={t.score}
+              className="relative flex flex-col items-center justify-center shrink-0 min-h-[54px]"
+            >
+              <div
+                ref={soloScoreElRef}
+                data-no-bg-drag="true"
+                onPointerDown={handleSoloScorePointerDown}
+                className="inline-flex flex-col items-center cursor-grab active:cursor-grabbing select-none touch-none px-4 py-0.5"
+              >
                 <div
-                  className={`font-display text-2xl sm:text-3xl font-extrabold text-[#131C33] tabular-nums leading-tight origin-left ${
+                  className={`font-display text-4xl sm:text-5xl font-black tracking-tight text-white drop-shadow-[0_4px_0_#131C33] tabular-nums leading-none ${
                     rollingScore.bumping ? 'animate-score-bump' : ''
                   }`}
                 >
                   {rollingScore.display}
                 </div>
+                {snapshot.combo > 1 && (
+                  <div className="font-display text-sm font-extrabold text-[#FFD22E] drop-shadow-[0_2px_0_#131C33] tabular-nums mt-0.5">
+                    {t.combo} x{snapshot.combo}
+                  </div>
+                )}
               </div>
-              {(isMultiplayer ? activeRoom!.combo : snapshot.combo) > 1 ? (
-                <div className="text-right">
-                  <div className="text-[10px] font-bold text-slate-500">
-                    {t.combo}
+            </section>
+          ) : (
+            /* Multiplayer: Score & Team Score Cards */
+            <section
+              aria-label={t.score}
+              className="grid grid-cols-2 gap-2.5 shrink-0"
+            >
+              <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between">
+                <div>
+                  <div className="text-[11px] font-extrabold text-slate-700">
+                    {t.score}
                   </div>
-                  <div className="font-display text-lg font-extrabold tabular-nums leading-tight text-[#D62E22]">
-                    x{isMultiplayer ? activeRoom!.combo : snapshot.combo}
-                  </div>
-                </div>
-              ) : (
-                <div className="text-right">
-                  <div className="text-[10px] font-bold text-slate-500">
-                    {t.colorLabel}
-                  </div>
-                  <div className="text-xs font-extrabold text-[#131C33] flex items-center justify-end gap-1.5">
-                    <span
-                      className="w-3 h-3 rounded-full inline-block border border-[#131C33]"
-                      style={{ backgroundColor: activeStage.blockBg }}
-                    />
-                    <span>{activeStageName}</span>
+                  <div
+                    className={`font-display text-2xl sm:text-3xl font-extrabold text-[#131C33] tabular-nums leading-tight origin-left ${
+                      rollingScore.bumping ? 'animate-score-bump' : ''
+                    }`}
+                  >
+                    {rollingScore.display}
                   </div>
                 </div>
-              )}
-            </div>
+                {activeRoom!.combo > 1 ? (
+                  <div className="text-right">
+                    <div className="text-[10px] font-bold text-slate-700">
+                      {t.combo}
+                    </div>
+                    <div className="font-display text-lg font-extrabold tabular-nums leading-tight text-[#D62E22]">
+                      x{activeRoom!.combo}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-right">
+                    <div className="text-[10px] font-bold text-slate-700">
+                      {t.colorLabel}
+                    </div>
+                    <div className="text-xs font-extrabold text-[#131C33] flex items-center justify-end gap-1.5">
+                      <span
+                        className="w-3 h-3 rounded-full inline-block border border-[#131C33]"
+                        style={{ backgroundColor: activeStage.blockBg }}
+                      />
+                      <span>{activeStageName}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
 
-            <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between">
-              <div>
-                <div className="text-[11px] font-extrabold text-slate-600">
-                  {isMultiplayer ? t.teamScore : t.bestScore}
+              <div className="bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] rounded-2xl px-4 py-2.5 flex items-center justify-between">
+                <div>
+                  <div className="text-[11px] font-extrabold text-slate-700">
+                    {t.teamScore}
+                  </div>
+                  <div
+                    className={`font-display text-2xl sm:text-3xl font-extrabold text-[#131C33] tabular-nums leading-tight origin-left ${
+                      rollingSecondaryScore.bumping ? 'animate-score-bump' : ''
+                    }`}
+                  >
+                    {rollingSecondaryScore.display}
+                  </div>
                 </div>
-                <div
-                  className={`font-display text-2xl sm:text-3xl font-extrabold text-[#131C33] tabular-nums leading-tight origin-left ${
-                    rollingSecondaryScore.bumping ? 'animate-score-bump' : ''
-                  }`}
-                >
-                  {rollingSecondaryScore.display}
+                <div className="w-9 h-9 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center shrink-0">
+                  <Trophy className="w-4.5 h-4.5 text-[#131C33]" />
                 </div>
               </div>
-              <div className="w-9 h-9 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center shrink-0">
-                <Trophy className="w-4.5 h-4.5 text-[#131C33]" />
-              </div>
-            </div>
-          </section>
+            </section>
+          )}
 
           {/* Multiplayer Turn + 15s Timer + Queue Strip */}
           {isMultiplayer && activeRoom && (
@@ -1643,12 +1871,12 @@ export default function App() {
                   <span className="font-display text-xs font-extrabold text-[#131C33] truncate">
                     {activeRoom.name}
                   </span>
-                  <span className="text-slate-400" aria-hidden="true">
+                  <span className="text-slate-600" aria-hidden="true">
                     ·
                   </span>
                   <span
                     className={`text-xs font-extrabold truncate ${
-                      isMyTurn ? 'text-[#159E42]' : 'text-slate-600'
+                      isMyTurn ? 'text-[#159E42]' : 'text-slate-700'
                     }`}
                   >
                     {activeRoom.players.length < 2
@@ -1728,7 +1956,7 @@ export default function App() {
                           ? 'bg-[#8CEFA9] border-[#131C33] text-[#131C33]'
                           : isMe
                           ? 'bg-[#FFFDF5] border-[#131C33] text-[#131C33]'
-                          : 'bg-slate-100 border-slate-300 text-slate-600'
+                          : 'bg-slate-100 border-slate-300 text-slate-700'
                       }`}
                     >
                       <span className="truncate font-bold">
@@ -1759,11 +1987,20 @@ export default function App() {
                   ? 'w-[min(86vw,38dvh,390px)] sm:w-[min(90vw,420px)]'
                   : 'w-[min(88vw,47dvh,410px)] sm:w-[min(90vw,420px)]'
               }`}
-              style={{
-                backgroundColor: '#131C33',
-                boxShadow:
-                  '0 0 28px rgba(6, 214, 250, 0.35), 0 6px 0 #0B1120',
-              }}
+              style={
+                isMultiplayer
+                  ? {
+                      backgroundColor: '#131C33',
+                      boxShadow:
+                        '0 0 28px rgba(6, 214, 250, 0.35), 0 6px 0 #0B1120',
+                    }
+                  : {
+                      backgroundColor: '#FFFFFF',
+                      borderColor: '#131C33',
+                      boxShadow:
+                        '0 8px 28px rgba(11, 17, 32, 0.25), 0 6px 0 #131C33',
+                    }
+              }
             >
               <div className="grid grid-cols-8 grid-rows-8 gap-1 sm:gap-1.5 w-full h-full">
                 {displayedBoard.map((rowArr, r) =>
@@ -1785,11 +2022,17 @@ export default function App() {
                           !isGhost &&
                           !isRemoteGhost &&
                           !isGameOverFilled
-                            ? {
-                                backgroundColor: '#1B2747',
-                                boxShadow:
-                                  'inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(11, 17, 32, 0.5)',
-                              }
+                            ? isMultiplayer
+                              ? {
+                                  backgroundColor: '#1B2747',
+                                  boxShadow:
+                                    'inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(11, 17, 32, 0.5)',
+                                }
+                              : {
+                                  backgroundColor: '#E9EFF8',
+                                  boxShadow:
+                                    'inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(19, 28, 51, 0.1), 0 0 0 1px rgba(19, 28, 51, 0.08)',
+                                }
                             : undefined
                         }
                       >
@@ -1803,9 +2046,15 @@ export default function App() {
                             <div
                               className="absolute inset-0 rounded-[6px] pointer-events-none animate-clear-slot-shimmer"
                               style={{
-                                backgroundColor: '#FFFDF5',
-                                opacity: 0.34,
-                                boxShadow: `inset 0 0 0 1.5px ${activePieceColorStyle.topBevel}`,
+                                backgroundColor: isMultiplayer
+                                  ? '#FFFDF5'
+                                  : activePieceColorStyle.blockBg,
+                                opacity: isMultiplayer ? 0.34 : 0.36,
+                                boxShadow: `inset 0 0 0 1.5px ${
+                                  isMultiplayer
+                                    ? activePieceColorStyle.topBevel
+                                    : activePieceColorStyle.bottomBevel
+                                }`,
                               }}
                             />
                           )}
@@ -1818,6 +2067,7 @@ export default function App() {
                             material={settings.materialTheme}
                             highlightClear={willClear}
                             justPlaced={justPlaced}
+                            onLightBoard={!isMultiplayer}
                           />
                         )}
                         {cellColor === 0 && isGameOverFilled && (
@@ -1827,6 +2077,7 @@ export default function App() {
                             stage={activeStage}
                             material={settings.materialTheme}
                             justPlaced
+                            onLightBoard={!isMultiplayer}
                           />
                         )}
                         {cellColor === 0 &&
@@ -1840,6 +2091,7 @@ export default function App() {
                               material={settings.materialTheme}
                               ghost
                               highlightClear={willClear}
+                              onLightBoard={!isMultiplayer}
                             />
                           )}
                         {cellColor === 0 &&
@@ -1879,6 +2131,7 @@ export default function App() {
                         clearDelayMs={tile.delayMs}
                         clearScatter={tile.scatter}
                         highlightClear
+                        onLightBoard={!isMultiplayer}
                       />
                     </div>
                   ))}
@@ -1942,7 +2195,7 @@ export default function App() {
               {displayedGameOver && gameOverPhase === 'MODAL' && (
                 <div className="absolute inset-0 z-30 rounded-[13px] bg-[#0B1120]/78 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
                   <div className="w-full max-w-[290px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_6px_0_#131C33]">
-                    <div className="text-xs font-bold text-slate-500 mb-1">
+                    <div className="text-xs font-bold text-slate-700 mb-1">
                       {t.noMovesLeft}
                     </div>
                     <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#131C33] mb-4">
@@ -1951,7 +2204,7 @@ export default function App() {
 
                     <div className="grid grid-cols-2 gap-2.5 mb-4">
                       <div className="bg-slate-100 border-2 border-[#131C33] rounded-xl py-2.5 px-2">
-                        <div className="text-[11px] font-bold text-slate-600">
+                        <div className="text-[11px] font-bold text-slate-700">
                           {isMultiplayer ? t.teamScore : t.score}
                         </div>
                         <div className="font-display text-2xl font-extrabold text-[#131C33] tabular-nums">
@@ -1959,7 +2212,7 @@ export default function App() {
                         </div>
                       </div>
                       <div className="bg-slate-100 border-2 border-[#131C33] rounded-xl py-2.5 px-2">
-                        <div className="text-[11px] font-bold text-slate-600">
+                        <div className="text-[11px] font-bold text-slate-700">
                           {t.clearedLines}
                         </div>
                         <div className="font-display text-2xl font-extrabold text-[#159E42] tabular-nums">
@@ -1972,7 +2225,7 @@ export default function App() {
 
                     {isMultiplayer && activeRoom && (
                       <div className="mb-4 bg-slate-100 border-2 border-[#131C33] rounded-xl p-2.5 text-left space-y-1">
-                        <div className="text-[11px] font-bold text-slate-600">
+                        <div className="text-[11px] font-bold text-slate-700">
                           {activeRoom.name} · {t.ranking}
                         </div>
                         {[...activeRoom.players]
@@ -2002,7 +2255,7 @@ export default function App() {
                         {isMultiplayer ? t.restartForAll : t.playAgain}
                       </button>
                     ) : (
-                      <div className="text-xs font-bold text-slate-600">
+                      <div className="text-xs font-bold text-slate-700">
                         {t.waitingForHost}
                       </div>
                     )}
