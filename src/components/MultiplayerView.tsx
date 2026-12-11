@@ -1,6 +1,5 @@
 import {
   ArrowLeft,
-  Box,
   ChevronRight,
   CircleDot,
   Crown,
@@ -91,12 +90,6 @@ function getGameMeta(gameType: RoomGameType, t: Translations) {
         label: t.checkersTitle,
         Icon: Disc,
         iconClass: 'text-[#EA580C]',
-      };
-    case 'minecraft':
-      return {
-        label: t.mcTitle,
-        Icon: Box,
-        iconClass: 'text-[#16A34A]',
       };
     case 'rocket_league':
       return {
@@ -244,7 +237,6 @@ export function MultiplayerView({
     { id: 'tictactoe', label: t.tttTitle, Icon: Grid3X3, iconClass: 'text-[#2563EB]' },
     { id: 'connect4', label: t.c4Title, Icon: CircleDot, iconClass: 'text-[#E11D48]' },
     { id: 'checkers', label: t.checkersTitle, Icon: Disc, iconClass: 'text-[#EA580C]' },
-    { id: 'minecraft', label: t.mcTitle, Icon: Box, iconClass: 'text-[#16A34A]' },
     { id: 'rocket_league', label: t.rocketTitle, Icon: Rocket, iconClass: 'text-[#0284C7]' },
     { id: 'memory', label: t.memoryTitle, Icon: Layers, iconClass: 'text-[#16A34A]' },
     { id: 'color_match', label: t.colorMatchTitle, Icon: Palette, iconClass: 'text-[#E11D48]' },
@@ -265,7 +257,10 @@ export function MultiplayerView({
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-2xl font-extrabold text-white drop-shadow-[0_2px_0_#131C33] truncate">
+              <h1
+                style={{ textShadow: '0 2px 0 #131C33' }}
+                className="font-display text-2xl font-extrabold text-white truncate"
+              >
                 {step === 'CREATE'
                   ? t.createRoomBtn
                   : step === 'SEARCH'

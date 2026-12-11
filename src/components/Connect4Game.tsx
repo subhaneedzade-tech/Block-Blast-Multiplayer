@@ -371,7 +371,7 @@ export function Connect4Game({
             </div>
 
             {isTerminal && showEndModal && !inspectingBoard && (
-              <div className="absolute inset-0 z-20 rounded-3xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+              <div className="absolute inset-0 z-20 rounded-3xl bg-[#0B1120]/82 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
                 <div className="w-full max-w-[260px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
                   <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mb-2 shadow-[0_2px_0_#131C33]">
                     <Crown className="w-6 h-6 text-[#131C33]" />

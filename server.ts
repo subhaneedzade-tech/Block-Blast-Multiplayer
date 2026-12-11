@@ -46,15 +46,6 @@ import {
   createTicTacToeState,
 } from './src/game/miniGamesCore.js';
 import {
-  BlockId,
-  type MinecraftEdit,
-  applyWorldEdit,
-  computeTntExplosionEdits,
-  createMinecraftWorldData,
-  getBlock,
-  isInsideWorld,
-} from './src/game/minecraftCore.js';
-import {
   EMPTY_ROCKET_INPUT,
   type RocketInput,
   type RocketMatchState,
@@ -83,7 +74,6 @@ export type RoomGameType =
   | 'tictactoe'
   | 'connect4'
   | 'checkers'
-  | 'minecraft'
   | 'rocket_league';
 
 interface PlayerState {
@@ -164,12 +154,6 @@ interface MemoryOnlineRoomState {
   flipTimer: NodeJS.Timeout | null;
 }
 
-interface MinecraftRoomState {
-  seed: number;
-  blocks: Uint8Array;
-  edits: Map<string, MinecraftEdit>;
-}
-
 interface RocketLeagueRoomState {
   match: RocketMatchState;
   p1Id: string | null;
@@ -211,7 +195,6 @@ interface Room {
   connect4: Connect4RoomState | null;
   checkers: CheckersRoomState | null;
   memoryOnline: MemoryOnlineRoomState | null;
-  minecraft: MinecraftRoomState | null;
   rocketLeague: RocketLeagueRoomState | null;
   game2048: Game2048RoomState | null;
 }
@@ -245,7 +228,6 @@ const VALID_GAME_TYPES: ReadonlySet<string> = new Set([
   'tictactoe',
   'connect4',
   'checkers',
-  'minecraft',
   'rocket_league',
 ]);
 
@@ -357,7 +339,6 @@ function serializeRoomDetail(room: Room) {
     cm && (cm.phase === 'RESULT' || cm.phase === 'FINISHED');
 
   const mem = room.memoryOnline;
-  const mc = room.minecraft;
   const rl = room.rocketLeague;
   const g2048 = room.game2048;
 
@@ -459,13 +440,6 @@ function serializeRoomDetail(room: Room) {
               ? room.playerOrder[mem.turnIndex % room.playerOrder.length]
               : null,
           locked: mem.locked,
-        }
-      : null,
-    // Minecraft 3D Sandbox
-    minecraft: mc
-      ? {
-          seed: mc.seed,
-          edits: Array.from(mc.edits.values()),
         }
       : null,
     // Rocket League
@@ -859,15 +833,6 @@ function clear2048Timer(room: Room) {
   if (room.game2048) room.game2048.deadline = null;
 }
 
-function initMinecraftRoomState(seed: number): MinecraftRoomState {
-  const data = createMinecraftWorldData(seed);
-  return {
-    seed,
-    blocks: data.blocks,
-    edits: new Map(),
-  };
-}
-
 function startRocketMatch(room: Room) {
   const rl = room.rocketLeague;
   if (!rl) return;
@@ -1167,7 +1132,6 @@ async function startServer() {
           const hash = isPrivate && salt ? hashPasscode(passcode, salt) : null;
 
           const bbBoard = createEmptyBoard();
-          const mcSeed = Math.floor(Math.random() * 1_000_000_000) + 1;
           const room: Room = {
             id: roomId,
             name: roomName,
@@ -1252,10 +1216,6 @@ async function startServer() {
                     locked: false,
                     flipTimer: null,
                   }
-                : null,
-            minecraft:
-              gameType === 'minecraft'
-                ? initMinecraftRoomState(mcSeed)
                 : null,
             rocketLeague:
               gameType === 'rocket_league'
@@ -1751,81 +1711,6 @@ async function startServer() {
           break;
         }
 
-        case 'mc:edit': {
-          if (!meta.roomId) return;
-          const room = rooms.get(meta.roomId);
-          const mc = room?.minecraft;
-          if (!room || !mc) return;
-          const x = typeof msg.x === 'number' ? Math.floor(msg.x) : 999;
-          const y = typeof msg.y === 'number' ? Math.floor(msg.y) : 999;
-          const z = typeof msg.z === 'number' ? Math.floor(msg.z) : 999;
-          const blockId =
-            typeof msg.blockId === 'number' ? Math.floor(msg.blockId) : -1;
-          if (!isInsideWorld(x, y, z) || y <= 0 || y >= 31) return;
-          if (blockId < 0 || blockId > BlockId.WoolGreen) return;
-
-          const existing = getBlock(mc.blocks, x, y, z);
-          let editsToApply: MinecraftEdit[];
-          if (existing === BlockId.TNT && blockId === BlockId.Air) {
-            editsToApply = computeTntExplosionEdits(mc.blocks, x, y, z);
-          } else {
-            editsToApply = [{ x, y, z, blockId }];
-          }
-
-          const appliedAll: MinecraftEdit[] = [];
-          for (const ed of editsToApply) {
-            const res = applyWorldEdit(mc.blocks, ed);
-            for (const item of res) {
-              mc.edits.set(`${item.x},${item.y},${item.z}`, item);
-              appliedAll.push(item);
-            }
-          }
-
-          if (appliedAll.length > 0) {
-            const p = room.players.get(clientId);
-            if (p && blockId === BlockId.Air) {
-              p.score += appliedAll.length;
-            }
-            broadcastToRoom(room, {
-              type: 'mc:edited',
-              actorId: clientId,
-              actorScore: p?.score ?? 0,
-              edits: appliedAll,
-            });
-          }
-          break;
-        }
-
-        case 'mc:pos': {
-          if (!meta.roomId) return;
-          const room = rooms.get(meta.roomId);
-          if (!room?.minecraft) return;
-          if (
-            typeof msg.x !== 'number' ||
-            typeof msg.y !== 'number' ||
-            typeof msg.z !== 'number' ||
-            typeof msg.yaw !== 'number' ||
-            typeof msg.pitch !== 'number'
-          ) {
-            return;
-          }
-          const payload = {
-            type: 'mc:peer_pos',
-            clientId,
-            x: msg.x,
-            y: msg.y,
-            z: msg.z,
-            yaw: msg.yaw,
-            pitch: msg.pitch,
-          };
-          for (const pid of room.playerOrder) {
-            if (pid === clientId) continue;
-            const peerWs = clientSockets.get(pid);
-            if (peerWs) sendJson(peerWs, payload);
-          }
-          break;
-        }
-
         case 'rocket:input': {
           if (!meta.roomId) return;
           const room = rooms.get(meta.roomId);
@@ -1931,10 +1816,6 @@ async function startServer() {
             room.memoryOnline.locked = false;
             room.memoryOnline.phase =
               room.playerOrder.length >= 2 ? 'PLAYING' : 'WAITING';
-          } else if (room.gameType === 'minecraft' && room.minecraft) {
-            for (const p of room.players.values()) p.score = 0;
-            const nextSeed = Math.floor(Math.random() * 1_000_000_000) + 1;
-            room.minecraft = initMinecraftRoomState(nextSeed);
           } else if (room.gameType === 'rocket_league' && room.rocketLeague) {
             startRocketMatch(room);
             return;

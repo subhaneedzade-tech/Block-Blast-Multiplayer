@@ -1244,7 +1244,7 @@ export function RocketLeagueGame({
 
             {/* Online Waiting Overlay */}
             {isOnline && hud.phase === 'WAITING' && (
-              <div className="absolute inset-0 z-20 bg-[#0B1120]/75 backdrop-blur-xs flex items-center justify-center p-5 text-center">
+              <div className="absolute inset-0 z-20 bg-[#0B1120]/82 flex items-center justify-center p-5 text-center">
                 <div className="w-full max-w-[270px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_6px_0_#131C33] space-y-2">
                   <div className="font-display text-lg font-extrabold text-[#131C33]">
                     {t.waitingFriend}
@@ -1269,7 +1269,7 @@ export function RocketLeagueGame({
 
             {/* Match Finished Modal */}
             {hud.phase === 'FINISHED' && (
-              <div className="absolute inset-0 z-30 bg-[#0B1120]/78 backdrop-blur-xs flex items-center justify-center p-5 text-center animate-modal-enter">
+              <div className="absolute inset-0 z-30 bg-[#0B1120]/84 flex items-center justify-center p-5 text-center animate-modal-enter">
                 <div className="w-full max-w-[280px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] space-y-4">
                   <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mx-auto shadow-[0_2px_0_#131C33]">
                     <Crown className="w-6 h-6 text-[#131C33]" />

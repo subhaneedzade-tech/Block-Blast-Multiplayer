@@ -721,7 +721,7 @@ export function ChessGame({
                       'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
                   }}
                 >
-                  <div className="w-[84%] h-[84%] drop-shadow-[0_6px_10px_rgba(11,17,32,0.38)]">
+                  <div className="w-[84%] h-[84%]">
                     <ChessPieceSvg type={sp.piece.type} color={sp.piece.color} />
                   </div>
                 </div>
@@ -731,7 +731,7 @@ export function ChessGame({
 
           {/* Pawn Promotion Picker Modal */}
           {pendingPromotion && (
-            <div className="absolute inset-0 z-30 bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-4">
+            <div className="absolute inset-0 z-30 bg-[#0B1120]/82 flex flex-col items-center justify-center p-4">
               <div className="rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] text-center">
                 <div className="text-sm font-display font-black text-[#131C33] mb-4">
                   {t.chessPromoteTitle}
@@ -760,7 +760,7 @@ export function ChessGame({
 
           {/* Checkmate / Stalemate / Draw Overlay */}
           {isTerminal && showEndModal && !inspectingBoard && (
-            <div className="absolute inset-0 z-30 bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+            <div className="absolute inset-0 z-30 bg-[#0B1120]/82 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
               <div className="w-full max-w-[270px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
                 <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mb-2.5 shadow-[0_2px_0_#131C33]">
                   <Crown className="w-6 h-6 text-[#131C33]" />

@@ -4,7 +4,6 @@ export type MoreGameAvatarId =
   | 'ttt'
   | 'c4'
   | 'checkers'
-  | 'minecraft'
   | 'rocket'
   | 'memory'
   | 'color';
@@ -149,46 +148,6 @@ export function MoreGameAvatar({ game }: MoreGameAvatarProps) {
             <ellipse cx="20" cy="46.5" rx="9" ry="7.5" fill="#D9A300" stroke="#0B1120" strokeWidth="2.2" />
             <circle cx="20" cy="42.5" r="8.8" fill="#FFD22E" stroke="#0B1120" strokeWidth="2.2" />
             <path d="M16 44.5 L15.5 39.5 L18 41.5 L20 38.5 L22 41.5 L24.5 39.5 L24 44.5 Z" fill="#131C33" />
-          </g>
-        )}
-
-        {game === 'minecraft' && (
-          <g>
-            {/* Isometric Minecraft Grass Block */}
-            <polygon
-              points="32,10 52,21 32,32 12,21"
-              fill="#5EB846"
-              stroke="#0B1120"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            <polygon
-              points="12,21 32,32 32,54 12,43"
-              fill="#8B5A3C"
-              stroke="#0B1120"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            <polygon
-              points="32,32 52,21 52,43 32,54"
-              fill="#6E462C"
-              stroke="#0B1120"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            {/* Grass overhang edge */}
-            <polygon
-              points="12,21 32,32 32,39 27,36 23,38 18,34 12,30"
-              fill="#479434"
-            />
-            <polygon
-              points="32,32 52,21 52,29 46,33 41,31 37,37 32,39"
-              fill="#3D822C"
-            />
-            {/* Sparkling Diamond Ore Flecks */}
-            <rect x="20" y="18" width="4" height="3" rx="0.5" fill="#8CF0FF" />
-            <rect x="38" y="39" width="4.5" height="4.5" rx="0.8" fill="#06D6FA" stroke="#0B1120" strokeWidth="1" />
-            <rect x="18" y="38" width="4" height="4" rx="0.8" fill="#FFD22E" stroke="#0B1120" strokeWidth="1" />
           </g>
         )}
 

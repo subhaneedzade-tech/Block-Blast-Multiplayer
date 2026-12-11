@@ -12,7 +12,6 @@ interface MoreGamesViewProps {
   onSelectTicTacToe: () => void;
   onSelectConnect4: () => void;
   onSelectCheckers: () => void;
-  onSelectMinecraft: () => void;
   onSelectRocketLeague: () => void;
   onBack: () => void;
 }
@@ -27,7 +26,6 @@ export function MoreGamesView({
   onSelectTicTacToe,
   onSelectConnect4,
   onSelectCheckers,
-  onSelectMinecraft,
   onSelectRocketLeague,
   onBack,
 }: MoreGamesViewProps) {
@@ -92,16 +90,6 @@ export function MoreGamesView({
       delay: 140,
     },
     {
-      key: 'minecraft',
-      onClick: onSelectMinecraft,
-      title: t.mcTitle,
-      desc: t.mcDesc,
-      metaLeft: '3D Voxel',
-      metaRight: '28+ Blocks',
-      metaClass: 'text-[#16A34A]',
-      delay: 175,
-    },
-    {
       key: 'rocket',
       onClick: onSelectRocketLeague,
       title: t.rocketTitle,
@@ -109,7 +97,7 @@ export function MoreGamesView({
       metaLeft: '90s',
       metaRight: `${t.chessVsBot} · ${t.chessLocal2P}`,
       metaClass: 'text-[#0284C7]',
-      delay: 210,
+      delay: 175,
     },
     {
       key: 'memory',
@@ -119,7 +107,7 @@ export function MoreGamesView({
       metaLeft: `${t.memoryLevelLabel} ${memoryLevel}`,
       metaRight: t.memoryDifficultyHarder,
       metaClass: 'text-[#16A34A]',
-      delay: 245,
+      delay: 210,
     },
     {
       key: 'color',
@@ -129,7 +117,7 @@ export function MoreGamesView({
       metaLeft: t.colorMatchTargetRange,
       metaRight: '3s',
       metaClass: 'text-[#E11D48]',
-      delay: 280,
+      delay: 245,
     },
   ];
 
@@ -147,7 +135,10 @@ export function MoreGamesView({
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-extrabold text-white drop-shadow-[0_2px_0_#131C33] truncate">
+            <h1
+              style={{ textShadow: '0 2px 0 #131C33' }}
+              className="font-display text-2xl font-extrabold text-white truncate"
+            >
               {t.moreGames}
             </h1>
             <p className="text-xs font-medium text-blue-100/90 truncate">

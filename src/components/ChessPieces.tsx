@@ -14,7 +14,7 @@ export function ChessPieceSvg({ type, color, className = 'w-full h-full' }: Ches
   return (
     <svg
       viewBox="0 0 45 45"
-      className={`${className} drop-shadow-[0_2px_2px_rgba(0,0,0,0.45)]`}
+      className={className}
       aria-hidden="true"
     >
       {type === 'p' && (

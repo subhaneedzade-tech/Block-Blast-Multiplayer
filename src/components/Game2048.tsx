@@ -925,7 +925,7 @@ export function Game2048({
 
             {/* Online Waiting Overlay */}
             {isOnline && g2048Room?.phase === 'WAITING' && (
-              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center">
+              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/82 flex flex-col items-center justify-center p-5 text-center">
                 <div className="w-full max-w-[260px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33]">
                   <div className="font-display text-lg font-extrabold text-[#131C33] mb-1">
                     {t.waitingFriend}
@@ -939,7 +939,7 @@ export function Game2048({
 
             {/* 2048 Reached Overlay (Offline) */}
             {showWinModal && (
-              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/82 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
                 <div className="w-full max-w-[260px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
                   <div className="w-12 h-12 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] flex items-center justify-center mb-2 shadow-[0_2px_0_#131C33]">
                     <Trophy className="w-6 h-6 text-[#131C33]" />
@@ -973,7 +973,7 @@ export function Game2048({
             {/* Game Over / Online Match Finished Overlay */}
             {((!isOnline && gameOver) ||
               (isOnline && g2048Room?.phase === 'FINISHED')) && (
-              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+              <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/82 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
                 <div className="w-full max-w-[270px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
                   {isOnline && onlineRoom && g2048Room ? (
                     <>

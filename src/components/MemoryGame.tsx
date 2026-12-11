@@ -538,7 +538,7 @@ export function MemoryGame({
 
           {/* Online Waiting Overlay */}
           {isOnline && memOnline?.phase === 'WAITING' && (
-            <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center">
+            <div className="absolute inset-0 z-20 rounded-2xl bg-[#0B1120]/82 flex flex-col items-center justify-center p-5 text-center">
               <div className="w-full max-w-[260px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33]">
                 <div className="font-display text-lg font-extrabold text-[#131C33] mb-1">
                   {t.waitingFriend}
@@ -553,7 +553,7 @@ export function MemoryGame({
           {/* Level Complete / Online Match Finished Modal */}
           {((!isOnline && levelCompleted) ||
             (isOnline && memOnline?.phase === 'FINISHED')) && (
-            <div className="absolute inset-0 z-30 rounded-2xl bg-[#0B1120]/75 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center animate-modal-enter">
+            <div className="absolute inset-0 z-30 rounded-2xl bg-[#0B1120]/82 flex flex-col items-center justify-center p-6 text-center animate-modal-enter">
               <div className="w-full max-w-[280px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] flex flex-col items-center">
                 {isOnline && onlineRoom ? (
                   <>

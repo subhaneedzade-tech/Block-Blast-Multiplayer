@@ -27,7 +27,7 @@ export function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
       onClick={onCancel}
-      className="fixed inset-0 z-50 bg-[#0B1120]/70 backdrop-blur-xs flex items-center justify-center px-5"
+      className="fixed inset-0 z-50 bg-[#0B1120]/80 flex items-center justify-center px-5"
     >
       <div
         onClick={(e) => e.stopPropagation()}

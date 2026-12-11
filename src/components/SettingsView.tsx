@@ -159,7 +159,7 @@ export function SettingsView({
       aria-modal="true"
       aria-labelledby="settings-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-[#0B1120]/75 backdrop-blur-xs flex items-center justify-center px-4 py-6 select-none"
+      className="fixed inset-0 z-50 bg-[#0B1120]/82 flex items-center justify-center px-4 py-6 select-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -326,7 +326,7 @@ export function SettingsView({
             e.stopPropagation();
             setLanguageModalOpen(false);
           }}
-          className="fixed inset-0 z-[60] bg-[#0B1120]/70 backdrop-blur-xs flex items-center justify-center px-4 py-6"
+          className="fixed inset-0 z-[60] bg-[#0B1120]/80 flex items-center justify-center px-4 py-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}

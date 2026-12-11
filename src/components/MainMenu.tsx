@@ -59,81 +59,115 @@ function clamp(val: number, min: number, max: number): number {
 
 function FrontFacingProfileSvg() {
   return (
-    <svg viewBox="0 0 120 120" className="w-full h-full" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 128 128" className="w-full h-full" fill="none" aria-hidden="true">
       <defs>
-        <radialGradient id="menuProfileBg" cx="50%" cy="42%" r="62%">
-          <stop offset="0%" stopColor="#3B82F6" />
-          <stop offset="55%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#1A44B8" />
+        <radialGradient id="menuProfileBg" cx="50%" cy="38%" r="68%">
+          <stop offset="0%" stopColor="#38BDF8" />
+          <stop offset="45%" stopColor="#2563EB" />
+          <stop offset="100%" stopColor="#17389A" />
         </radialGradient>
       </defs>
 
-      {/* Vibrant Cobalt Blue Background */}
-      <rect width="120" height="120" fill="url(#menuProfileBg)" />
+      {/* Vivid Cobalt-Azure Burst Backdrop */}
+      <rect width="128" height="128" fill="url(#menuProfileBg)" />
+
+      {/* Subtle Pop Sunburst Rays */}
+      <g fill="#FFFFFF" fillOpacity="0.09">
+        <polygon points="64,64 26,-8 48,-8" />
+        <polygon points="64,64 80,-8 102,-8" />
+        <polygon points="64,64 136,24 136,48" />
+        <polygon points="64,64 136,80 136,104" />
+        <polygon points="64,64 80,136 102,136" />
+        <polygon points="64,64 26,136 48,136" />
+        <polygon points="64,64 -8,80 -8,104" />
+        <polygon points="64,64 -8,24 -8,48" />
+      </g>
+
+      {/* Crisp Studio Blueprint Grid */}
       <path
-        d="M24 0 V120 M48 0 V120 M72 0 V120 M96 0 V120 M0 24 H120 M0 48 H120 M0 72 H120 M0 96 H120"
+        d="M32 0 V128 M64 0 V128 M96 0 V128 M0 32 H128 M0 64 H128 M0 96 H128"
         stroke="#FFFFFF"
         strokeOpacity="0.11"
-        strokeWidth="1"
+        strokeWidth="1.2"
       />
 
-      {/* Front-Facing Interlocked Block Blast Cluster */}
-      {/* Piece 1: Coral Red L-Triomino */}
+      {/* Soft Inner Halo Behind Cluster */}
+      <circle cx="64" cy="64" r="46" fill="#93C5FD" fillOpacity="0.24" />
+
+      {/* Dark Ink Tray Backing Frame (Front-Facing) */}
+      <rect x="19" y="20" width="90" height="92" rx="17" fill="#131C33" />
+      <rect
+        x="22"
+        y="22"
+        width="84"
+        height="84"
+        rx="14"
+        fill="#1E3163"
+        stroke="#60A5FA"
+        strokeOpacity="0.35"
+        strokeWidth="1.5"
+      />
+
+      {/* PIECE 1: Coral Red L-Triomino (top-left 3 cells) */}
       <path
-        d="M24 19 H68 C70.8 19 73 21.2 73 24 V40 C73 42.8 70.8 45 68 45 H45 V68 C45 70.8 42.8 73 40 73 H24 C21.2 73 19 70.8 19 68 V24 C19 21.2 21.2 19 24 19 Z"
+        d="M29 29 H73 C76 29 78 31 78 34 V52 C78 55 76 57 73 57 H51 V78 C51 81 49 83 46 83 H29 C26 83 24 81 24 78 V34 C24 31 26 29 29 29 Z"
+        fill="#B91C1C"
+        stroke="#131C33"
+        strokeWidth="2.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M29 25 H73 C76 25 78 27 78 30 V48 C78 51 76 53 73 53 H51 V74 C51 77 49 79 46 79 H29 C26 79 24 77 24 74 V30 C24 27 26 25 29 25 Z"
         fill="#FF5A4E"
         stroke="#131C33"
-        strokeWidth="3.2"
+        strokeWidth="2.8"
         strokeLinejoin="round"
       />
-      <path d="M24 23.5 H68" stroke="#FF9A92" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M45 21 V44 M21 45 H44" stroke="#131C33" strokeOpacity="0.28" strokeWidth="2" />
-      <path d="M24 68.5 H40" stroke="#D62E22" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="25.5" cy="27" r="2.2" fill="#FFFDF5" fillOpacity="0.9" />
+      <path d="M29 29.5 H73" stroke="#FFB4AE" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M51 27 V52 M26 52 H50" stroke="#131C33" strokeOpacity="0.28" strokeWidth="2" />
+      <circle cx="30" cy="34" r="2.3" fill="#FFFDF5" />
 
-      {/* Piece 2: Sunny Gold Mirrored-L Triomino */}
+      {/* PIECE 2: Electric Cyan Vertical Twin */}
+      <rect x="80" y="29" width="24" height="54" rx="6" fill="#0369A1" stroke="#131C33" strokeWidth="2.8" />
+      <rect x="80" y="25" width="24" height="54" rx="6" fill="#06D6FA" stroke="#131C33" strokeWidth="2.8" />
+      <path d="M84.5 29.5 H99.5" stroke="#B8F6FF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M82 52 H102" stroke="#131C33" strokeOpacity="0.28" strokeWidth="2" />
+      <circle cx="85.5" cy="34" r="2.1" fill="#FFFDF5" />
+
+      {/* PIECE 3: Sunny Gold Core Square */}
+      <rect x="53" y="57" width="25" height="26" rx="6" fill="#B45309" stroke="#131C33" strokeWidth="2.8" />
+      <rect x="53" y="53" width="25" height="26" rx="6" fill="#FFD22E" stroke="#131C33" strokeWidth="2.8" />
+      <path d="M57.5 57.5 H73.5" stroke="#FFF6B3" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="58.5" cy="62" r="2.1" fill="#FFFDF5" />
+
+      {/* PIECE 4: Emerald Mint Horizontal Twin */}
+      <rect x="24" y="85" width="54" height="22" rx="6" fill="#15803D" stroke="#131C33" strokeWidth="2.8" />
+      <rect x="24" y="81" width="54" height="22" rx="6" fill="#34D366" stroke="#131C33" strokeWidth="2.8" />
+      <path d="M29 85.5 H73" stroke="#B4F8C8" strokeWidth="3" strokeLinecap="round" />
+      <path d="M51 82.5 V101.5" stroke="#131C33" strokeOpacity="0.28" strokeWidth="2" />
+      <circle cx="30" cy="89.5" r="2.1" fill="#FFFDF5" />
+
+      {/* PIECE 5: Violet Pop Jewel Cube */}
+      <rect x="80" y="85" width="24" height="22" rx="6" fill="#6D28D9" stroke="#131C33" strokeWidth="2.8" />
+      <rect x="80" y="81" width="24" height="22" rx="6" fill="#A855F7" stroke="#131C33" strokeWidth="2.8" />
+      <path d="M84.5 85.5 H99.5" stroke="#E9D5FF" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="85.5" cy="89.5" r="2.1" fill="#FFFDF5" />
+
+      {/* Pop-Art Sparkle Stars */}
       <path
-        d="M80 19 H96 C98.8 19 101 21.2 101 24 V68 C101 70.8 98.8 73 96 73 H52 C49.2 73 47 70.8 47 68 V52 C47 49.2 49.2 47 52 47 H75 V24 C75 21.2 77.2 19 80 19 Z"
+        d="M106 10 L108.4 17.6 L116 20 L108.4 22.4 L106 30 L103.6 22.4 L96 20 L103.6 17.6 Z"
+        fill="#FFFDF5"
+        stroke="#131C33"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M18 96 L19.6 101.4 L25 103 L19.6 104.6 L18 110 L16.4 104.6 L11 103 L16.4 101.4 Z"
         fill="#FFD22E"
         stroke="#131C33"
-        strokeWidth="3.2"
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      <path d="M80 23.5 H96 M52 51.5 H72" stroke="#FFF099" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M75 47 V72 M76 45 H99" stroke="#131C33" strokeOpacity="0.24" strokeWidth="2" />
-      <path d="M52 68.5 H96" stroke="#D9A300" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="81.5" cy="27" r="2.2" fill="#FFFDF5" fillOpacity="0.9" />
-
-      {/* Piece 3: Electric Cyan 2-Bar */}
-      <rect
-        x="19"
-        y="75"
-        width="54"
-        height="26"
-        rx="5.5"
-        fill="#06D6FA"
-        stroke="#131C33"
-        strokeWidth="3.2"
-      />
-      <path d="M24 79.5 H68" stroke="#8CF0FF" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M46 76 V100" stroke="#131C33" strokeOpacity="0.25" strokeWidth="2" />
-      <path d="M24 96.5 H68" stroke="#0299BD" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="25.5" cy="83" r="2.2" fill="#FFFDF5" fillOpacity="0.9" />
-
-      {/* Piece 4: Mint Green 1x1 Jewel Block */}
-      <rect
-        x="75"
-        y="75"
-        width="26"
-        height="26"
-        rx="5.5"
-        fill="#34D366"
-        stroke="#131C33"
-        strokeWidth="3.2"
-      />
-      <path d="M80 79.5 H96" stroke="#8CEFA9" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M80 96.5 H96" stroke="#159E42" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="81.5" cy="83" r="2.2" fill="#FFFDF5" fillOpacity="0.9" />
     </svg>
   );
 }
@@ -184,6 +218,16 @@ export function MainMenu({
       };
     });
 
+    let rafId = 0;
+    let lastTime = performance.now();
+    let tickFn: ((now: number) => void) | null = null;
+
+    const ensureLoop = () => {
+      if (rafId || !tickFn) return;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(tickFn);
+    };
+
     const detachBody = (id: MenuItemId, impulseVx = 0, impulseVy = 0) => {
       const body = bodiesRef.current[id];
       const el = elRefs.current[id];
@@ -203,6 +247,7 @@ export function MainMenu({
       body.detached = true;
       el.style.position = 'relative';
       el.style.zIndex = '30';
+      ensureLoop();
     };
 
     const handlePointerMove = (e: PointerEvent) => {
@@ -298,21 +343,21 @@ export function MainMenu({
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
 
-    let rafId = 0;
-    let lastTime = performance.now();
-
     const tick = (now: number) => {
+      rafId = 0;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const tSec = now / 1000;
       const vw = Math.max(320, window.innerWidth);
       const vh = Math.max(480, window.innerHeight);
       const grabbedId = dragRef.current?.moved ? dragRef.current.id : null;
+      let anyDetached = false;
 
       for (const id of MENU_ITEM_IDS) {
         const b = bodiesRef.current[id];
         const el = elRefs.current[id];
         if (!b || !el || !b.detached) continue;
+        anyDetached = true;
 
         const isGrabbed = id === grabbedId;
 
@@ -345,7 +390,6 @@ export function MainMenu({
             b.vy = -Math.abs(b.vy) * 0.65;
           }
 
-          // High-speed flung items can scatter resting siblings too
           const speed = Math.hypot(b.vx, b.vy);
           if (speed > 130) {
             for (const otherId of MENU_ITEM_IDS) {
@@ -385,13 +429,15 @@ export function MainMenu({
         el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale})`;
       }
 
-      rafId = window.requestAnimationFrame(tick);
+      if (anyDetached) {
+        rafId = window.requestAnimationFrame(tick);
+      }
     };
 
-    rafId = window.requestAnimationFrame(tick);
+    tickFn = tick;
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('pointerup', handlePointerUp);
@@ -448,7 +494,7 @@ export function MainMenu({
           }}
           data-no-bg-drag="true"
           onPointerDown={(e) => beginDragCandidate('emblem', e)}
-          className="mb-4 w-[92px] h-[92px] sm:w-[100px] sm:h-[100px] rounded-[24px] overflow-hidden border-[3px] border-[#131C33] shadow-[0_6px_0_#0B1120,0_0_26px_rgba(6,214,250,0.48)] shrink-0 cursor-grab active:cursor-grabbing touch-none"
+          className="mb-4 w-[96px] h-[96px] sm:w-[104px] sm:h-[104px] rounded-[26px] overflow-hidden border-[3px] border-[#131C33] shadow-[0_6px_0_#0B1120] shrink-0 cursor-grab active:cursor-grabbing touch-none"
         >
           <FrontFacingProfileSvg />
         </div>
@@ -459,10 +505,14 @@ export function MainMenu({
           }}
           data-no-bg-drag="true"
           onPointerDown={(e) => beginDragCandidate('title', e)}
-          className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_3px_0_#131C33] flex items-baseline justify-center gap-2 flex-wrap cursor-grab active:cursor-grabbing touch-none"
+          style={{ textShadow: '0 3px 0 #131C33' }}
+          className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white flex items-baseline justify-center gap-2 flex-wrap cursor-grab active:cursor-grabbing touch-none"
         >
           <span>{t.appTitle}</span>
-          <span className="text-[0.46em] font-extrabold tracking-normal text-[#FFD22E] drop-shadow-[0_2px_0_#131C33]">
+          <span
+            style={{ textShadow: '0 2px 0 #131C33' }}
+            className="text-[0.46em] font-extrabold tracking-normal text-[#FFD22E]"
+          >
             Multiplayer
           </span>
         </h1>
@@ -543,7 +593,8 @@ export function MainMenu({
           }}
           data-no-bg-drag="true"
           onPointerDown={(e) => beginDragCandidate('hint', e)}
-          className="mt-6 text-[11px] font-medium text-blue-100/90 drop-shadow-[0_1px_0_rgba(19,28,51,0.5)] cursor-grab active:cursor-grabbing touch-none"
+          style={{ textShadow: '0 1px 0 rgba(19,28,51,0.55)' }}
+          className="mt-6 text-[11px] font-medium text-blue-100/90 cursor-grab active:cursor-grabbing touch-none"
         >
           {t.menuHint}
         </p>

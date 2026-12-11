@@ -21,7 +21,6 @@ import { Connect4Game } from './components/Connect4Game';
 import { Game2048 } from './components/Game2048';
 import { MainMenu } from './components/MainMenu';
 import { MemoryGame } from './components/MemoryGame';
-import { MinecraftGame } from './components/MinecraftGame';
 import { MoreGamesView } from './components/MoreGamesView';
 import { MultiplayerView } from './components/MultiplayerView';
 import { RocketLeagueGame } from './components/RocketLeagueGame';
@@ -70,7 +69,6 @@ type ScreenView =
   | 'TICTACTOE'
   | 'CONNECT4'
   | 'CHECKERS'
-  | 'MINECRAFT'
   | 'ROCKET_LEAGUE';
 type GameOverPhase = 'NONE' | 'FILLING' | 'MODAL';
 
@@ -353,32 +351,29 @@ export default function App() {
           },
         });
 
-        if (particles.length < 28) {
+        if (particles.length < 16) {
           const paletteEntry =
             BLOCK_COLOR_PALETTE[(r + c + particles.length) % BLOCK_COLOR_PALETTE.length];
           const baseXPct = ((c + 0.5) / GRID_SIZE) * 100;
           const baseYPct = ((r + 0.5) / GRID_SIZE) * 100;
-          const burstCount = particles.length < 16 ? 2 : 1;
-          for (let i = 0; i < burstCount; i++) {
-            const angle = ((r * 7 + c * 11 + i * 5) % 12) * (Math.PI / 6);
-            const radius = 26 + ((r * 3 + c * 5 + i * 17) % 34);
-            const pClr =
-              i === 0
-                ? paletteEntry.blockBg
-                : BLOCK_COLOR_PALETTE[(cellClr + i) % BLOCK_COLOR_PALETTE.length].blockBg;
-            particles.push({
-              id: `pt-${key}-${i}-${stamp}`,
-              xPercent: baseXPct,
-              yPercent: baseYPct,
-              dx: Math.round(Math.cos(angle) * radius),
-              dy: Math.round(Math.sin(angle) * radius - 14),
-              rot: ((r + c + i) % 2 === 0 ? 1 : -1) * (120 + ((r * 19 + i * 47) % 160)),
-              color: pClr,
-              size: i === 0 ? 7 : 5,
-              shape: shapes[(r + c + i) % shapes.length],
-              delayMs: Math.min(90, Math.round(dist * 12)),
-            });
-          }
+          const angle = ((r * 7 + c * 11 + particles.length * 5) % 12) * (Math.PI / 6);
+          const radius = 26 + ((r * 3 + c * 5) % 34);
+          const pClr =
+            particles.length % 2 === 0
+              ? paletteEntry.blockBg
+              : BLOCK_COLOR_PALETTE[cellClr % BLOCK_COLOR_PALETTE.length].blockBg;
+          particles.push({
+            id: `pt-${key}-${stamp}`,
+            xPercent: baseXPct,
+            yPercent: baseYPct,
+            dx: Math.round(Math.cos(angle) * radius),
+            dy: Math.round(Math.sin(angle) * radius - 14),
+            rot: ((r + c) % 2 === 0 ? 1 : -1) * (120 + ((r * 19) % 160)),
+            color: pClr,
+            size: 6,
+            shape: shapes[(r + c) % shapes.length],
+            delayMs: Math.min(90, Math.round(dist * 12)),
+          });
         }
       };
 
@@ -1166,6 +1161,16 @@ export default function App() {
 
     const clampNum = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
+    let rafId = 0;
+    let lastTime = performance.now();
+    let tickFn: ((now: number) => void) | null = null;
+
+    const ensureLoop = () => {
+      if (rafId || !tickFn) return;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(tickFn);
+    };
+
     const detachScore = () => {
       const node = soloScoreElRef.current;
       if (!node || body.detached) return;
@@ -1181,6 +1186,7 @@ export default function App() {
       body.detached = true;
       node.style.position = 'relative';
       node.style.zIndex = '40';
+      ensureLoop();
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -1233,9 +1239,8 @@ export default function App() {
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
 
-    let rafId = 0;
-    let lastTime = performance.now();
     const tick = (now: number) => {
+      rafId = 0;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const node = soloScoreElRef.current;
@@ -1278,13 +1283,17 @@ export default function App() {
         const dy = body.y + bobY - body.homeY;
         const scale = isGrabbed ? 1.06 : 1;
         node.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale})`;
+        rafId = window.requestAnimationFrame(tick);
       }
-      rafId = window.requestAnimationFrame(tick);
     };
-    rafId = window.requestAnimationFrame(tick);
+
+    tickFn = tick;
+    if (body.detached) {
+      ensureLoop();
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('pointerup', onPointerUp);
@@ -1362,7 +1371,6 @@ export default function App() {
           onSelectTicTacToe={() => setScreen('TICTACTOE')}
           onSelectConnect4={() => setScreen('CONNECT4')}
           onSelectCheckers={() => setScreen('CHECKERS')}
-          onSelectMinecraft={() => setScreen('MINECRAFT')}
           onSelectRocketLeague={() => setScreen('ROCKET_LEAGUE')}
           onBack={() => setScreen('MENU')}
         />
@@ -1447,15 +1455,6 @@ export default function App() {
           onToggleSound={toggleSound}
           onBack={() => setScreen('MORE_GAMES')}
           onMainMenu={() => setScreen('MENU')}
-        />
-      )}
-
-      {screen === 'MINECRAFT' && (
-        <MinecraftGame
-          t={t}
-          soundEnabled={settings.soundEnabled}
-          onToggleSound={toggleSound}
-          onBack={() => setScreen('MORE_GAMES')}
         />
       )}
 
@@ -1648,27 +1647,6 @@ export default function App() {
 
       {screen === 'PLAYING' &&
         isMultiplayer &&
-        activeRoom?.gameType === 'minecraft' && (
-          <MinecraftGame
-            t={t}
-            soundEnabled={settings.soundEnabled}
-            onToggleSound={toggleSound}
-            onBack={() => setScreen('MENU')}
-            onlineRoom={activeRoom}
-            clientId={roomClient.clientId}
-            onSendEdit={roomClient.sendMinecraftEdit}
-            onSendPos={roomClient.sendMinecraftPos}
-            onSubscribeEvents={roomClient.subscribeMinecraftEvents}
-            onRestartRoom={roomClient.restartRoomMatch}
-            onLeaveRoom={() => {
-              roomClient.leaveRoom();
-              setScreen('MENU');
-            }}
-          />
-        )}
-
-      {screen === 'PLAYING' &&
-        isMultiplayer &&
         activeRoom?.gameType === 'rocket_league' && (
           <RocketLeagueGame
             t={t}
@@ -1703,16 +1681,23 @@ export default function App() {
                 <ArrowLeft className="w-5 h-5" />
               </button>
               {isMultiplayer ? (
-                <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_0_#131C33] whitespace-nowrap truncate flex items-baseline gap-1.5">
+                <h1
+                  style={{ textShadow: '0 2px 0 #131C33' }}
+                  className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white whitespace-nowrap truncate flex items-baseline gap-1.5"
+                >
                   <span>{t.appTitle}</span>
-                  <span className="text-[0.52em] font-extrabold tracking-normal text-[#FFD22E] drop-shadow-[0_2px_0_#131C33]">
+                  <span
+                    style={{ textShadow: '0 2px 0 #131C33' }}
+                    className="text-[0.52em] font-extrabold tracking-normal text-[#FFD22E]"
+                  >
                     Multiplayer
                   </span>
                 </h1>
               ) : (
                 <div
                   aria-label={t.bestScore}
-                  className="inline-flex items-center gap-1.5 px-2 py-1 text-white drop-shadow-[0_2px_0_#131C33] shrink-0"
+                  style={{ textShadow: '0 2px 0 #131C33' }}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 text-white shrink-0"
                 >
                   <Trophy className="w-4.5 h-4.5 text-[#FFD22E] shrink-0" />
                   <span className="text-[11px] font-extrabold text-blue-100 hidden sm:inline">
@@ -1782,14 +1767,18 @@ export default function App() {
                 className="inline-flex flex-col items-center cursor-grab active:cursor-grabbing select-none touch-none px-4 py-0.5"
               >
                 <div
-                  className={`font-display text-4xl sm:text-5xl font-black tracking-tight text-white drop-shadow-[0_4px_0_#131C33] tabular-nums leading-none ${
+                  style={{ textShadow: '0 4px 0 #131C33' }}
+                  className={`font-display text-4xl sm:text-5xl font-black tracking-tight text-white tabular-nums leading-none ${
                     rollingScore.bumping ? 'animate-score-bump' : ''
                   }`}
                 >
                   {rollingScore.display}
                 </div>
                 {snapshot.combo > 1 && (
-                  <div className="font-display text-sm font-extrabold text-[#FFD22E] drop-shadow-[0_2px_0_#131C33] tabular-nums mt-0.5">
+                  <div
+                    style={{ textShadow: '0 2px 0 #131C33' }}
+                    className="font-display text-sm font-extrabold text-[#FFD22E] tabular-nums mt-0.5"
+                  >
                     {t.combo} x{snapshot.combo}
                   </div>
                 )}
@@ -2180,11 +2169,17 @@ export default function App() {
                     top: `${popup.yPercent}%`,
                   }}
                 >
-                  <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#FFD22E] drop-shadow-[0_3px_0_#131C33] tabular-nums">
+                  <div
+                    style={{ textShadow: '0 3px 0 #131C33' }}
+                    className="font-display text-2xl sm:text-3xl font-extrabold text-[#FFD22E] tabular-nums"
+                  >
                     {popup.text}
                   </div>
                   {popup.subtext && (
-                    <div className="font-display text-xs sm:text-sm font-extrabold text-white drop-shadow-[0_2px_0_#131C33] whitespace-nowrap">
+                    <div
+                      style={{ textShadow: '0 2px 0 #131C33' }}
+                      className="font-display text-xs sm:text-sm font-extrabold text-white whitespace-nowrap"
+                    >
                       {popup.subtext}
                     </div>
                   )}
@@ -2193,7 +2188,7 @@ export default function App() {
 
               {/* Game Over Overlay */}
               {displayedGameOver && gameOverPhase === 'MODAL' && (
-                <div className="absolute inset-0 z-30 rounded-[13px] bg-[#0B1120]/78 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
+                <div className="absolute inset-0 z-30 rounded-[13px] bg-[#0B1120]/84 flex flex-col items-center justify-center p-5 text-center animate-modal-enter">
                   <div className="w-full max-w-[290px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_6px_0_#131C33]">
                     <div className="text-xs font-bold text-slate-700 mb-1">
                       {t.noMovesLeft}

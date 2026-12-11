@@ -21,7 +21,6 @@ export type RoomGameType =
   | 'tictactoe'
   | 'connect4'
   | 'checkers'
-  | 'minecraft'
   | 'rocket_league';
 
 export interface RoomSummary {
@@ -100,27 +99,6 @@ export interface MemoryOnlineRoomView {
   locked: boolean;
 }
 
-export interface MinecraftEditItem {
-  x: number;
-  y: number;
-  z: number;
-  blockId: number;
-}
-
-export interface MinecraftPeerPos {
-  clientId: string;
-  x: number;
-  y: number;
-  z: number;
-  yaw: number;
-  pitch: number;
-}
-
-export interface MinecraftRoomView {
-  seed: number;
-  edits: MinecraftEditItem[];
-}
-
 export interface RocketLeagueRoomView {
   p1Id: string | null;
   p2Id: string | null;
@@ -164,7 +142,6 @@ export interface RoomDetail {
   connect4: Connect4RoomView | null;
   checkers: CheckersRoomView | null;
   memoryOnline: MemoryOnlineRoomView | null;
-  minecraft: MinecraftRoomView | null;
   rocketLeague: RocketLeagueRoomView | null;
   game2048: Game2048RoomView | null;
 }
@@ -248,12 +225,6 @@ export function useRoomClient({
   const [remoteHover, setRemoteHover] = useState<RemoteHoverState | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const mcListenersRef = useRef<
-    Set<{
-      onEdited: (edits: MinecraftEditItem[], actorId: string) => void;
-      onPeerPos: (peer: MinecraftPeerPos) => void;
-    }>
-  >(new Set());
 
   const connect = useCallback(() => {
     if (typeof window === 'undefined' || unmountedRef.current) return;
@@ -375,50 +346,6 @@ export function useRoomClient({
                 : null
             );
             callbacksRef.current.onRoomState(room);
-          }
-          break;
-        }
-        case 'mc:edited': {
-          const edits = Array.isArray(msg.edits) ? (msg.edits as MinecraftEditItem[]) : [];
-          const actorId = typeof msg.actorId === 'string' ? msg.actorId : '';
-          const actorScore = typeof msg.actorScore === 'number' ? msg.actorScore : null;
-          if (actorId && actorScore !== null) {
-            setCurrentRoom((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    players: prev.players.map((p) =>
-                      p.id === actorId ? { ...p, score: actorScore } : p
-                    ),
-                  }
-                : prev
-            );
-          }
-          for (const listener of mcListenersRef.current) {
-            listener.onEdited(edits, actorId);
-          }
-          break;
-        }
-        case 'mc:peer_pos': {
-          if (
-            typeof msg.clientId === 'string' &&
-            typeof msg.x === 'number' &&
-            typeof msg.y === 'number' &&
-            typeof msg.z === 'number' &&
-            typeof msg.yaw === 'number' &&
-            typeof msg.pitch === 'number'
-          ) {
-            const peer: MinecraftPeerPos = {
-              clientId: msg.clientId,
-              x: msg.x,
-              y: msg.y,
-              z: msg.z,
-              yaw: msg.yaw,
-              pitch: msg.pitch,
-            };
-            for (const listener of mcListenersRef.current) {
-              listener.onPeerPos(peer);
-            }
           }
           break;
         }
@@ -625,33 +552,6 @@ export function useRoomClient({
     [sendPayload]
   );
 
-  const sendMinecraftEdit = useCallback(
-    (x: number, y: number, z: number, blockId: number) => {
-      return sendPayload({ type: 'mc:edit', x, y, z, blockId });
-    },
-    [sendPayload]
-  );
-
-  const sendMinecraftPos = useCallback(
-    (x: number, y: number, z: number, yaw: number, pitch: number) => {
-      return sendPayload({ type: 'mc:pos', x, y, z, yaw, pitch });
-    },
-    [sendPayload]
-  );
-
-  const subscribeMinecraftEvents = useCallback(
-    (handlers: {
-      onEdited: (edits: MinecraftEditItem[], actorId: string) => void;
-      onPeerPos: (peer: MinecraftPeerPos) => void;
-    }) => {
-      mcListenersRef.current.add(handlers);
-      return () => {
-        mcListenersRef.current.delete(handlers);
-      };
-    },
-    []
-  );
-
   const sendRocketInput = useCallback(
     (input: RocketInput) => {
       return sendPayload({
@@ -703,9 +603,6 @@ export function useRoomClient({
     sendConnect4Move,
     sendCheckersMove,
     sendMemoryFlip,
-    sendMinecraftEdit,
-    sendMinecraftPos,
-    subscribeMinecraftEvents,
     sendRocketInput,
     send2048Progress,
     leaveRoom,
