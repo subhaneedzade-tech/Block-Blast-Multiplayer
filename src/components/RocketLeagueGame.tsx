@@ -24,8 +24,10 @@ import {
   RL_WALL,
   type RocketBotDifficulty,
   type RocketCar,
+  type RocketCompactFrame,
   type RocketInput,
   type RocketMatchState,
+  applyRocketFrameToMatch,
   computeRocketBotInput,
   createRocketMatchState,
   stepRocketMatch,
@@ -44,6 +46,9 @@ interface RocketLeagueGameProps {
   onlineRoom?: RoomDetail | null;
   clientId?: string | null;
   onSendRocketInput?: (input: RocketInput) => void;
+  subscribeRocketFrame?: (
+    listener: (frame: RocketCompactFrame) => void
+  ) => () => void;
   onLeaveRoom?: () => void;
   onRestartRoom?: () => void;
 }
@@ -93,14 +98,12 @@ function lerpAngle(a: number, b: number, t: number): number {
 interface JoystickPadProps {
   label: string;
   accentColor: string;
-  inverted?: boolean;
   onChange: (vec: { moveX: number; moveY: number }) => void;
 }
 
 function VirtualJoystick({
   label,
   accentColor,
-  inverted = false,
   onChange,
 }: JoystickPadProps) {
   const padRef = useRef<HTMLDivElement | null>(null);
@@ -127,8 +130,8 @@ function VirtualJoystick({
     const ny = dist > 0.5 ? (dy / dist) * (clamped / maxOffset) : 0;
     setKnob({ x: nx * maxOffset, y: ny * maxOffset, active: true });
     onChange({
-      moveX: inverted ? -nx : nx,
-      moveY: inverted ? -ny : ny,
+      moveX: nx,
+      moveY: ny,
     });
   };
 
@@ -187,6 +190,7 @@ export function RocketLeagueGame({
   onlineRoom = null,
   clientId = null,
   onSendRocketInput,
+  subscribeRocketFrame,
   onLeaveRoom,
   onRestartRoom,
 }: RocketLeagueGameProps) {
@@ -197,7 +201,7 @@ export function RocketLeagueGame({
   const [difficulty, setDifficulty] = useState<RocketBotDifficulty>('medium');
   const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
 
-  // HUD snapshot state synced cleanly at ~15fps or on discrete changes
+  // HUD snapshot state synced cleanly at ~10fps or on discrete changes
   const [hud, setHud] = useState(() => ({
     score1: 0,
     score2: 0,
@@ -212,7 +216,12 @@ export function RocketLeagueGame({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const offlineStateRef = useRef<RocketMatchState>(createRocketMatchState('PLAYING'));
   const displayStateRef = useRef<RocketMatchState>(createRocketMatchState('PLAYING'));
-  const latestServerStateRef = useRef<RocketMatchState | null>(null);
+  const latestServerStateRef = useRef<RocketMatchState>(
+    createRocketMatchState('WAITING')
+  );
+  const lastPacketAtRef = useRef<number>(performance.now());
+  const hudSnapshotRef = useRef(hud);
+  hudSnapshotRef.current = hud;
 
   const stick1Ref = useRef<{ moveX: number; moveY: number }>({ moveX: 0, moveY: 0 });
   const boost1Ref = useRef<boolean>(false);
@@ -230,11 +239,13 @@ export function RocketLeagueGame({
     return onlineRoom.players.find((p) => p.id === clientId) ?? null;
   }, [onlineRoom, clientId]);
 
-  const mySide: 1 | 2 = useMemo(() => {
+  const mySide: 1 | 2 | null = useMemo(() => {
     if (!isOnline || !rlOnline || !clientId) return 1;
+    if (rlOnline.p1Id === clientId) return 1;
     if (rlOnline.p2Id === clientId) return 2;
-    return 1;
+    return null;
   }, [isOnline, rlOnline, clientId]);
+  const isSpectator = isOnline && mySide === null;
 
   const p1Player = useMemo(() => {
     if (!onlineRoom || !rlOnline) return null;
@@ -335,46 +346,89 @@ export function RocketLeagueGame({
     soundFX.playPickup();
   }, []);
 
-  // Sync authoritative server state for online play
+  const processOnlineEvents = useCallback(
+    (match: RocketMatchState) => {
+      if (match.lastHit && match.lastHit.seq !== lastHitSeqRef.current) {
+        lastHitSeqRef.current = match.lastHit.seq;
+        spawnHitFx(match.lastHit.x, match.lastHit.y, match.lastHit.power);
+        soundFX.playPlace();
+      }
+      if (match.lastGoal && match.lastGoal.seq !== lastGoalSeqRef.current) {
+        lastGoalSeqRef.current = match.lastGoal.seq;
+        spawnGoalExplosion(
+          match.lastGoal.x,
+          match.lastGoal.y,
+          match.lastGoal.scorer
+        );
+        soundFX.playClear(2, 2);
+        haptics.playClear(2);
+      }
+    },
+    [spawnGoalExplosion, spawnHitFx]
+  );
+
+  // Sync discrete room state changes (join, restart, game over)
   useEffect(() => {
     if (!isOnline || !rlOnline) return;
-    latestServerStateRef.current = rlOnline.match;
-
-    if (rlOnline.match.lastHit && rlOnline.match.lastHit.seq !== lastHitSeqRef.current) {
-      lastHitSeqRef.current = rlOnline.match.lastHit.seq;
-      spawnHitFx(
-        rlOnline.match.lastHit.x,
-        rlOnline.match.lastHit.y,
-        rlOnline.match.lastHit.power
-      );
-      soundFX.playPlace();
-    }
-
-    if (
-      rlOnline.match.lastGoal &&
-      rlOnline.match.lastGoal.seq !== lastGoalSeqRef.current
-    ) {
-      lastGoalSeqRef.current = rlOnline.match.lastGoal.seq;
-      spawnGoalExplosion(
-        rlOnline.match.lastGoal.x,
-        rlOnline.match.lastGoal.y,
-        rlOnline.match.lastGoal.scorer
-      );
-      soundFX.playClear(2, 2);
-      haptics.playClear(2);
-    }
-
+    const match = rlOnline.match;
+    latestServerStateRef.current = {
+      ...match,
+      p1: { ...match.p1 },
+      p2: { ...match.p2 },
+      ball: { ...match.ball },
+      pads: match.pads.map((p) => ({ ...p })),
+    };
+    lastPacketAtRef.current = performance.now();
+    processOnlineEvents(match);
     setHud({
-      score1: rlOnline.match.score1,
-      score2: rlOnline.match.score2,
-      boost1: rlOnline.match.p1.boost,
-      boost2: rlOnline.match.p2.boost,
-      timeLeftMs: rlOnline.match.timeLeftMs,
-      overtime: rlOnline.match.overtime,
-      phase: rlOnline.match.phase,
-      lastScorer: rlOnline.match.lastScorer,
+      score1: match.score1,
+      score2: match.score2,
+      boost1: match.p1.boost,
+      boost2: match.p2.boost,
+      timeLeftMs: match.timeLeftMs,
+      overtime: match.overtime,
+      phase: match.phase,
+      lastScorer: match.lastScorer,
     });
-  }, [isOnline, rlOnline, spawnGoalExplosion, spawnHitFx]);
+  }, [isOnline, rlOnline, processOnlineEvents]);
+
+  // High-frequency zero-rerender compact frame stream (~20Hz)
+  useEffect(() => {
+    if (!isOnline || !subscribeRocketFrame) return;
+    return subscribeRocketFrame((frame) => {
+      const target = latestServerStateRef.current;
+      const prevPhase = target.phase;
+      const prevScore1 = target.score1;
+      const prevScore2 = target.score2;
+      const prevOt = target.overtime;
+
+      applyRocketFrameToMatch(target, frame);
+      lastPacketAtRef.current = performance.now();
+      processOnlineEvents(target);
+
+      // Push instant React HUD update ONLY on discrete scoreboard/phase events
+      if (
+        prevPhase !== target.phase ||
+        prevScore1 !== target.score1 ||
+        prevScore2 !== target.score2 ||
+        prevOt !== target.overtime
+      ) {
+        if (prevPhase !== 'FINISHED' && target.phase === 'FINISHED') {
+          soundFX.playGameOver();
+        }
+        setHud({
+          score1: target.score1,
+          score2: target.score2,
+          boost1: target.p1.boost,
+          boost2: target.p2.boost,
+          timeLeftMs: target.timeLeftMs,
+          overtime: target.overtime,
+          phase: target.phase,
+          lastScorer: target.lastScorer,
+        });
+      }
+    });
+  }, [isOnline, processOnlineEvents, subscribeRocketFrame]);
 
   // Keyboard bindings (WASD / Arrow keys / Shift / Space)
   useEffect(() => {
@@ -455,27 +509,35 @@ export function RocketLeagueGame({
     return { i1, i2 };
   }, [flippedPerspective, isOnline, mode]);
 
-  // Throttled input sender when playing online (~28Hz)
+  // Smart delta-only input sender (max ~20Hz, sends only on change or 350ms keepalive)
   useEffect(() => {
-    if (!isOnline || !onSendRocketInput) return;
-    let lastSentJson = '';
+    if (!isOnline || !onSendRocketInput || isSpectator) return;
+    let lastSentKey = '';
+    let lastSentAt = 0;
     const id = window.setInterval(() => {
-      if (latestServerStateRef.current?.phase !== 'PLAYING') {
-        if (lastSentJson !== 'idle') {
-          lastSentJson = 'idle';
+      if (latestServerStateRef.current.phase !== 'PLAYING') {
+        if (lastSentKey !== '0,0,0') {
+          lastSentKey = '0,0,0';
+          lastSentAt = performance.now();
           onSendRocketInput(EMPTY_ROCKET_INPUT);
         }
         return;
       }
       const { i1 } = readPlayerInputs();
-      const serialized = `${i1.moveX.toFixed(2)},${i1.moveY.toFixed(2)},${i1.boost ? 1 : 0}`;
-      if (serialized !== lastSentJson || i1.boost || Math.hypot(i1.moveX, i1.moveY) > 0.05) {
-        lastSentJson = serialized;
-        onSendRocketInput(i1);
+      const qx = Math.round(i1.moveX * 10) / 10;
+      const qy = Math.round(i1.moveY * 10) / 10;
+      const qb = i1.boost ? 1 : 0;
+      const key = `${qx},${qy},${qb}`;
+      const now = performance.now();
+      const isMoving = Math.abs(qx) > 0.05 || Math.abs(qy) > 0.05 || qb === 1;
+      if (key !== lastSentKey || (isMoving && now - lastSentAt >= 350)) {
+        lastSentKey = key;
+        lastSentAt = now;
+        onSendRocketInput({ moveX: qx, moveY: qy, boost: i1.boost });
       }
-    }, 36);
+    }, 50);
     return () => window.clearInterval(id);
-  }, [isOnline, onSendRocketInput, readPlayerInputs]);
+  }, [isOnline, isSpectator, onSendRocketInput, readPlayerInputs]);
 
   // Main 60fps simulation + Pop-Art Canvas render loop
   useEffect(() => {
@@ -823,10 +885,57 @@ export function RocketLeagueGame({
       let activeRenderState: RocketMatchState;
 
       if (isOnline) {
-        const target = latestServerStateRef.current ?? displayStateRef.current;
+        const target = latestServerStateRef.current;
         const disp = displayStateRef.current;
-        // Smooth client interpolation toward latest server snapshot
-        const factor = Math.min(1, dt * 22);
+        // Dead-reckoning horizon up to 220ms past last received server frame so weak Wi-Fi never freezes motion
+        const packetAgeSec = Math.min(
+          0.22,
+          Math.max(0, (now - lastPacketAtRef.current) / 1000)
+        );
+        const predP1X = Math.max(
+          RL_WALL + RL_CAR_RADIUS,
+          Math.min(
+            RL_PITCH_W - RL_WALL - RL_CAR_RADIUS,
+            target.p1.x + target.p1.vx * packetAgeSec
+          )
+        );
+        const predP1Y = Math.max(
+          RL_CAR_RADIUS + 4,
+          Math.min(
+            RL_PITCH_H - RL_CAR_RADIUS - 4,
+            target.p1.y + target.p1.vy * packetAgeSec
+          )
+        );
+        const predP2X = Math.max(
+          RL_WALL + RL_CAR_RADIUS,
+          Math.min(
+            RL_PITCH_W - RL_WALL - RL_CAR_RADIUS,
+            target.p2.x + target.p2.vx * packetAgeSec
+          )
+        );
+        const predP2Y = Math.max(
+          RL_CAR_RADIUS + 4,
+          Math.min(
+            RL_PITCH_H - RL_CAR_RADIUS - 4,
+            target.p2.y + target.p2.vy * packetAgeSec
+          )
+        );
+        const predBallX = Math.max(
+          RL_WALL + RL_BALL_RADIUS,
+          Math.min(
+            RL_PITCH_W - RL_WALL - RL_BALL_RADIUS,
+            target.ball.x + target.ball.vx * packetAgeSec
+          )
+        );
+        const predBallY = Math.max(
+          RL_BALL_RADIUS + 4,
+          Math.min(
+            RL_PITCH_H - RL_BALL_RADIUS - 4,
+            target.ball.y + target.ball.vy * packetAgeSec
+          )
+        );
+
+        const factor = 1 - Math.exp(-18 * dt);
         disp.phase = target.phase;
         disp.score1 = target.score1;
         disp.score2 = target.score2;
@@ -835,27 +944,56 @@ export function RocketLeagueGame({
         disp.lastScorer = target.lastScorer;
         disp.pads = target.pads;
 
-        const jumpDist = Math.hypot(target.ball.x - disp.ball.x, target.ball.y - disp.ball.y);
-        if (jumpDist > 120) {
-          disp.p1 = { ...target.p1 };
-          disp.p2 = { ...target.p2 };
-          disp.ball = { ...target.ball };
+        const jumpDist = Math.hypot(
+          predBallX - disp.ball.x,
+          predBallY - disp.ball.y
+        );
+        if (jumpDist > 125) {
+          disp.p1 = { ...target.p1, x: predP1X, y: predP1Y };
+          disp.p2 = { ...target.p2, x: predP2X, y: predP2Y };
+          disp.ball = { ...target.ball, x: predBallX, y: predBallY };
         } else {
-          disp.p1.x = lerp(disp.p1.x, target.p1.x, factor);
-          disp.p1.y = lerp(disp.p1.y, target.p1.y, factor);
+          disp.p1.x = lerp(disp.p1.x, predP1X, factor);
+          disp.p1.y = lerp(disp.p1.y, predP1Y, factor);
           disp.p1.angle = lerpAngle(disp.p1.angle, target.p1.angle, factor);
           disp.p1.boost = target.p1.boost;
           disp.p1.isBoosting = target.p1.isBoosting;
 
-          disp.p2.x = lerp(disp.p2.x, target.p2.x, factor);
-          disp.p2.y = lerp(disp.p2.y, target.p2.y, factor);
+          disp.p2.x = lerp(disp.p2.x, predP2X, factor);
+          disp.p2.y = lerp(disp.p2.y, predP2Y, factor);
           disp.p2.angle = lerpAngle(disp.p2.angle, target.p2.angle, factor);
           disp.p2.boost = target.p2.boost;
           disp.p2.isBoosting = target.p2.isBoosting;
 
-          disp.ball.x = lerp(disp.ball.x, target.ball.x, factor);
-          disp.ball.y = lerp(disp.ball.y, target.ball.y, factor);
-          disp.ball.angle = target.ball.angle;
+          disp.ball.x = lerp(disp.ball.x, predBallX, factor);
+          disp.ball.y = lerp(disp.ball.y, predBallY, factor);
+          disp.ball.angle = target.ball.angle + target.ball.spin * packetAgeSec;
+        }
+
+        // Throttled HUD sync (~10Hz) for boost bars & match clock without per-frame React overhead
+        hudTimer += dt;
+        if (hudTimer >= 0.1) {
+          hudTimer = 0;
+          const curHud = hudSnapshotRef.current;
+          const nextClockSec = Math.ceil(target.timeLeftMs / 1000);
+          const curClockSec = Math.ceil(curHud.timeLeftMs / 1000);
+          if (
+            Math.abs(curHud.boost1 - target.p1.boost) >= 1 ||
+            Math.abs(curHud.boost2 - target.p2.boost) >= 1 ||
+            nextClockSec !== curClockSec ||
+            curHud.phase !== target.phase
+          ) {
+            setHud({
+              score1: target.score1,
+              score2: target.score2,
+              boost1: target.p1.boost,
+              boost2: target.p2.boost,
+              timeLeftMs: target.timeLeftMs,
+              overtime: target.overtime,
+              phase: target.phase,
+              lastScorer: target.lastScorer,
+            });
+          }
         }
         activeRenderState = disp;
       } else {
@@ -1213,16 +1351,13 @@ export function RocketLeagueGame({
               P2 · ↑↓←→ + Enter
             </div>
 
-            <div className="rotate-180">
-              <VirtualJoystick
-                label="Player 2 steering"
-                accentColor="#FF5A4E"
-                inverted
-                onChange={(vec) => {
-                  stick2Ref.current = vec;
-                }}
-              />
-            </div>
+            <VirtualJoystick
+              label="Player 2 steering"
+              accentColor="#FF5A4E"
+              onChange={(vec) => {
+                stick2Ref.current = vec;
+              }}
+            />
           </div>
         )}
 
@@ -1305,47 +1440,53 @@ export function RocketLeagueGame({
           </div>
         </section>
 
-        {/* Bottom Touch Controls (Joystick + Boost) */}
-        <section
-          data-no-bg-drag="true"
-          className="flex items-center justify-between gap-3 px-2 shrink-0"
-        >
-          <VirtualJoystick
-            label={t.rocketTitle}
-            accentColor={flippedPerspective ? '#FF5A4E' : '#06D6FA'}
-            onChange={(vec) => {
-              stick1Ref.current = vec;
-            }}
-          />
-
-          <div className="text-center text-[11px] font-bold text-blue-100 leading-snug hidden sm:block">
-            {t.rocketControlsHint}
-          </div>
-
-          <button
-            type="button"
+        {/* Bottom Touch Controls (Joystick + Boost) or 3rd Player Spectator Banner */}
+        {isSpectator ? (
+          <section className="px-4 py-3 rounded-2xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-center text-xs font-extrabold text-[#131C33] shrink-0">
+            {t.spectatorQueueBadge}
+          </section>
+        ) : (
+          <section
             data-no-bg-drag="true"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              boost1Ref.current = true;
-            }}
-            onPointerUp={() => {
-              boost1Ref.current = false;
-            }}
-            onPointerLeave={() => {
-              boost1Ref.current = false;
-            }}
-            onPointerCancel={() => {
-              boost1Ref.current = false;
-            }}
-            className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[#FFD22E] active:bg-[#FF8E2B] border-[3px] border-[#131C33] shadow-[0_4px_0_#131C33] active:translate-y-[2px] active:shadow-none flex flex-col items-center justify-center gap-1 text-[#131C33] touch-none select-none cursor-pointer transition-colors"
+            className="flex items-center justify-between gap-3 px-2 shrink-0"
           >
-            <Zap className="w-7 h-7 fill-current" />
-            <span className="font-display text-xs font-black tracking-wide uppercase">
-              {t.rocketBoostBtn}
-            </span>
-          </button>
-        </section>
+            <VirtualJoystick
+              label={t.rocketTitle}
+              accentColor={flippedPerspective ? '#FF5A4E' : '#06D6FA'}
+              onChange={(vec) => {
+                stick1Ref.current = vec;
+              }}
+            />
+
+            <div className="text-center text-[11px] font-bold text-blue-100 leading-snug hidden sm:block">
+              {t.rocketControlsHint}
+            </div>
+
+            <button
+              type="button"
+              data-no-bg-drag="true"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                boost1Ref.current = true;
+              }}
+              onPointerUp={() => {
+                boost1Ref.current = false;
+              }}
+              onPointerLeave={() => {
+                boost1Ref.current = false;
+              }}
+              onPointerCancel={() => {
+                boost1Ref.current = false;
+              }}
+              className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[#FFD22E] active:bg-[#FF8E2B] border-[3px] border-[#131C33] shadow-[0_4px_0_#131C33] active:translate-y-[2px] active:shadow-none flex flex-col items-center justify-center gap-1 text-[#131C33] touch-none select-none cursor-pointer transition-colors"
+            >
+              <Zap className="w-7 h-7 fill-current" />
+              <span className="font-display text-xs font-black tracking-wide uppercase">
+                {t.rocketBoostBtn}
+              </span>
+            </button>
+          </section>
+        )}
       </div>
 
       <ConfirmDialog

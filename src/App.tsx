@@ -1,6 +1,8 @@
 import {
   ArrowLeft,
+  Check,
   Clock,
+  Gamepad2,
   Lock,
   LogOut,
   RotateCcw,
@@ -8,24 +10,41 @@ import {
   Trophy,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AmbientBackdrop } from './components/AmbientBackdrop';
+import { ArsenalModal } from './components/ArsenalModal';
+import { AuthGate } from './components/AuthGate';
 import { BlockTile, type ClearAnimStyle } from './components/BlockTile';
 import { CheckersGame } from './components/CheckersGame';
 import { ChessGame } from './components/ChessGame';
 import { ColorMatchGame } from './components/ColorMatchGame';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { Connect4Game } from './components/Connect4Game';
+import { FriendsModal } from './components/FriendsModal';
 import { Game2048 } from './components/Game2048';
 import { MainMenu } from './components/MainMenu';
 import { MemoryGame } from './components/MemoryGame';
+import { MonopolyGame } from './components/MonopolyGame';
 import { MoreGamesView } from './components/MoreGamesView';
 import { MultiplayerView } from './components/MultiplayerView';
+import { PlayerAvatar } from './components/PlayerAvatar';
+import { RaftDuelGame } from './components/RaftDuelGame';
 import { RocketLeagueGame } from './components/RocketLeagueGame';
 import { SettingsView } from './components/SettingsView';
 import { TicTacToeGame } from './components/TicTacToeGame';
+import { auth } from './firebase';
+import {
+  type FriendshipRecord,
+  type PlayerProfile,
+  fetchPlayerProfile,
+  logoutAccount,
+  subscribeFriendships,
+  syncCloudBestScore,
+} from './game/accountService';
 import {
   BlockBlastEngine,
   type BlockPiece,
@@ -41,7 +60,16 @@ import {
   canPlacePieceOnBoard,
   previewLineClears,
 } from './game/gameCore';
-import { getTranslations } from './game/i18n';
+import { getTranslations, type Translations } from './game/i18n';
+import {
+  type MenuAttackRecord,
+  type PlayerArsenal,
+  type VesselTier,
+  collectVesselReward,
+  dismissBoatAttack,
+  subscribeArsenal,
+  subscribeMenuAttacks,
+} from './game/seaAttackService';
 import { haptics, soundFX } from './game/soundFx';
 import {
   BLOCK_COLOR_PALETTE,
@@ -53,6 +81,7 @@ import {
 } from './game/themes';
 import {
   type RoomDetail,
+  type RoomGameType,
   type RoomMoveEvent,
   useRoomClient,
 } from './game/useRoomClient';
@@ -69,8 +98,71 @@ type ScreenView =
   | 'TICTACTOE'
   | 'CONNECT4'
   | 'CHECKERS'
-  | 'ROCKET_LEAGUE';
+  | 'ROCKET_LEAGUE'
+  | 'RAFT_DUEL'
+  | 'MONOPOLY';
 type GameOverPhase = 'NONE' | 'FILLING' | 'MODAL';
+
+function getScreenGameType(
+  screen: ScreenView,
+  activeRoom: RoomDetail | null
+): RoomGameType | null {
+  switch (screen) {
+    case 'PLAYING':
+      return activeRoom ? activeRoom.gameType : 'block_blast';
+    case 'GAME_2048':
+      return '2048';
+    case 'CHESS':
+      return 'chess';
+    case 'MEMORY':
+      return 'memory';
+    case 'COLOR_MATCH':
+      return 'color_match';
+    case 'TICTACTOE':
+      return 'tictactoe';
+    case 'CONNECT4':
+      return 'connect4';
+    case 'CHECKERS':
+      return 'checkers';
+    case 'ROCKET_LEAGUE':
+      return 'rocket_league';
+    case 'RAFT_DUEL':
+      return 'raft_duel';
+    case 'MONOPOLY':
+      return 'monopoly';
+    case 'MENU':
+    case 'MORE_GAMES':
+    case 'MULTIPLAYER':
+      return null;
+  }
+}
+
+function getGameDisplayName(gameType: RoomGameType, t: Translations): string {
+  switch (gameType) {
+    case 'block_blast':
+      return t.appTitle;
+    case '2048':
+      return t.game2048Title;
+    case 'chess':
+      return t.chessTitle;
+    case 'memory':
+      return t.memoryTitle;
+    case 'color_match':
+      return t.colorMatchTitle;
+    case 'tictactoe':
+      return t.tttTitle;
+    case 'connect4':
+      return t.c4Title;
+    case 'checkers':
+      return t.checkersTitle;
+    case 'rocket_league':
+      return t.rocketTitle;
+    case 'raft_duel':
+      return t.raftTitle;
+    case 'monopoly':
+      return t.monopolyTitle;
+  }
+}
 
 const MEMORY_MAX_LEVEL_KEY = 'blok_blast_memory_max_level_v1';
 
@@ -236,6 +328,33 @@ export default function App() {
     loadMaxMemoryLevel()
   );
   const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
+
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
+  const [friendships, setFriendships] = useState<FriendshipRecord[]>([]);
+  const [friendsOpen, setFriendsOpen] = useState(false);
+  const [friendsInitialView, setFriendsInitialView] = useState<
+    'hub' | 'friends' | 'attacks'
+  >('hub');
+  const [arsenal, setArsenal] = useState<PlayerArsenal>({
+    uid: '',
+    boatCount: 0,
+    bootCount: 0,
+    shipCount: 0,
+  });
+  const [incomingAttacks, setIncomingAttacks] = useState<MenuAttackRecord[]>([]);
+  const [outgoingAttacks, setOutgoingAttacks] = useState<MenuAttackRecord[]>([]);
+  const [arsenalOpen, setArsenalOpen] = useState(false);
+  const [lootToast, setLootToast] = useState<{ id: number; text: string } | null>(
+    null
+  );
+  const [inviteToast, setInviteToast] = useState<string | null>(null);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+
+  const lootToastTimerRef = useRef<number | null>(null);
+  const inviteToastTimerRef = useRef<number | null>(null);
+  const lastDeclinedTickRef = useRef(0);
 
   const boardRef = useRef<HTMLDivElement | null>(null);
   const floatingDragRef = useRef<HTMLDivElement | null>(null);
@@ -483,15 +602,27 @@ export default function App() {
   );
 
   const roomClient = useRoomClient({
-    onRoomJoined: () => {
+    onRoomJoined: (room) => {
+      setFriendsOpen(false);
+      setArsenalOpen(false);
+      setSettingsOpen(false);
       resetVisualTransients();
       soundFX.playPickup();
-      setScreen('PLAYING');
+      if (room.gameType === 'monopoly') {
+        setScreen('MONOPOLY');
+      } else {
+        setScreen('PLAYING');
+      }
     },
-    onRoomRestarted: () => {
+    onRoomRestarted: (room) => {
+      setFriendsOpen(false);
       resetVisualTransients();
       soundFX.playPickup();
-      setScreen('PLAYING');
+      if (room.gameType === 'monopoly') {
+        setScreen('MONOPOLY');
+      } else {
+        setScreen('PLAYING');
+      }
     },
     onRoomPlaced: handleRoomPlaced,
     onChessMoved: (_move, room) => {
@@ -516,6 +647,60 @@ export default function App() {
 
   const isMultiplayer = Boolean(roomClient.currentRoom);
   const activeRoom = roomClient.currentRoom;
+  const currentActiveGameType = getScreenGameType(screen, activeRoom);
+
+  const acceptedFriendUids = useMemo(() => {
+    if (!playerProfile) return [];
+    return friendships
+      .filter((f) => f.status === 'accepted')
+      .map((f) =>
+        f.requesterId === playerProfile.uid ? f.recipientId : f.requesterId
+      )
+      .filter(Boolean);
+  }, [friendships, playerProfile]);
+
+  useEffect(() => {
+    if (!roomClient.connected || !authReady || !authUser || !playerProfile) {
+      return;
+    }
+    roomClient.syncPresence({
+      uid: playerProfile.uid,
+      username: playerProfile.username,
+      displayName: playerProfile.displayName || playerProfile.username,
+      avatarId: playerProfile.avatarId,
+      avatarColor: playerProfile.avatarColor,
+      friendUids: acceptedFriendUids,
+      gameType: currentActiveGameType,
+      roomId: activeRoom?.id ?? null,
+    });
+  }, [
+    roomClient.connected,
+    roomClient.syncPresence,
+    authReady,
+    authUser,
+    playerProfile,
+    acceptedFriendUids,
+    currentActiveGameType,
+    activeRoom?.id,
+  ]);
+
+  useEffect(() => {
+    if (
+      roomClient.inviteDeclinedTick <= lastDeclinedTickRef.current ||
+      roomClient.inviteDeclinedTick === 0
+    ) {
+      return;
+    }
+    lastDeclinedTickRef.current = roomClient.inviteDeclinedTick;
+    soundFX.playInvalid();
+    setInviteToast(t.inviteDeclinedNotice);
+    if (inviteToastTimerRef.current !== null) {
+      window.clearTimeout(inviteToastTimerRef.current);
+    }
+    inviteToastTimerRef.current = window.setTimeout(() => {
+      setInviteToast(null);
+    }, 3000);
+  }, [roomClient.inviteDeclinedTick, t.inviteDeclinedNotice]);
 
   // Countdown tick for Multiplayer 15-second turn timer
   useEffect(() => {
@@ -554,6 +739,186 @@ export default function App() {
 
   const syncSnapshot = useCallback(() => {
     setSnapshot(engineRef.current!.getSnapshot());
+  }, []);
+
+  const applyAuthenticatedProfile = useCallback(
+    (profile: PlayerProfile) => {
+      setPlayerProfile(profile);
+      const localBest = engineRef.current!.getSnapshot().bestScore;
+      const mergedBest = Math.max(localBest, profile.bestScore);
+      if (mergedBest !== localBest) {
+        engineRef.current!.setBestScore(mergedBest);
+        syncSnapshot();
+      }
+      if (mergedBest > profile.bestScore) {
+        void syncCloudBestScore(profile.uid, mergedBest).catch(() => {});
+      }
+      const labelName = profile.displayName || profile.username;
+      setSettings((prev) => {
+        if (prev.playerName === labelName) return prev;
+        const next = { ...prev, playerName: labelName };
+        saveSettings(next);
+        return next;
+      });
+    },
+    [syncSnapshot]
+  );
+
+  // Firebase Auth readiness gate + cloud profile load
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
+      setAuthUser(user);
+      if (!user) {
+        setPlayerProfile(null);
+        setFriendships([]);
+        setFriendsOpen(false);
+        setArsenal({ uid: '', boatCount: 0, bootCount: 0, shipCount: 0 });
+        setIncomingAttacks([]);
+        setOutgoingAttacks([]);
+        setArsenalOpen(false);
+        setAuthReady(true);
+        return;
+      }
+      try {
+        const profile = await fetchPlayerProfile(user.uid);
+        if (!active) return;
+        if (profile) {
+          applyAuthenticatedProfile(profile);
+        } else {
+          setPlayerProfile(null);
+        }
+      } catch {
+        if (active) setPlayerProfile(null);
+      } finally {
+        if (active) setAuthReady(true);
+      }
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [applyAuthenticatedProfile]);
+
+  // Live friend requests & accepted friendships subscription (strictly gated on authReady & profile)
+  useEffect(() => {
+    if (!authReady || !authUser || !playerProfile) return;
+    return subscribeFriendships(playerProfile.uid, (items) => {
+      setFriendships(items);
+    });
+  }, [authReady, authUser, playerProfile]);
+
+  // Live sea arsenal & menu attacks subscriptions
+  useEffect(() => {
+    if (!authReady || !authUser || !playerProfile) return;
+    const unsubArsenal = subscribeArsenal(playerProfile.uid, setArsenal);
+    const unsubAttacks = subscribeMenuAttacks(
+      playerProfile.uid,
+      ({ incoming, outgoing }) => {
+        setIncomingAttacks(incoming);
+        setOutgoingAttacks(outgoing);
+      }
+    );
+    return () => {
+      unsubArsenal();
+      unsubAttacks();
+    };
+  }, [authReady, authUser, playerProfile]);
+
+  useEffect(() => {
+    return () => {
+      if (lootToastTimerRef.current !== null) {
+        window.clearTimeout(lootToastTimerRef.current);
+      }
+      if (inviteToastTimerRef.current !== null) {
+        window.clearTimeout(inviteToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const incomingFriendRequestsCount = useMemo(() => {
+    if (!playerProfile) return 0;
+    return friendships.filter(
+      (f) => f.status === 'pending' && f.recipientId === playerProfile.uid
+    ).length;
+  }, [friendships, playerProfile]);
+
+  const arsenalTotalCount =
+    arsenal.boatCount + arsenal.bootCount + arsenal.shipCount;
+
+  const activeBoatAttack = useMemo(
+    () =>
+      incomingAttacks.find((a) => a.vesselTier === 'boat' && !a.dismissed) ??
+      null,
+    [incomingAttacks]
+  );
+
+  const brokenUntilMs = useMemo(
+    () =>
+      incomingAttacks.reduce(
+        (max, a) =>
+          a.vesselTier === 'boot' && a.expiresAtMs > max ? a.expiresAtMs : max,
+        0
+      ),
+    [incomingAttacks]
+  );
+
+  const sunkUntilMs = useMemo(
+    () =>
+      incomingAttacks.reduce(
+        (max, a) =>
+          a.vesselTier === 'ship' && a.expiresAtMs > max ? a.expiresAtMs : max,
+        0
+      ),
+    [incomingAttacks]
+  );
+
+  const activeShipAttack = useMemo(() => {
+    const now = Date.now();
+    let latest: MenuAttackRecord | null = null;
+    for (const a of incomingAttacks) {
+      if (a.vesselTier === 'ship' && a.expiresAtMs > now) {
+        if (!latest || a.expiresAtMs > latest.expiresAtMs) {
+          latest = a;
+        }
+      }
+    }
+    return latest;
+  }, [incomingAttacks]);
+
+  const activeAttacksBadge = useMemo(() => {
+    const now = Date.now();
+    return incomingAttacks.filter(
+      (a) =>
+        (a.vesselTier === 'boat' && !a.dismissed) ||
+        (a.vesselTier !== 'boat' && a.expiresAtMs > now)
+    ).length;
+  }, [incomingAttacks]);
+
+  const handleVesselCaptured = useCallback(
+    (tier: VesselTier) => {
+      if (!playerProfile) return;
+      void collectVesselReward(playerProfile.uid, tier);
+      const text =
+        tier === 'boat'
+          ? t.vesselLootBoat
+          : tier === 'boot'
+          ? t.vesselLootBoot
+          : t.vesselLootShip;
+      setLootToast({ id: Date.now(), text });
+      if (lootToastTimerRef.current !== null) {
+        window.clearTimeout(lootToastTimerRef.current);
+      }
+      lootToastTimerRef.current = window.setTimeout(() => {
+        setLootToast(null);
+      }, 2600);
+    },
+    [playerProfile, t]
+  );
+
+  const handleDismissBoatAttack = useCallback((attackId: string) => {
+    void dismissBoatAttack(attackId);
   }, []);
 
   const startSoloWithSeed = useCallback(
@@ -778,6 +1143,13 @@ export default function App() {
       setHoverTarget(null);
       setSnapshot(updated);
 
+      if (playerProfile && updated.bestScore > playerProfile.bestScore) {
+        setPlayerProfile((prev) =>
+          prev ? { ...prev, bestScore: updated.bestScore } : prev
+        );
+        void syncCloudBestScore(playerProfile.uid, updated.bestScore).catch(() => {});
+      }
+
       if (result.gameOver) {
         triggerGameOverSequence(updated.board);
         clearSoloGame();
@@ -796,6 +1168,7 @@ export default function App() {
       colorStageIndex,
       settings.shiftColorsOnClear,
       t,
+      playerProfile,
       spawnClearingEffects,
       spawnPopup,
       triggerGameOverSequence,
@@ -1333,6 +1706,39 @@ export default function App() {
     ? Math.max(0, Math.min(100, (remainingTurnMs / activeRoom.turnDurationMs) * 100))
     : 100;
 
+  if (!authReady) {
+    return (
+      <div
+        className="relative min-h-[100dvh] text-white flex flex-col items-center justify-center"
+        style={{ backgroundColor: '#2255D6' }}
+      >
+        <AmbientBackdrop stage={THEME_STAGES[0]} intense={false} />
+        <div className="relative z-10 w-12 h-12 rounded-2xl bg-[#FFD22E] border-[3px] border-[#131C33] shadow-[0_4px_0_#131C33] animate-bounce" />
+      </div>
+    );
+  }
+
+  if (!authUser || !playerProfile) {
+    return (
+      <div
+        className="relative min-h-[100dvh] text-white flex flex-col"
+        style={{ backgroundColor: '#2255D6' }}
+      >
+        <AmbientBackdrop stage={THEME_STAGES[0]} intense={false} />
+        <AuthGate
+          t={t}
+          language={settings.language}
+          onChangeLanguage={(lang) =>
+            handleUpdateSettings({ ...settings, language: lang })
+          }
+          needsUsernameOnly={Boolean(authUser && !playerProfile)}
+          localBestScore={snapshot.bestScore}
+          onAuthenticated={applyAuthenticatedProfile}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className="relative min-h-[100dvh] text-white flex flex-col transition-colors duration-700 ease-out"
@@ -1340,7 +1746,20 @@ export default function App() {
         backgroundColor: '#2255D6',
       }}
     >
-      <AmbientBackdrop stage={backdropStage} intense={screen === 'PLAYING'} />
+      <AmbientBackdrop
+        stage={backdropStage}
+        intense={screen === 'PLAYING'}
+        enableVessels={Boolean(
+          authReady &&
+            authUser &&
+            playerProfile &&
+            screen === 'MENU' &&
+            !friendsOpen &&
+            !settingsOpen &&
+            !arsenalOpen
+        )}
+        onVesselCaptured={handleVesselCaptured}
+      />
 
       {screen === 'MENU' && (
         <MainMenu
@@ -1349,6 +1768,16 @@ export default function App() {
           savedSoloScore={savedSoloScore}
           materialTheme={settings.materialTheme}
           activeRoomsCount={roomClient.rooms.length}
+          accountProfile={playerProfile}
+          pendingRequestsCount={incomingFriendRequestsCount}
+          arsenalCount={arsenalTotalCount}
+          activeBoatAttack={activeBoatAttack}
+          activeShipAttack={activeShipAttack}
+          brokenUntilMs={brokenUntilMs}
+          sunkUntilMs={sunkUntilMs}
+          activeAttacksBadge={activeAttacksBadge}
+          lootToast={lootToast}
+          onDismissBoatAttack={handleDismissBoatAttack}
           onStartSinglePlayer={handleStartSinglePlayer}
           onOpenMultiplayer={() => {
             roomClient.clearError();
@@ -1356,6 +1785,19 @@ export default function App() {
             setScreen('MULTIPLAYER');
           }}
           onOpenMoreGames={() => setScreen('MORE_GAMES')}
+          onOpenProfile={() => {
+            setFriendsInitialView('hub');
+            setFriendsOpen(true);
+          }}
+          onOpenFriends={() => {
+            setFriendsInitialView('friends');
+            setFriendsOpen(true);
+          }}
+          onOpenAttacksLog={() => {
+            setFriendsInitialView('attacks');
+            setFriendsOpen(true);
+          }}
+          onOpenArsenal={() => setArsenalOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
         />
       )}
@@ -1372,6 +1814,8 @@ export default function App() {
           onSelectConnect4={() => setScreen('CONNECT4')}
           onSelectCheckers={() => setScreen('CHECKERS')}
           onSelectRocketLeague={() => setScreen('ROCKET_LEAGUE')}
+          onSelectRaftDuel={() => setScreen('RAFT_DUEL')}
+          onSelectMonopoly={() => setScreen('MONOPOLY')}
           onBack={() => setScreen('MENU')}
         />
       )}
@@ -1463,6 +1907,29 @@ export default function App() {
           t={t}
           soundEnabled={settings.soundEnabled}
           onToggleSound={toggleSound}
+          onBack={() => setScreen('MORE_GAMES')}
+        />
+      )}
+
+      {screen === 'RAFT_DUEL' && (
+        <RaftDuelGame
+          t={t}
+          soundEnabled={settings.soundEnabled}
+          onToggleSound={toggleSound}
+          onBack={() => setScreen('MORE_GAMES')}
+        />
+      )}
+
+      {screen === 'MONOPOLY' && (
+        <MonopolyGame
+          t={t}
+          lang={settings.language}
+          playerName={settings.playerName}
+          profile={playerProfile}
+          friendships={friendships}
+          soundEnabled={settings.soundEnabled}
+          onToggleSound={toggleSound}
+          roomClient={roomClient}
           onBack={() => setScreen('MORE_GAMES')}
         />
       )}
@@ -1656,6 +2123,28 @@ export default function App() {
             onlineRoom={activeRoom}
             clientId={roomClient.clientId}
             onSendRocketInput={roomClient.sendRocketInput}
+            subscribeRocketFrame={roomClient.subscribeRocketFrame}
+            onRestartRoom={roomClient.restartRoomMatch}
+            onLeaveRoom={() => {
+              roomClient.leaveRoom();
+              setScreen('MENU');
+            }}
+          />
+        )}
+
+      {screen === 'PLAYING' &&
+        isMultiplayer &&
+        activeRoom?.gameType === 'raft_duel' && (
+          <RaftDuelGame
+            t={t}
+            soundEnabled={settings.soundEnabled}
+            onToggleSound={toggleSound}
+            onBack={() => setScreen('MENU')}
+            onlineRoom={activeRoom}
+            clientId={roomClient.clientId}
+            onSendRaftCast={roomClient.sendRaftCast}
+            onSendRaftUse={roomClient.sendRaftUse}
+            subscribeRaftFrame={roomClient.subscribeRaftFrame}
             onRestartRoom={roomClient.restartRoomMatch}
             onLeaveRoom={() => {
               roomClient.leaveRoom();
@@ -2502,6 +2991,7 @@ export default function App() {
         settings={settings}
         bestScore={snapshot.bestScore}
         canRestart={!isMultiplayer || Boolean(currentPlayer?.isHost)}
+        accountUsername={playerProfile.username}
         onUpdateSettings={handleUpdateSettings}
         onRestartGame={() => {
           setSettingsOpen(false);
@@ -2511,8 +3001,138 @@ export default function App() {
           }
         }}
         onResetBestScore={handleResetBestScore}
+        onLogout={() => {
+          setSettingsOpen(false);
+          setConfirmLogoutOpen(true);
+        }}
         onClose={() => setSettingsOpen(false)}
       />
+
+      <FriendsModal
+        open={friendsOpen}
+        initialView={friendsInitialView}
+        t={t}
+        profile={playerProfile}
+        friendships={friendships}
+        arsenal={arsenal}
+        incomingAttacks={incomingAttacks}
+        outgoingAttacks={outgoingAttacks}
+        onlineFriends={roomClient.onlineFriends}
+        outgoingInviteTargetUid={roomClient.outgoingInviteTargetUid}
+        onSendGameInvite={roomClient.sendGroupInvite}
+        onProfileUpdated={(patch) => {
+          setPlayerProfile((prev) => (prev ? { ...prev, ...patch } : prev));
+          if (patch.displayName) {
+            handleUpdateSettings({ ...settings, playerName: patch.displayName });
+          }
+        }}
+        onClose={() => setFriendsOpen(false)}
+        onRequestLogout={() => {
+          setFriendsOpen(false);
+          setConfirmLogoutOpen(true);
+        }}
+      />
+
+      <ArsenalModal
+        open={arsenalOpen}
+        t={t}
+        profile={playerProfile}
+        arsenal={arsenal}
+        friendships={friendships}
+        onClose={() => setArsenalOpen(false)}
+        onOpenFriends={() => {
+          setArsenalOpen(false);
+          setFriendsInitialView('friends');
+          setFriendsOpen(true);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmLogoutOpen}
+        title={t.authLogoutConfirmTitle}
+        description={t.authLogoutConfirmDesc}
+        confirmLabel={t.confirmYes}
+        cancelLabel={t.cancel}
+        onCancel={() => setConfirmLogoutOpen(false)}
+        onConfirm={() => {
+          setConfirmLogoutOpen(false);
+          if (roomClient.currentRoom) {
+            roomClient.leaveRoom();
+          }
+          setScreen('MENU');
+          void logoutAccount();
+        }}
+      />
+
+      {/* Global Incoming Group Invite / 3rd-Player Join Request Popup */}
+      {roomClient.incomingInvites.length > 0 && (
+        <div className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[75] w-[calc(100%-1.5rem)] max-w-[420px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] shadow-[0_6px_0_#131C33] p-3.5 text-[#131C33]">
+          {(() => {
+            const invite = roomClient.incomingInvites[0];
+            const isJoinReq = invite.kind === 'join_request';
+            return (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-start gap-2.5">
+                  <PlayerAvatar
+                    avatarId={invite.fromAvatarId}
+                    avatarColor={invite.fromAvatarColor}
+                    size="sm"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wide text-[#15803D]">
+                      {isJoinReq ? t.inviteJoinGroupTitle : t.inviteIncomingTitle}
+                    </div>
+                    <div className="font-display text-sm font-extrabold text-[#131C33] truncate">
+                      {invite.fromDisplayName}{' '}
+                      <span className="text-xs font-bold text-[#2563EB]">
+                        @{invite.fromUsername}
+                      </span>
+                    </div>
+                    <p className="text-xs font-bold text-slate-700 leading-snug mt-0.5">
+                      {isJoinReq ? t.inviteJoinGroupDesc : t.inviteIncomingDesc}
+                    </p>
+                    <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#DCFCE7] border border-[#131C33] text-[11px] font-extrabold text-[#131C33]">
+                      <Gamepad2 className="w-3.5 h-3.5 shrink-0 text-[#15803D]" />
+                      <span>{getGameDisplayName(invite.gameType, t)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playInvalid();
+                      roomClient.respondGroupInvite(invite.requestId, false);
+                    }}
+                    className="min-h-[42px] px-3.5 rounded-xl bg-slate-100 hover:bg-rose-100 border-2 border-[#131C33] text-xs font-extrabold text-[#131C33] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <X className="w-4 h-4 shrink-0" />
+                    <span>{t.inviteDeclineBtn}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClear(1, 1);
+                      haptics.playPlace();
+                      roomClient.respondGroupInvite(invite.requestId, true);
+                    }}
+                    className="min-h-[42px] px-4 rounded-xl bg-[#34D366] hover:bg-[#4ADE80] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none text-xs font-extrabold text-[#131C33] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Check className="w-4 h-4 shrink-0" strokeWidth={2.75} />
+                    <span>{t.inviteAcceptBtn}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {inviteToast && (
+        <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[75] px-4 py-2.5 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] text-xs font-extrabold text-[#131C33]">
+          {inviteToast}
+        </div>
+      )}
     </div>
   );
 }

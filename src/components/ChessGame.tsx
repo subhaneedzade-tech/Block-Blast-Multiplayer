@@ -116,12 +116,20 @@ export function ChessGame({
     return onlineRoom.players.find((p) => p.id === clientId) ?? null;
   }, [onlineRoom, clientId]);
 
+  const myColor = isOnline ? myPlayer?.chessColor ?? null : 'w';
+  const isSpectator = isOnline && myColor === null;
   const opponentPlayer = useMemo(() => {
     if (!onlineRoom || !clientId) return null;
-    return onlineRoom.players.find((p) => p.id !== clientId) ?? null;
-  }, [onlineRoom, clientId]);
+    if (isSpectator) {
+      return onlineRoom.players.find((p) => p.chessColor === 'b') ?? null;
+    }
+    return (
+      onlineRoom.players.find(
+        (p) => p.id !== clientId && p.chessColor !== null
+      ) ?? null
+    );
+  }, [onlineRoom, clientId, isSpectator]);
 
-  const myColor = myPlayer?.chessColor ?? 'w';
   const waitingForOpponent = isOnline && (onlineRoom?.players.length ?? 0) < 2;
 
   const state = isOnline ? onlineRoom!.chess!.state : localState;
@@ -156,7 +164,7 @@ export function ChessGame({
   const legalMovesForSelected = useMemo(() => {
     if (!selected || isTerminal) return [];
     if (isOnline) {
-      if (waitingForOpponent || state.turn !== myColor) return [];
+      if (waitingForOpponent || !myColor || state.turn !== myColor) return [];
     } else if (mode === 'bot' && state.turn === 'b') {
       return [];
     }
@@ -273,7 +281,7 @@ export function ChessGame({
   const handleSquareTap = (row: number, col: number) => {
     if (isTerminal || pendingPromotion) return;
     if (isOnline) {
-      if (waitingForOpponent || state.turn !== myColor) return;
+      if (waitingForOpponent || !myColor || state.turn !== myColor) return;
     } else if (mode === 'bot' && state.turn === 'b') {
       return;
     }
@@ -295,7 +303,7 @@ export function ChessGame({
     }
 
     const canSelectColor = isOnline ? myColor : state.turn;
-    if (tappedPiece && tappedPiece.color === canSelectColor) {
+    if (canSelectColor && tappedPiece && tappedPiece.color === canSelectColor) {
       if (selected && selected.row === row && selected.col === col) {
         setSelected(null);
       } else {
@@ -566,6 +574,17 @@ export function ChessGame({
         {waitingForOpponent && (
           <div className="px-4 py-2.5 rounded-xl bg-[#FFF6D6] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-xs font-extrabold text-[#131C33] text-center">
             {t.chessOpponentWaiting}
+          </div>
+        )}
+
+        {/* 3-player group / spectator status */}
+        {isOnline && onlineRoom && onlineRoom.players.length >= 3 && (
+          <div className="px-3 py-1.5 rounded-xl bg-[#E0F7FE] border-2 border-[#131C33] shadow-[0_2px_0_#131C33] text-[11px] font-extrabold text-[#131C33] text-center">
+            {isSpectator
+              ? t.spectatorQueueBadge
+              : `${onlineRoom.players.length}/3 · ${onlineRoom.players
+                  .map((p) => p.name)
+                  .join(' · ')}`}
           </div>
         )}
 

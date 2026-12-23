@@ -79,6 +79,152 @@ export interface RocketMatchState {
 
 export type RocketBotDifficulty = 'easy' | 'medium' | 'hard';
 
+export interface RocketCompactFrame {
+  seq: number;
+  ph: RocketMatchState['phase'];
+  tMs: number;
+  ot: boolean;
+  s1: number;
+  s2: number;
+  ls: 1 | 2 | null;
+  // [x, y, vx, vy, angle, boost, isBoosting(0|1)]
+  p1: [number, number, number, number, number, number, number];
+  p2: [number, number, number, number, number, number, number];
+  // [x, y, vx, vy, angle, spin]
+  bl: [number, number, number, number, number, number];
+  pc: number[];
+  // [x, y, power, seq]
+  hit?: [number, number, number, number];
+  // [scorer, x, y, seq]
+  goal?: [1 | 2, number, number, number];
+}
+
+function r1(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+function r3(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
+export function encodeRocketFrame(
+  match: RocketMatchState,
+  seq: number
+): RocketCompactFrame {
+  const frame: RocketCompactFrame = {
+    seq,
+    ph: match.phase,
+    tMs: Math.round(match.timeLeftMs),
+    ot: match.overtime,
+    s1: match.score1,
+    s2: match.score2,
+    ls: match.lastScorer,
+    p1: [
+      r1(match.p1.x),
+      r1(match.p1.y),
+      r1(match.p1.vx),
+      r1(match.p1.vy),
+      r3(match.p1.angle),
+      Math.round(match.p1.boost),
+      match.p1.isBoosting ? 1 : 0,
+    ],
+    p2: [
+      r1(match.p2.x),
+      r1(match.p2.y),
+      r1(match.p2.vx),
+      r1(match.p2.vy),
+      r3(match.p2.angle),
+      Math.round(match.p2.boost),
+      match.p2.isBoosting ? 1 : 0,
+    ],
+    bl: [
+      r1(match.ball.x),
+      r1(match.ball.y),
+      r1(match.ball.vx),
+      r1(match.ball.vy),
+      r3(match.ball.angle),
+      r1(match.ball.spin),
+    ],
+    pc: match.pads.map((p) => Math.round(p.cooldownMs)),
+  };
+  if (match.lastHit) {
+    frame.hit = [
+      r1(match.lastHit.x),
+      r1(match.lastHit.y),
+      r1(match.lastHit.power),
+      match.lastHit.seq,
+    ];
+  }
+  if (match.lastGoal) {
+    frame.goal = [
+      match.lastGoal.scorer,
+      r1(match.lastGoal.x),
+      r1(match.lastGoal.y),
+      match.lastGoal.seq,
+    ];
+  }
+  return frame;
+}
+
+export function applyRocketFrameToMatch(
+  target: RocketMatchState,
+  frame: RocketCompactFrame
+): void {
+  target.phase = frame.ph;
+  target.timeLeftMs = frame.tMs;
+  target.overtime = frame.ot;
+  target.score1 = frame.s1;
+  target.score2 = frame.s2;
+  target.lastScorer = frame.ls;
+
+  const [p1x, p1y, p1vx, p1vy, p1a, p1b, p1bst] = frame.p1;
+  target.p1.x = p1x;
+  target.p1.y = p1y;
+  target.p1.vx = p1vx;
+  target.p1.vy = p1vy;
+  target.p1.angle = p1a;
+  target.p1.boost = p1b;
+  target.p1.isBoosting = p1bst === 1;
+
+  const [p2x, p2y, p2vx, p2vy, p2a, p2b, p2bst] = frame.p2;
+  target.p2.x = p2x;
+  target.p2.y = p2y;
+  target.p2.vx = p2vx;
+  target.p2.vy = p2vy;
+  target.p2.angle = p2a;
+  target.p2.boost = p2b;
+  target.p2.isBoosting = p2bst === 1;
+
+  const [bx, by, bvx, bvy, ba, bspin] = frame.bl;
+  target.ball.x = bx;
+  target.ball.y = by;
+  target.ball.vx = bvx;
+  target.ball.vy = bvy;
+  target.ball.angle = ba;
+  target.ball.spin = bspin;
+
+  for (let i = 0; i < target.pads.length && i < frame.pc.length; i++) {
+    target.pads[i].cooldownMs = frame.pc[i];
+  }
+
+  if (frame.hit) {
+    target.lastHit = {
+      x: frame.hit[0],
+      y: frame.hit[1],
+      power: frame.hit[2],
+      seq: frame.hit[3],
+    };
+  }
+  if (frame.goal) {
+    target.lastGoal = {
+      scorer: frame.goal[0],
+      x: frame.goal[1],
+      y: frame.goal[2],
+      seq: frame.goal[3],
+    };
+  }
+}
+
 const DEFAULT_PADS: Omit<RocketBoostPad, 'cooldownMs'>[] = [
   { id: 0, x: 56, y: 150, amount: 35, big: false },
   { id: 1, x: 304, y: 150, amount: 35, big: false },

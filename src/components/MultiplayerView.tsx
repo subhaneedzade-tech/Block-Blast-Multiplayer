@@ -1,4 +1,5 @@
 import {
+  Anchor,
   ArrowLeft,
   ChevronRight,
   CircleDot,
@@ -95,6 +96,12 @@ function getGameMeta(gameType: RoomGameType, t: Translations) {
       return {
         label: t.rocketTitle,
         Icon: Rocket,
+        iconClass: 'text-[#0284C7]',
+      };
+    case 'raft_duel':
+      return {
+        label: t.raftTitle,
+        Icon: Anchor,
         iconClass: 'text-[#0284C7]',
       };
     default:
@@ -238,6 +245,7 @@ export function MultiplayerView({
     { id: 'connect4', label: t.c4Title, Icon: CircleDot, iconClass: 'text-[#E11D48]' },
     { id: 'checkers', label: t.checkersTitle, Icon: Disc, iconClass: 'text-[#EA580C]' },
     { id: 'rocket_league', label: t.rocketTitle, Icon: Rocket, iconClass: 'text-[#0284C7]' },
+    { id: 'raft_duel', label: t.raftTitle, Icon: Anchor, iconClass: 'text-[#0284C7]' },
     { id: 'memory', label: t.memoryTitle, Icon: Layers, iconClass: 'text-[#16A34A]' },
     { id: 'color_match', label: t.colorMatchTitle, Icon: Palette, iconClass: 'text-[#E11D48]' },
   ];

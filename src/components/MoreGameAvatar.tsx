@@ -5,6 +5,8 @@ export type MoreGameAvatarId =
   | 'c4'
   | 'checkers'
   | 'rocket'
+  | 'raft'
+  | 'monopoly'
   | 'memory'
   | 'color';
 
@@ -222,6 +224,58 @@ export function MoreGameAvatar({ game }: MoreGameAvatarProps) {
               strokeWidth="2"
               strokeLinejoin="round"
             />
+          </g>
+        )}
+
+        {game === 'raft' && (
+          <g>
+            {/* Bright Ocean Waves */}
+            <rect x="3" y="24" width="58" height="37" rx="9" fill="#0284C7" />
+            <path
+              d="M4 28 Q14 23 24 28 T44 28 T60 28 V60 H4 Z"
+              fill="#06D6FA"
+              fillOpacity="0.45"
+            />
+            {/* Sea Bubbles */}
+            <circle cx="46" cy="40" r="7" fill="#FFFDF5" fillOpacity="0.35" stroke="#8CF0FF" strokeWidth="1.6" />
+            <circle cx="44" cy="38" r="2.2" fill="#FFFDF5" />
+            <circle cx="51" cy="43" r="1.5" fill="#FFD22E" />
+            {/* Wooden Raft Planks */}
+            <rect x="8" y="42" width="24" height="10" rx="4" fill="#D97706" stroke="#131C33" strokeWidth="2.2" />
+            <path d="M16 42 V52 M24 42 V52" stroke="#78350F" strokeWidth="1.6" />
+            <path d="M10 45 H30" stroke="#FBBF24" strokeWidth="1.6" strokeLinecap="round" />
+            {/* Fishing Rod & Line */}
+            <path d="M22 43 L37 16" stroke="#FFD22E" strokeWidth="3" strokeLinecap="round" />
+            <path d="M37 16 Q44 27 46 37" stroke="#FFFDF5" strokeWidth="1.6" strokeDasharray="3 2" />
+            {/* Rocket Loot Pop */}
+            <g transform="rotate(-30 46 21)">
+              <rect x="41" y="13" width="8" height="13" rx="4" fill="#FF5A4E" stroke="#131C33" strokeWidth="1.8" />
+              <polygon points="45,9 41.5,14 48.5,14" fill="#FFD22E" stroke="#131C33" strokeWidth="1.4" />
+            </g>
+          </g>
+        )}
+
+        {game === 'monopoly' && (
+          <g>
+            {/* Outer Board Track */}
+            <rect x="7" y="7" width="50" height="50" rx="8" fill="#DCFCE7" stroke="#0B1120" strokeWidth="2.4" />
+            {/* Colored Corner / Property Bars */}
+            <rect x="9" y="9" width="12" height="10" rx="2" fill="#EF4444" stroke="#0B1120" strokeWidth="1.4" />
+            <rect x="23" y="9" width="18" height="7" rx="2" fill="#FFD22E" stroke="#0B1120" strokeWidth="1.4" />
+            <rect x="43" y="9" width="12" height="10" rx="2" fill="#2563EB" stroke="#0B1120" strokeWidth="1.4" />
+            <rect x="9" y="45" width="12" height="10" rx="2" fill="#16A34A" stroke="#0B1120" strokeWidth="1.4" />
+            <rect x="23" y="48" width="18" height="7" rx="2" fill="#EC4899" stroke="#0B1120" strokeWidth="1.4" />
+            <rect x="43" y="45" width="12" height="10" rx="2" fill="#F97316" stroke="#0B1120" strokeWidth="1.4" />
+            {/* Inner Center Green Felted Square */}
+            <rect x="17" y="19" width="30" height="26" rx="5" fill="#15803D" stroke="#0B1120" strokeWidth="1.8" />
+            {/* Red Pop-Art House */}
+            <polygon points="32,21 21,30 43,30" fill="#FF5A4E" stroke="#0B1120" strokeWidth="2" strokeLinejoin="round" />
+            <rect x="25" y="30" width="14" height="11" rx="2" fill="#FFFDF5" stroke="#0B1120" strokeWidth="1.8" />
+            {/* Golden Dice Corner Accent */}
+            <rect x="37" y="33" width="15" height="15" rx="4" fill="#FFD22E" stroke="#0B1120" strokeWidth="2" />
+            <circle cx="41.5" cy="37.5" r="1.7" fill="#131C33" />
+            <circle cx="47.5" cy="43.5" r="1.7" fill="#131C33" />
+            <circle cx="44.5" cy="40.5" r="1.7" fill="#131C33" />
           </g>
         )}
       </svg>

@@ -1,0 +1,634 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsernameLower(name) {
+      return name is string && name.size() >= 3 && name.size() <= 20 && name.matches('^[a-z0-9_]+$');
+    }
+
+    function isValidUsernameDisplay(name) {
+      return name is string && name.size() >= 3 && name.size() <= 20 && name.matches('^[a-zA-Z0-9_]+$');
+    }
+
+    function isValidAvatarId(avatarId) {
+      return avatarId is string && avatarId.size() >= 1 && avatarId.size() <= 32 && avatarId.matches('^[a-z0-9_\\-]+$');
+    }
+
+    function isValidAvatarColor(color) {
+      return color is string && color.size() == 7 && color.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidAvatarPhoto(photo) {
+      return photo is string
+        && photo.size() <= 15000
+        && (photo == '' || photo.matches('^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$'));
+    }
+
+    function isValidPairId(pairId) {
+      return pairId is string && pairId.size() >= 3 && pairId.size() <= 257 && pairId.matches('^[a-zA-Z0-9_\\-]+_[a-zA-Z0-9_\\-]+$');
+    }
+
+    function friendshipPairId(uidA, uidB) {
+      return uidA < uidB ? (uidA + '_' + uidB) : (uidB + '_' + uidA);
+    }
+
+    // Validation Blueprints (Anti-Update-Gap)
+    function isValidUsernameClaim(data) {
+      return data.keys().hasAll(['uid', 'username', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'username', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidUsernameDisplay(data.username)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'username',
+          'usernameLower',
+          'displayName',
+          'avatarId',
+          'avatarColor',
+          'avatarPhoto',
+          'bestScore',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'username',
+          'usernameLower',
+          'displayName',
+          'avatarId',
+          'avatarColor',
+          'avatarPhoto',
+          'bestScore',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isValidUsernameDisplay(data.username)
+        && isValidUsernameLower(data.usernameLower)
+        && data.username.lower() == data.usernameLower
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 24
+        && isValidAvatarId(data.avatarId)
+        && isValidAvatarColor(data.avatarColor)
+        && isValidAvatarPhoto(data.avatarPhoto)
+        && data.bestScore is int
+        && data.bestScore >= 0
+        && data.bestScore <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data) {
+      return data.keys().hasAll(['uid', 'username', 'authProvider', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'authProvider', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidUsernameDisplay(data.username)
+        && data.authProvider in ['password', 'google']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriendship(data, pairId) {
+      return data.keys().hasAll([
+          'participants',
+          'requesterId',
+          'recipientId',
+          'requesterUsername',
+          'recipientUsername',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'participants',
+          'requesterId',
+          'recipientId',
+          'requesterUsername',
+          'recipientUsername',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.participants is list
+        && data.participants.size() == 2
+        && isValidId(data.participants[0])
+        && isValidId(data.participants[1])
+        && data.participants[0] != data.participants[1]
+        && pairId == (data.participants[0] + '_' + data.participants[1])
+        && isValidId(data.requesterId)
+        && isValidId(data.recipientId)
+        && data.requesterId != data.recipientId
+        && (data.requesterId in data.participants)
+        && (data.recipientId in data.participants)
+        && isValidUsernameDisplay(data.requesterUsername)
+        && isValidUsernameDisplay(data.recipientUsername)
+        && data.status in ['pending', 'accepted']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArsenal(data) {
+      return data.keys().hasAll(['uid', 'boatCount', 'bootCount', 'shipCount', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'boatCount', 'bootCount', 'shipCount', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.boatCount is int && data.boatCount >= 0 && data.boatCount <= 999
+        && data.bootCount is int && data.bootCount >= 0 && data.bootCount <= 999
+        && data.shipCount is int && data.shipCount >= 0 && data.shipCount <= 999
+        && data.updatedAt is timestamp;
+    }
+
+    function isArsenalDeltaValid(after, before, tier, delta) {
+      return (tier == 'boat' && after.boatCount == before.boatCount + delta && after.bootCount == before.bootCount && after.shipCount == before.shipCount)
+        || (tier == 'boot' && after.bootCount == before.bootCount + delta && after.boatCount == before.boatCount && after.shipCount == before.shipCount)
+        || (tier == 'ship' && after.shipCount == before.shipCount + delta && after.boatCount == before.boatCount && after.bootCount == before.bootCount);
+    }
+
+    function isValidMenuAttack(data) {
+      return data.keys().hasAll([
+          'attackerId',
+          'attackerUsername',
+          'attackerDisplayName',
+          'targetId',
+          'targetUsername',
+          'vesselTier',
+          'createdAtMs',
+          'expiresAtMs',
+          'dismissed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'attackerId',
+          'attackerUsername',
+          'attackerDisplayName',
+          'targetId',
+          'targetUsername',
+          'vesselTier',
+          'createdAtMs',
+          'expiresAtMs',
+          'dismissed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.attackerId)
+        && isValidUsernameDisplay(data.attackerUsername)
+        && data.attackerDisplayName is string
+        && data.attackerDisplayName.size() >= 1
+        && data.attackerDisplayName.size() <= 24
+        && isValidId(data.targetId)
+        && isValidUsernameDisplay(data.targetUsername)
+        && data.attackerId != data.targetId
+        && data.vesselTier in ['boat', 'boot', 'ship']
+        && data.createdAtMs is int
+        && data.createdAtMs >= 1700000000000
+        && data.createdAtMs <= 4102444800000
+        && data.expiresAtMs is int
+        && (
+          (data.vesselTier == 'boat' && data.expiresAtMs == 0)
+          || (data.vesselTier == 'boot' && data.expiresAtMs == data.createdAtMs + 14400000)
+          || (data.vesselTier == 'ship' && data.expiresAtMs == data.createdAtMs + 86400000)
+        )
+        && data.dismissed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. Unique lowercase username claims (/usernames/{usernameLower})
+    match /usernames/{usernameLower} {
+      allow get: if isSignedIn() && isValidUsernameLower(usernameLower);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidUsernameLower(usernameLower)
+        && isValidUsernameClaim(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().username.lower() == usernameLower
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/usernames/$(usernameLower));
+      allow update, delete: if false;
+    }
+
+    // 2. Public player profiles (/profiles/{userId}) - No PII
+    match /profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPublicProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower))
+        && getAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)).data.username == incoming().username;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPublicProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().username == existing().username
+        && incoming().usernameLower == existing().usernameLower
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['bestScore', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'avatarId',
+            'avatarColor',
+            'avatarPhoto',
+            'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    // 3. Private per-user account metadata (/users/{userId})
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPrivateAccount(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPrivateAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().username == existing().username
+        && incoming().authProvider == existing().authProvider
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']);
+      allow delete: if false;
+    }
+
+    // 4. Two-player friend requests & accepted friendships (/friendships/{pairId})
+    match /friendships/{pairId} {
+      allow get: if isSignedIn()
+        && isValidPairId(pairId)
+        && (
+          (resource != null && (request.auth.uid in existing().participants))
+          || (resource == null && pairId.split('_').hasAny([request.auth.uid]))
+        );
+      allow list: if isSignedIn()
+        && (request.auth.uid in resource.data.participants);
+      allow create: if isSignedIn()
+        && isValidPairId(pairId)
+        && isValidFriendship(incoming(), pairId)
+        && incoming().requesterId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username == incoming().requesterUsername
+        && exists(/databases/$(database)/documents/profiles/$(incoming().recipientId))
+        && get(/databases/$(database)/documents/profiles/$(incoming().recipientId)).data.username == incoming().recipientUsername;
+      allow update: if isSignedIn()
+        && isValidPairId(pairId)
+        && isValidFriendship(incoming(), pairId)
+        && existing().status == 'pending'
+        && request.auth.uid == existing().recipientId
+        && incoming().status == 'accepted'
+        && incoming().participants == existing().participants
+        && incoming().requesterId == existing().requesterId
+        && incoming().recipientId == existing().recipientId
+        && incoming().requesterUsername == existing().requesterUsername
+        && incoming().recipientUsername == existing().recipientUsername
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSignedIn()
+        && isValidPairId(pairId)
+        && (request.auth.uid in existing().participants);
+    }
+
+    // 5. Player sea-vessel arsenal (/arsenals/{userId}) - Owner-only
+    match /arsenals/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidArsenal(incoming())
+        && incoming().uid == request.auth.uid
+        && (incoming().boatCount + incoming().bootCount + incoming().shipCount) <= 1
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidArsenal(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['boatCount', 'bootCount', 'shipCount', 'updatedAt'])
+        && (
+          isArsenalDeltaValid(incoming(), existing(), 'boat', 1)
+          || isArsenalDeltaValid(incoming(), existing(), 'boot', 1)
+          || isArsenalDeltaValid(incoming(), existing(), 'ship', 1)
+          || isArsenalDeltaValid(incoming(), existing(), 'boat', -1)
+          || isArsenalDeltaValid(incoming(), existing(), 'boot', -1)
+          || isArsenalDeltaValid(incoming(), existing(), 'ship', -1)
+        );
+      allow delete: if false;
+    }
+
+    // 6. Friend-to-friend menu attacks (/attacks/{attackId})
+    match /attacks/{attackId} {
+      allow get: if isSignedIn()
+        && isValidId(attackId)
+        && resource != null
+        && (request.auth.uid == existing().targetId || request.auth.uid == existing().attackerId);
+      allow list: if isSignedIn()
+        && (resource.data.targetId == request.auth.uid || resource.data.attackerId == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(attackId)
+        && isValidMenuAttack(incoming())
+        && incoming().attackerId == request.auth.uid
+        && incoming().dismissed == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username == incoming().attackerUsername
+        && exists(/databases/$(database)/documents/friendships/$(friendshipPairId(request.auth.uid, incoming().targetId)))
+        && get(/databases/$(database)/documents/friendships/$(friendshipPairId(request.auth.uid, incoming().targetId))).data.status == 'accepted'
+        && exists(/databases/$(database)/documents/arsenals/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/arsenals/$(request.auth.uid))
+        && isArsenalDeltaValid(
+          getAfter(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data,
+          get(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data,
+          incoming().vesselTier,
+          -1
+        );
+      allow update: if isSignedIn()
+        && isValidId(attackId)
+        && isValidMenuAttack(incoming())
+        && request.auth.uid == existing().targetId
+        && existing().dismissed == false
+        && incoming().dismissed == true
+        && incoming().attackerId == existing().attackerId
+        && incoming().attackerUsername == existing().attackerUsername
+        && incoming().attackerDisplayName == existing().attackerDisplayName
+        && incoming().targetId == existing().targetId
+        && incoming().targetUsername == existing().targetUsername
+        && incoming().vesselTier == existing().vesselTier
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().expiresAtMs == existing().expiresAtMs
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['dismissed', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    function fleetPowerFor(uid) {
+      return exists(/databases/$(database)/documents/fleets/$(uid))
+        ? get(/databases/$(database)/documents/fleets/$(uid)).data.power
+        : 10;
+    }
+
+    function fleetPowerLevelOf(data) {
+      return ('powerLevel' in data) ? data.powerLevel : 0;
+    }
+
+    function isValidFleet(data) {
+      return data.keys().hasAll([
+          'uid',
+          'starterBoat',
+          'extraBoats',
+          'boots',
+          'ships',
+          'power',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'starterBoat',
+          'extraBoats',
+          'boots',
+          'ships',
+          'powerLevel',
+          'power',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.starterBoat is int && data.starterBoat == 1
+        && data.extraBoats is int && data.extraBoats >= 0 && data.extraBoats <= 999
+        && data.boots is int && data.boots >= 0 && data.boots <= 999
+        && data.ships is int && data.ships >= 0 && data.ships <= 999
+        && fleetPowerLevelOf(data) is int
+        && fleetPowerLevelOf(data) >= 0
+        && fleetPowerLevelOf(data) <= 500
+        && data.power is int
+        && data.power == (10 + data.extraBoats * 10 + data.boots * 35 + data.ships * 100 + fleetPowerLevelOf(data) * 10)
+        && data.updatedAt is timestamp;
+    }
+
+    function isFleetPowerUpgradeDelta(after, before) {
+      return after.extraBoats == before.extraBoats
+        && after.boots == before.boots
+        && after.ships == before.ships
+        && fleetPowerLevelOf(after) == fleetPowerLevelOf(before) + 1;
+    }
+
+    function isFleetAddBoatDelta(after, before) {
+      return after.extraBoats == before.extraBoats + 1
+        && after.boots == before.boots
+        && after.ships == before.ships
+        && fleetPowerLevelOf(after) == fleetPowerLevelOf(before);
+    }
+
+    function isFleetReinforceDelta(after, before, tier) {
+      return fleetPowerLevelOf(after) == fleetPowerLevelOf(before)
+        && (
+          (tier == 'boat' && after.extraBoats == before.extraBoats + 1 && after.boots == before.boots && after.ships == before.ships)
+          || (tier == 'boot' && after.boots == before.boots + 1 && after.extraBoats == before.extraBoats && after.ships == before.ships)
+          || (tier == 'ship' && after.ships == before.ships + 1 && after.extraBoats == before.extraBoats && after.boots == before.boots)
+        );
+    }
+
+    function isValidFleetAttack(data) {
+      return data.keys().hasAll([
+          'attackerId',
+          'attackerUsername',
+          'attackerDisplayName',
+          'targetId',
+          'targetUsername',
+          'attackerPower',
+          'defenderPower',
+          'defenderShattered',
+          'createdAtMs',
+          'expiresAtMs',
+          'acknowledged',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'attackerId',
+          'attackerUsername',
+          'attackerDisplayName',
+          'targetId',
+          'targetUsername',
+          'attackerPower',
+          'defenderPower',
+          'defenderShattered',
+          'createdAtMs',
+          'expiresAtMs',
+          'acknowledged',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.attackerId)
+        && isValidUsernameDisplay(data.attackerUsername)
+        && data.attackerDisplayName is string
+        && data.attackerDisplayName.size() >= 1
+        && data.attackerDisplayName.size() <= 24
+        && isValidId(data.targetId)
+        && isValidUsernameDisplay(data.targetUsername)
+        && data.attackerId != data.targetId
+        && data.attackerPower is int && data.attackerPower >= 10 && data.attackerPower <= 200000
+        && data.defenderPower is int && data.defenderPower >= 10 && data.defenderPower <= 200000
+        && data.defenderShattered is bool
+        && data.defenderShattered == (data.attackerPower > data.defenderPower)
+        && data.createdAtMs is int
+        && data.createdAtMs >= 1700000000000
+        && data.createdAtMs <= 4102444800000
+        && data.expiresAtMs is int
+        && (
+          (data.defenderShattered == true && data.expiresAtMs == data.createdAtMs + 10800000)
+          || (data.defenderShattered == false && data.expiresAtMs == 0)
+        )
+        && data.acknowledged is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 7. Player Attack Fleet (/fleets/{userId}) - No PII, readable by signed-in players
+    match /fleets/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidFleet(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().extraBoats == 0 && incoming().boots == 0 && incoming().ships == 0 && fleetPowerLevelOf(incoming()) == 0)
+          || (incoming().extraBoats == 0 && incoming().boots == 0 && incoming().ships == 0 && fleetPowerLevelOf(incoming()) == 1)
+          || (incoming().extraBoats == 1 && incoming().boots == 0 && incoming().ships == 0 && fleetPowerLevelOf(incoming()) == 0)
+          || (
+            fleetPowerLevelOf(incoming()) == 0
+            && (incoming().extraBoats + incoming().boots + incoming().ships) == 1
+            && exists(/databases/$(database)/documents/arsenals/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/arsenals/$(request.auth.uid))
+            && (
+              (incoming().extraBoats == 1 && isArsenalDeltaValid(getAfter(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, get(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, 'boat', -1))
+              || (incoming().boots == 1 && isArsenalDeltaValid(getAfter(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, get(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, 'boot', -1))
+              || (incoming().ships == 1 && isArsenalDeltaValid(getAfter(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, get(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, 'ship', -1))
+            )
+          )
+        );
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidFleet(incoming())
+        && incoming().uid == existing().uid
+        && incoming().starterBoat == existing().starterBoat
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['powerLevel', 'power', 'updatedAt'])
+            && isFleetPowerUpgradeDelta(incoming(), existing())
+          )
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['extraBoats', 'power', 'updatedAt'])
+            && isFleetAddBoatDelta(incoming(), existing())
+          )
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['extraBoats', 'boots', 'ships', 'power', 'updatedAt'])
+            && exists(/databases/$(database)/documents/arsenals/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/arsenals/$(request.auth.uid))
+            && (
+              (isFleetReinforceDelta(incoming(), existing(), 'boat') && isArsenalDeltaValid(getAfter(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, get(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, 'boat', -1))
+              || (isFleetReinforceDelta(incoming(), existing(), 'boot') && isArsenalDeltaValid(getAfter(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, get(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, 'boot', -1))
+              || (isFleetReinforceDelta(incoming(), existing(), 'ship') && isArsenalDeltaValid(getAfter(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, get(/databases/$(database)/documents/arsenals/$(request.auth.uid)).data, 'ship', -1))
+            )
+          )
+        );
+      allow delete: if false;
+    }
+
+    // 8. Fleet-to-fleet attacks (/fleetAttacks/{attackId})
+    match /fleetAttacks/{attackId} {
+      allow get: if isSignedIn()
+        && isValidId(attackId)
+        && resource != null
+        && (request.auth.uid == existing().targetId || request.auth.uid == existing().attackerId);
+      allow list: if isSignedIn()
+        && (resource.data.targetId == request.auth.uid || resource.data.attackerId == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(attackId)
+        && isValidFleetAttack(incoming())
+        && incoming().attackerId == request.auth.uid
+        && incoming().acknowledged == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.username == incoming().attackerUsername
+        && exists(/databases/$(database)/documents/friendships/$(friendshipPairId(request.auth.uid, incoming().targetId)))
+        && get(/databases/$(database)/documents/friendships/$(friendshipPairId(request.auth.uid, incoming().targetId))).data.status == 'accepted'
+        && fleetPowerFor(request.auth.uid) == incoming().attackerPower
+        && fleetPowerFor(incoming().targetId) == incoming().defenderPower;
+      allow update: if isSignedIn()
+        && isValidId(attackId)
+        && isValidFleetAttack(incoming())
+        && request.auth.uid == existing().targetId
+        && existing().acknowledged == false
+        && incoming().acknowledged == true
+        && incoming().attackerId == existing().attackerId
+        && incoming().attackerUsername == existing().attackerUsername
+        && incoming().attackerDisplayName == existing().attackerDisplayName
+        && incoming().targetId == existing().targetId
+        && incoming().targetUsername == existing().targetUsername
+        && incoming().attackerPower == existing().attackerPower
+        && incoming().defenderPower == existing().defenderPower
+        && incoming().defenderShattered == existing().defenderShattered
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().expiresAtMs == existing().expiresAtMs
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

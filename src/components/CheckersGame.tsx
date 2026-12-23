@@ -79,11 +79,13 @@ export function CheckersGame({
     return onlineRoom.players.find((p) => p.id === clientId) ?? null;
   }, [onlineRoom, clientId]);
 
-  const myColor: CheckersColor = useMemo(() => {
+  const myColor: CheckersColor | null = useMemo(() => {
     if (!isOnline || !onlineRoom?.checkers || !clientId) return 'w';
+    if (onlineRoom.checkers.whitePlayerId === clientId) return 'w';
     if (onlineRoom.checkers.blackPlayerId === clientId) return 'b';
-    return 'w';
+    return null;
   }, [isOnline, onlineRoom, clientId]);
+  const isSpectator = isOnline && myColor === null;
 
   const waitingForOpponent = isOnline && (onlineRoom?.players.length ?? 0) < 2;
   const state = isOnline ? onlineRoom!.checkers!.state : localState;
@@ -106,7 +108,7 @@ export function CheckersGame({
 
   const allLegalMoves = useMemo(() => {
     if (isTerminal || waitingForOpponent) return [];
-    if (isOnline && state.turn !== myColor) return [];
+    if (isOnline && (!myColor || state.turn !== myColor)) return [];
     if (!isOnline && mode === 'bot' && state.turn === 'b') return [];
     return getLegalCheckersMoves(state);
   }, [state, isTerminal, waitingForOpponent, isOnline, myColor, mode]);
@@ -159,7 +161,7 @@ export function CheckersGame({
 
   const handleSquareTap = (row: number, col: number) => {
     if (isTerminal || waitingForOpponent) return;
-    if (isOnline && state.turn !== myColor) return;
+    if (isOnline && (!myColor || state.turn !== myColor)) return;
     if (!isOnline && mode === 'bot' && state.turn === 'b') return;
 
     const targetMove = movesFromSelected.find(
@@ -218,7 +220,11 @@ export function CheckersGame({
               {isOnline && (
                 <div className="text-[11px] font-bold text-white/85 truncate">
                   {t.checkersTitle} ·{' '}
-                  {myColor === 'w' ? t.checkersWhite : t.checkersBlack}
+                  {myColor === 'w'
+                    ? t.checkersWhite
+                    : myColor === 'b'
+                    ? t.checkersBlack
+                    : '3P'}
                 </div>
               )}
             </div>
@@ -297,29 +303,42 @@ export function CheckersGame({
             </div>
           </section>
         ) : (
-          <section className="grid grid-cols-2 gap-2 shrink-0">
+          <section
+            className={`grid gap-2 shrink-0 ${
+              onlineRoom!.players.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
+          >
             {onlineRoom!.players.map((p) => {
-              const color: CheckersColor =
-                p.id === onlineRoom!.checkers!.blackPlayerId ? 'b' : 'w';
-              const isTurn = !isTerminal && state.turn === color && !waitingForOpponent;
+              const color: CheckersColor | null =
+                p.id === onlineRoom!.checkers!.whitePlayerId
+                  ? 'w'
+                  : p.id === onlineRoom!.checkers!.blackPlayerId
+                  ? 'b'
+                  : null;
+              const isTurn =
+                !isTerminal && color !== null && state.turn === color && !waitingForOpponent;
               return (
                 <div
                   key={p.id}
-                  className={`px-3 py-2 rounded-xl border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-between text-xs tabular-nums ${
+                  className={`px-2.5 py-2 rounded-xl border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-between text-xs tabular-nums ${
                     isTurn
                       ? 'bg-[#FFF6D6] text-[#131C33]'
                       : 'bg-[#FFFDF5] text-[#131C33]'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={`w-3.5 h-3.5 rounded-full border border-[#131C33] shrink-0 ${
-                        color === 'w' ? 'bg-white' : 'bg-[#FF5A4E]'
-                      }`}
-                    />
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {color ? (
+                      <span
+                        className={`w-3.5 h-3.5 rounded-full border border-[#131C33] shrink-0 ${
+                          color === 'w' ? 'bg-white' : 'bg-[#FF5A4E]'
+                        }`}
+                      />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                    )}
                     <span className="truncate font-bold">{p.name}</span>
                   </div>
-                  <span className="font-display font-black text-[#16A34A]">
+                  <span className="font-display font-black text-[#16A34A] shrink-0">
                     {p.score}
                   </span>
                 </div>
@@ -342,10 +361,12 @@ export function CheckersGame({
             ) : isOnline ? (
               <span
                 className={
-                  state.turn === myColor ? 'text-[#16A34A]' : 'text-slate-800'
+                  myColor && state.turn === myColor ? 'text-[#16A34A]' : 'text-slate-800'
                 }
               >
-                {state.turn === myColor
+                {isSpectator
+                  ? t.spectatorQueueBadge
+                  : state.turn === myColor
                   ? t.yourTurn
                   : state.turn === 'w'
                   ? t.checkersWhite

@@ -76,10 +76,11 @@ export function TicTacToeGame({
     return onlineRoom.players.find((p) => p.id === clientId) ?? null;
   }, [onlineRoom, clientId]);
 
-  const myMark: 'X' | 'O' | null = useMemo(() => {
+  const myMark: 'X' | 'O' | 'T' | null = useMemo(() => {
     if (!isOnline || !onlineRoom?.tictactoe || !clientId) return null;
     if (onlineRoom.tictactoe.xPlayerId === clientId) return 'X';
     if (onlineRoom.tictactoe.oPlayerId === clientId) return 'O';
+    if (onlineRoom.tictactoe.tPlayerId === clientId) return 'T';
     return null;
   }, [isOnline, onlineRoom, clientId]);
 
@@ -181,7 +182,8 @@ export function TicTacToeGame({
               </h1>
               {isOnline && (
                 <div className="text-[11px] font-bold text-white/85 truncate">
-                  {t.tttTitle} · {myMark === 'X' ? 'X' : 'O'}
+                  {t.tttTitle} ·{' '}
+                  {myMark === 'X' ? 'X' : myMark === 'T' ? '△' : 'O'}
                 </div>
               )}
             </div>
@@ -276,31 +278,43 @@ export function TicTacToeGame({
             )}
           </section>
         ) : (
-          <section className="grid grid-cols-2 gap-2 shrink-0">
+          <section
+            className={`grid gap-2 shrink-0 ${
+              onlineRoom!.players.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
+          >
             {onlineRoom!.players.map((p) => {
               const mark =
-                p.id === onlineRoom!.tictactoe!.xPlayerId ? 'X' : 'O';
+                p.id === onlineRoom!.tictactoe!.xPlayerId
+                  ? 'X'
+                  : p.id === onlineRoom!.tictactoe!.tPlayerId
+                  ? 'T'
+                  : 'O';
               const isTurn = !isTerminal && state.turn === mark && !waitingForOpponent;
               return (
                 <div
                   key={p.id}
-                  className={`px-3 py-2 rounded-xl border-2 border-[#131C33] flex items-center justify-between text-xs tabular-nums shadow-[0_3px_0_#131C33] ${
+                  className={`px-2.5 py-2 rounded-xl border-2 border-[#131C33] flex items-center justify-between text-xs tabular-nums shadow-[0_3px_0_#131C33] ${
                     isTurn
                       ? 'bg-[#FFF6D6] text-[#131C33]'
                       : 'bg-[#FFFDF5] text-[#131C33]'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     <span
-                      className={`font-display font-black ${
-                        mark === 'X' ? 'text-[#0284C7]' : 'text-[#D97706]'
+                      className={`font-display font-black shrink-0 ${
+                        mark === 'X'
+                          ? 'text-[#0284C7]'
+                          : mark === 'T'
+                          ? 'text-[#16A34A]'
+                          : 'text-[#D97706]'
                       }`}
                     >
-                      {mark}
+                      {mark === 'T' ? '△' : mark}
                     </span>
                     <span className="truncate font-bold">{p.name}</span>
                   </div>
-                  <span className="font-display font-black text-[#16A34A]">
+                  <span className="font-display font-black text-[#16A34A] shrink-0">
                     {p.score}
                   </span>
                 </div>
@@ -318,6 +332,8 @@ export function TicTacToeGame({
               <span className="text-[#0284C7]">{t.tttXWins}</span>
             ) : state.winner === 'O' ? (
               <span className="text-[#D97706]">{t.tttOWins}</span>
+            ) : state.winner === 'T' ? (
+              <span className="text-[#16A34A]">{t.tttTWins}</span>
             ) : state.winner === 'DRAW' ? (
               <span className="text-[#131C33]">{t.chessDraw}</span>
             ) : isOnline ? (
@@ -330,6 +346,8 @@ export function TicTacToeGame({
                   ? t.yourTurn
                   : state.turn === 'X'
                   ? t.tttTurnX
+                  : state.turn === 'T'
+                  ? t.tttTurnT
                   : t.tttTurnO}
               </span>
             ) : (
@@ -348,12 +366,22 @@ export function TicTacToeGame({
           )}
         </section>
 
-        {/* 3x3 Board */}
+        {/* 3x3 or 4x4 Board */}
         <section className="relative flex-1 flex items-center justify-center min-h-0">
           <div className="relative w-[min(86vw,44dvh,350px)] aspect-square bg-[#131C33] border-[3px] border-[#0B1120] rounded-3xl p-3.5 shadow-[0_6px_0_#0B1120,0_0_24px_rgba(6,214,250,0.22)]">
-            <div className="grid grid-cols-3 grid-rows-3 gap-3 w-full h-full">
+            <div
+              className={`grid w-full h-full ${
+                state.board.length === 16
+                  ? 'grid-cols-4 grid-rows-4 gap-2'
+                  : 'grid-cols-3 grid-rows-3 gap-3'
+              }`}
+            >
               {state.board.map((cell, idx) => {
                 const isWinCell = Boolean(state.winLine?.includes(idx));
+                const markSize =
+                  state.board.length === 16
+                    ? 'text-3xl sm:text-4xl'
+                    : 'text-5xl sm:text-6xl';
                 return (
                   <button
                     key={idx}
@@ -375,13 +403,18 @@ export function TicTacToeGame({
                     }`}
                   >
                     {cell === 'X' && (
-                      <span className="font-display text-5xl sm:text-6xl font-black text-[#06D6FA] animate-piece-pop leading-none">
+                      <span className={`font-display ${markSize} font-black text-[#06D6FA] animate-piece-pop leading-none`}>
                         X
                       </span>
                     )}
                     {cell === 'O' && (
-                      <span className="font-display text-5xl sm:text-6xl font-black text-[#FFD22E] animate-piece-pop leading-none">
+                      <span className={`font-display ${markSize} font-black text-[#FFD22E] animate-piece-pop leading-none`}>
                         O
+                      </span>
+                    )}
+                    {cell === 'T' && (
+                      <span className={`font-display ${markSize} font-black text-[#34D366] animate-piece-pop leading-none`}>
+                        △
                       </span>
                     )}
                   </button>
@@ -400,6 +433,8 @@ export function TicTacToeGame({
                       ? t.tttXWins
                       : state.winner === 'O'
                       ? t.tttOWins
+                      : state.winner === 'T'
+                      ? t.tttTWins
                       : t.chessDraw}
                   </h2>
                   <div className="w-full flex flex-col gap-2">

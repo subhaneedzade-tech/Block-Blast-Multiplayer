@@ -1,9 +1,13 @@
 import { memo, useEffect, useRef } from 'react';
+import type { VesselTier } from '../game/seaAttackService';
+import { haptics, soundFX } from '../game/soundFx';
 import { getBlockColorStyle, type ThemeStage } from '../game/themes';
 
 interface AmbientBackdropProps {
   stage: ThemeStage;
   intense?: boolean;
+  enableVessels?: boolean;
+  onVesselCaptured?: (tier: VesselTier, x: number, y: number) => void;
 }
 
 type BlockPieceKind =
@@ -67,6 +71,77 @@ interface BgRing {
   color: string;
   life: number;
   maxLife: number;
+}
+
+interface BgSeaVessel {
+  id: number;
+  tier: VesselTier;
+  x: number;
+  y: number;
+  dir: 1 | -1;
+  speed: number;
+  hp: number;
+  maxHp: number;
+  bobPhase: number;
+  hitFlash: number;
+  hitRadius: number;
+}
+
+const VESSEL_SCHEDULE_KEY = 'blok_blast_vessel_schedule_v1';
+const BOAT_INTERVAL_MS = 30 * 60 * 1000;
+const BOOT_INTERVAL_MS = 5 * 60 * 60 * 1000;
+const SHIP_MIN_INTERVAL_MS = 48 * 60 * 60 * 1000;
+const SHIP_MAX_INTERVAL_MS = 72 * 60 * 60 * 1000;
+
+interface VesselSchedule {
+  boatNextAt: number;
+  bootNextAt: number;
+  shipNextAt: number;
+}
+
+function nextShipDelayMs(): number {
+  return (
+    SHIP_MIN_INTERVAL_MS +
+    Math.random() * (SHIP_MAX_INTERVAL_MS - SHIP_MIN_INTERVAL_MS)
+  );
+}
+
+function saveVesselSchedule(schedule: VesselSchedule): void {
+  try {
+    localStorage.setItem(VESSEL_SCHEDULE_KEY, JSON.stringify(schedule));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+}
+
+function loadVesselSchedule(): VesselSchedule {
+  const now = Date.now();
+  try {
+    const raw = localStorage.getItem(VESSEL_SCHEDULE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<VesselSchedule>;
+      if (
+        typeof parsed.boatNextAt === 'number' &&
+        typeof parsed.bootNextAt === 'number' &&
+        typeof parsed.shipNextAt === 'number'
+      ) {
+        return {
+          boatNextAt: parsed.boatNextAt,
+          bootNextAt: parsed.bootNextAt,
+          shipNextAt: parsed.shipNextAt,
+        };
+      }
+    }
+  } catch {
+    // Ignore parse errors and create fresh schedule
+  }
+  const initial: VesselSchedule = {
+    boatNextAt: now + BOAT_INTERVAL_MS,
+    bootNextAt: now + BOOT_INTERVAL_MS,
+    shipNextAt: now + nextShipDelayMs(),
+  };
+  saveVesselSchedule(initial);
+  return initial;
 }
 
 const PIECE_CELLS: Record<BlockPieceKind, [number, number][]> = {
@@ -277,12 +352,228 @@ function isInteractiveUiTarget(target: EventTarget | null): boolean {
   );
 }
 
+function drawSeaVessel(
+  ctx: CanvasRenderingContext2D,
+  v: BgSeaVessel,
+  tSec: number
+) {
+  const bob = Math.sin(tSec * (v.tier === 'boot' ? 4.2 : 2.6) + v.bobPhase) * 3.5;
+  const tilt =
+    Math.cos(tSec * (v.tier === 'boot' ? 3.8 : 2.1) + v.bobPhase) *
+    (v.tier === 'ship' ? 0.045 : 0.075);
+
+  ctx.save();
+  ctx.translate(v.x, v.y + bob);
+  ctx.scale(v.dir, 1);
+  ctx.rotate(tilt);
+
+  // Hit flash boost
+  if (v.hitFlash > 0) {
+    ctx.scale(1 + v.hitFlash * 0.14, 1 + v.hitFlash * 0.14);
+  }
+
+  // Water wake behind vessel
+  ctx.save();
+  ctx.strokeStyle = 'rgba(224, 247, 254, 0.55)';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = v.tier === 'ship' ? 3.2 : 2.2;
+  const wakeLen = v.tier === 'boot' ? 42 : v.tier === 'ship' ? 48 : 26;
+  ctx.beginPath();
+  ctx.moveTo(-18, 12);
+  ctx.lineTo(-18 - wakeLen, 14 + Math.sin(tSec * 8) * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-14, 16);
+  ctx.lineTo(-14 - wakeLen * 0.72, 18 - Math.sin(tSec * 8) * 1.5);
+  ctx.stroke();
+  ctx.restore();
+
+  if (v.tier === 'boat') {
+    // Common Wooden Rowboat (Qayıq)
+    // Hull
+    ctx.fillStyle = v.hitFlash > 0 ? '#FEF08A' : '#EA580C';
+    ctx.strokeStyle = '#131C33';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-22, 2);
+    ctx.lineTo(24, 2);
+    ctx.quadraticCurveTo(18, 14, 10, 14);
+    ctx.lineTo(-14, 14);
+    ctx.quadraticCurveTo(-20, 14, -22, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Rim strip
+    ctx.fillStyle = '#FDBA74';
+    ctx.fillRect(-20, -1, 42, 4);
+    ctx.strokeRect(-20, -1, 42, 4);
+
+    // Small sail/flag
+    ctx.beginPath();
+    ctx.moveTo(-2, -1);
+    ctx.lineTo(-2, -19);
+    ctx.stroke();
+    ctx.fillStyle = '#FFFDF5';
+    ctx.beginPath();
+    ctx.moveTo(-2, -18);
+    ctx.lineTo(13, -10);
+    ctx.lineTo(-2, -5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (v.tier === 'boot') {
+    // Rare Speedboat (Boot / Kater)
+    // Halo glint
+    ctx.fillStyle = 'rgba(6, 214, 250, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 38, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sleek Hull
+    ctx.fillStyle = v.hitFlash > 0 ? '#FEF08A' : '#06D6FA';
+    ctx.strokeStyle = '#131C33';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-28, 3);
+    ctx.lineTo(16, 1);
+    ctx.lineTo(34, 8);
+    ctx.lineTo(22, 14);
+    ctx.lineTo(-26, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Racing stripe
+    ctx.fillStyle = '#FFFDF5';
+    ctx.fillRect(-22, 6, 40, 3.5);
+
+    // Cockpit windshield
+    ctx.fillStyle = '#1E3A8A';
+    ctx.beginPath();
+    ctx.moveTo(-8, 2);
+    ctx.lineTo(4, -7);
+    ctx.lineTo(15, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Yellow boost fin
+    ctx.fillStyle = '#FFD22E';
+    ctx.fillRect(-28, -4, 7, 7);
+    ctx.strokeRect(-28, -4, 7, 7);
+  } else {
+    // Legendary Warship / Galleon (Gəmi)
+    // Golden aura
+    ctx.fillStyle = 'rgba(255, 210, 46, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 52, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main Hull
+    ctx.fillStyle = v.hitFlash > 0 ? '#FEF08A' : '#9A3412';
+    ctx.strokeStyle = '#131C33';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-36, -2);
+    ctx.lineTo(-22, 3);
+    ctx.lineTo(22, 3);
+    ctx.lineTo(40, -6);
+    ctx.lineTo(28, 17);
+    ctx.lineTo(-28, 17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold trim & cannon ports
+    ctx.fillStyle = '#FFD22E';
+    ctx.fillRect(-26, 5, 54, 4);
+    ctx.fillStyle = '#131C33';
+    for (let px = -16; px <= 16; px += 11) {
+      ctx.beginPath();
+      ctx.arc(px, 12, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Masts & Sails
+    ctx.strokeStyle = '#131C33';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-8, 3);
+    ctx.lineTo(-8, -32);
+    ctx.moveTo(14, 3);
+    ctx.lineTo(14, -26);
+    ctx.stroke();
+
+    // Main crimson/cream sail
+    ctx.fillStyle = '#FFFDF5';
+    ctx.beginPath();
+    ctx.moveTo(-8, -30);
+    ctx.quadraticCurveTo(6, -20, -8, -8);
+    ctx.lineTo(-23, -10);
+    ctx.quadraticCurveTo(-15, -20, -22, -28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Front sail
+    ctx.fillStyle = '#FF5A4E';
+    ctx.beginPath();
+    ctx.moveTo(14, -24);
+    ctx.quadraticCurveTo(26, -15, 14, -6);
+    ctx.lineTo(4, -7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crown/pirate pennant
+    ctx.fillStyle = '#FFD22E';
+    ctx.beginPath();
+    ctx.moveTo(-8, -32);
+    ctx.lineTo(-20, -35);
+    ctx.lineTo(-8, -38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  // HP pips above multi-hit vessels (Boot / Gəmi)
+  if (v.maxHp > 1) {
+    const pipW = 10;
+    const gap = 3;
+    const totalW = v.maxHp * pipW + (v.maxHp - 1) * gap;
+    const startX = v.x - totalW / 2;
+    const barY = v.y + bob - (v.tier === 'ship' ? 46 : 22);
+    for (let i = 0; i < v.maxHp; i++) {
+      ctx.fillStyle = i < v.hp ? (v.tier === 'ship' ? '#FFD22E' : '#06D6FA') : 'rgba(19, 28, 51, 0.45)';
+      ctx.strokeStyle = '#131C33';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(startX + i * (pipW + gap), barY, pipW, 5);
+      ctx.strokeRect(startX + i * (pipW + gap), barY, pipW, 5);
+    }
+  }
+}
+
 export const AmbientBackdrop = memo(function AmbientBackdrop({
   stage,
   intense = false,
+  enableVessels = false,
+  onVesselCaptured,
 }: AmbientBackdropProps) {
   const glowAlpha = intense ? '0.26' : '0.20';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const enableVesselsRef = useRef(enableVessels);
+  const onVesselCapturedRef = useRef(onVesselCaptured);
+
+  useEffect(() => {
+    enableVesselsRef.current = enableVessels;
+  }, [enableVessels]);
+
+  useEffect(() => {
+    onVesselCapturedRef.current = onVesselCaptured;
+  }, [onVesselCaptured]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -355,6 +646,45 @@ export const AmbientBackdrop = memo(function AmbientBackdrop({
     const shards: BgShard[] = [];
     const rings: BgRing[] = [];
     const pendingRespawns: number[] = [];
+    const vessels: BgSeaVessel[] = [];
+    let nextVesselId = 1;
+    const vesselSchedule = loadVesselSchedule();
+    let nextVesselCheckAt = performance.now() + 1800;
+
+    const spawnSeaVessel = (forceTier?: VesselTier) => {
+      const roll = Math.random();
+      const tier: VesselTier =
+        forceTier ?? (roll < 0.62 ? 'boat' : roll < 0.9 ? 'boot' : 'ship');
+      const fromLeft = Math.random() < 0.5;
+      const dir: 1 | -1 = fromLeft ? 1 : -1;
+      // Pick upper or lower sea lanes so vessels stay clearly clickable around the centered menu
+      const useUpper = Math.random() < 0.48;
+      const y = useUpper
+        ? clamp(0.14 * vh + Math.random() * (vh * 0.12), 82, vh * 0.3)
+        : clamp(0.76 * vh + Math.random() * (vh * 0.13), vh * 0.72, vh - 56);
+
+      const speed =
+        tier === 'boat'
+          ? 44 + Math.random() * 14
+          : tier === 'boot'
+          ? 84 + Math.random() * 20
+          : 50 + Math.random() * 14;
+      const maxHp = tier === 'boat' ? 1 : tier === 'boot' ? 2 : 3;
+
+      vessels.push({
+        id: nextVesselId++,
+        tier,
+        x: fromLeft ? -56 : vw + 56,
+        y,
+        dir,
+        speed,
+        hp: maxHp,
+        maxHp,
+        bobPhase: Math.random() * Math.PI * 2,
+        hitFlash: 0,
+        hitRadius: tier === 'ship' ? 46 : tier === 'boot' ? 34 : 28,
+      });
+    };
 
     let dragState: {
       clusterId: number;
@@ -618,6 +948,35 @@ export const AmbientBackdrop = memo(function AmbientBackdrop({
       if (dragState) return;
       if (isInteractiveUiTarget(e.target)) return;
 
+      // Priority 1: Tap passing sea vessels when on Main Menu
+      if (enableVesselsRef.current) {
+        for (let i = vessels.length - 1; i >= 0; i--) {
+          const v = vessels[i];
+          if (Math.hypot(e.clientX - v.x, e.clientY - v.y) <= v.hitRadius + 18) {
+            v.hp -= 1;
+            v.hitFlash = 1;
+            const fxColor =
+              v.tier === 'ship'
+                ? '#FFD22E'
+                : v.tier === 'boot'
+                ? '#06D6FA'
+                : '#FB923C';
+            if (v.hp <= 0) {
+              spawnBurstParticles(v.x, v.y, fxColor, 14, 52);
+              vessels.splice(i, 1);
+              soundFX.playClear(1, 1);
+              haptics.playPlace();
+              onVesselCapturedRef.current?.(v.tier, v.x, v.y);
+            } else {
+              spawnBurstParticles(v.x, v.y, '#FFFFFF', 6, 26);
+              soundFX.playPickup();
+              haptics.playPlace();
+            }
+            return;
+          }
+        }
+      }
+
       const hitIdx = hitTestCluster(e.clientX, e.clientY);
       if (hitIdx === -1) return;
 
@@ -836,9 +1195,66 @@ export const AmbientBackdrop = memo(function AmbientBackdrop({
         }
       }
 
+      // 2b. Spawn & update passing sea vessels on Main Menu
+      if (enableVesselsRef.current) {
+        if (now >= nextVesselCheckAt) {
+          if (vessels.length === 0) {
+            const wallNow = Date.now();
+            let spawnedTier: VesselTier | null = null;
+            if (wallNow >= vesselSchedule.shipNextAt) {
+              spawnedTier = 'ship';
+              vesselSchedule.shipNextAt = wallNow + nextShipDelayMs();
+            } else if (wallNow >= vesselSchedule.bootNextAt) {
+              spawnedTier = 'boot';
+              vesselSchedule.bootNextAt = wallNow + BOOT_INTERVAL_MS;
+            } else if (wallNow >= vesselSchedule.boatNextAt) {
+              spawnedTier = 'boat';
+              vesselSchedule.boatNextAt = wallNow + BOAT_INTERVAL_MS;
+            }
+            if (spawnedTier) {
+              saveVesselSchedule(vesselSchedule);
+              spawnSeaVessel(spawnedTier);
+              nextVesselCheckAt = now + 6000;
+            } else {
+              nextVesselCheckAt = now + 1000;
+            }
+          } else {
+            nextVesselCheckAt = now + 1500;
+          }
+        }
+        for (let i = vessels.length - 1; i >= 0; i--) {
+          const v = vessels[i];
+          v.x += v.dir * v.speed * dt;
+          if (v.hitFlash > 0) {
+            v.hitFlash = Math.max(0, v.hitFlash - dt * 5);
+          }
+          if ((v.dir === 1 && v.x > vw + 75) || (v.dir === -1 && v.x < -75)) {
+            vessels.splice(i, 1);
+          }
+        }
+      }
+
       // 3. Draw everything in ONE ultra-fast Canvas pass
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, vh);
+
+      // Subtle ocean wave ribbons behind vessels when on Main Menu
+      if (enableVesselsRef.current) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 2;
+        for (const lanePct of [0.22, 0.84]) {
+          const baseY = vh * lanePct;
+          ctx.beginPath();
+          for (let wx = 0; wx <= vw; wx += 28) {
+            const wy = baseY + Math.sin(wx * 0.03 + tSec * 1.4 + lanePct * 5) * 4;
+            if (wx === 0) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       const stampDrawSize = tilePx + 4;
       const halfStamp = stampDrawSize / 2;
@@ -861,6 +1277,13 @@ export const AmbientBackdrop = memo(function AmbientBackdrop({
           ctx.drawImage(stamp, cx - halfStamp, cy - halfStamp, stampDrawSize, stampDrawSize);
         }
         ctx.restore();
+      }
+
+      // 3b. Draw passing sea vessels (qayıq / boot / gəmi)
+      if (enableVesselsRef.current) {
+        for (const v of vessels) {
+          drawSeaVessel(ctx, v, tSec);
+        }
       }
 
       // 4. Draw pop rings

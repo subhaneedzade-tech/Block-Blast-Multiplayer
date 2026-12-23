@@ -4,6 +4,7 @@ import {
   Eye,
   EyeOff,
   Globe,
+  LogOut,
   RotateCcw,
   Smartphone,
   Trash2,
@@ -22,9 +23,11 @@ interface SettingsViewProps {
   settings: GameSettings;
   bestScore: number;
   canRestart: boolean;
+  accountUsername?: string | null;
   onUpdateSettings: (next: GameSettings) => void;
   onRestartGame: () => void;
   onResetBestScore: () => void;
+  onLogout?: () => void;
   onClose: () => void;
 }
 
@@ -94,9 +97,11 @@ export function SettingsView({
   settings,
   bestScore,
   canRestart,
+  accountUsername = null,
   onUpdateSettings,
   onRestartGame,
   onResetBestScore,
+  onLogout,
   onClose,
 }: SettingsViewProps) {
   const [confirmingResetScore, setConfirmingResetScore] = useState(false);
@@ -308,6 +313,19 @@ export function SettingsView({
                 </button>
               </div>
             </div>
+          )}
+
+          {accountUsername && onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="w-full min-h-[46px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:translate-y-[1px] active:shadow-none border-2 border-[#131C33] shadow-[0_3px_0_#131C33] font-display text-xs font-extrabold text-[#131C33] flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 shrink-0 text-[#DC2626]" />
+              <span>
+                {t.authLogoutBtn} (@{accountUsername})
+              </span>
+            </button>
           )}
         </div>
 

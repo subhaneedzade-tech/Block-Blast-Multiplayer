@@ -1,0 +1,500 @@
+{
+  "entities": {
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Unique lowercase username reservation mapping a handle to its owner UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account that claimed this username.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Display casing of the player username.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the username was claimed."
+        }
+      },
+      "required": ["uid", "username", "createdAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public player profile containing username and cloud-synced best score (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Player username.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "usernameLower": {
+          "type": "string",
+          "description": "Lowercase normalized username matching UsernameClaim ID.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Editable display name shown on player profile.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "avatarId": {
+          "type": "string",
+          "description": "Selected Pop-Art avatar icon identifier.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "avatarColor": {
+          "type": "string",
+          "description": "Selected hex background color for the avatar.",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "avatarPhoto": {
+          "type": "string",
+          "description": "Optional compact compressed data URL photo thumbnail (<= 15KB) or empty string.",
+          "maxLength": 15000
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Player cloud-persisted highest Block Blast score."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "usernameLower",
+        "displayName",
+        "avatarId",
+        "avatarColor",
+        "avatarPhoto",
+        "bestScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrivateAccount": {
+      "title": "PrivateAccount",
+      "description": "Owner-only private account metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Account username.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["password", "google"],
+          "description": "Authentication method used to create the account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was last updated."
+        }
+      },
+      "required": ["uid", "username", "authProvider", "createdAt", "updatedAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Friend request or accepted friendship between two distinct player UIDs.",
+      "type": "object",
+      "properties": {
+        "participants": {
+          "type": "array",
+          "description": "Ordered pair [minUid, maxUid] of the two users."
+        },
+        "requesterId": {
+          "type": "string",
+          "description": "UID of the player who sent the friend request.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientId": {
+          "type": "string",
+          "description": "UID of the player receiving the friend request.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "requesterUsername": {
+          "type": "string",
+          "description": "Username of the requester.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "recipientUsername": {
+          "type": "string",
+          "description": "Username of the recipient.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted"],
+          "description": "Current friendship state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the request was sent."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when status last changed."
+        }
+      },
+      "required": [
+        "participants",
+        "requesterId",
+        "recipientId",
+        "requesterUsername",
+        "recipientUsername",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerArsenal": {
+      "title": "PlayerArsenal",
+      "description": "Owner-only inventory of captured sea-vessel attack items.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "boatCount": {
+          "type": "integer",
+          "description": "Number of Common rowboat scatter-attack items."
+        },
+        "bootCount": {
+          "type": "integer",
+          "description": "Number of Rare speedboat 4-hour break-attack items."
+        },
+        "shipCount": {
+          "type": "integer",
+          "description": "Number of Legendary ship 24-hour sink-attack items."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last arsenal update."
+        }
+      },
+      "required": ["uid", "boatCount", "bootCount", "shipCount", "updatedAt"]
+    },
+    "MenuAttack": {
+      "title": "MenuAttack",
+      "description": "Attack launched by a friend against another friend's main menu.",
+      "type": "object",
+      "properties": {
+        "attackerId": {
+          "type": "string",
+          "description": "UID of attacking friend.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attackerUsername": {
+          "type": "string",
+          "description": "Username of attacking friend.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "attackerDisplayName": {
+          "type": "string",
+          "description": "Display name of attacking friend.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "targetId": {
+          "type": "string",
+          "description": "UID of targeted friend.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetUsername": {
+          "type": "string",
+          "description": "Username of targeted friend.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "vesselTier": {
+          "type": "string",
+          "enum": ["boat", "boot", "ship"],
+          "description": "Rarity tier of the vessel weapon used."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client epoch ms when attack was launched."
+        },
+        "expiresAtMs": {
+          "type": "integer",
+          "description": "Epoch ms when timed damage (4h boot or 24h ship) auto-repairs (0 for instant boat scatter)."
+        },
+        "dismissed": {
+          "type": "boolean",
+          "description": "Whether an instant scatter effect was already acknowledged by target."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when attack was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when attack was last updated."
+        }
+      },
+      "required": [
+        "attackerId",
+        "attackerUsername",
+        "attackerDisplayName",
+        "targetId",
+        "targetUsername",
+        "vesselTier",
+        "createdAtMs",
+        "expiresAtMs",
+        "dismissed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerFleet": {
+      "title": "PlayerFleet",
+      "description": "Persistent player attack fleet starting with 1 starter boat and reinforced by sea vessels.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of fleet owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "starterBoat": {
+          "type": "integer",
+          "description": "Permanent starter rowboat count (always 1)."
+        },
+        "extraBoats": {
+          "type": "integer",
+          "description": "Additional rowboats deployed to the fleet (+10 power each)."
+        },
+        "boots": {
+          "type": "integer",
+          "description": "Speedboats deployed to the fleet (+35 power each)."
+        },
+        "ships": {
+          "type": "integer",
+          "description": "Warships deployed to the fleet (+100 power each)."
+        },
+        "powerLevel": {
+          "type": "integer",
+          "description": "Direct harbor power upgrade level (0..500, +10 power each)."
+        },
+        "power": {
+          "type": "integer",
+          "description": "Total fleet power = 10 + extraBoats * 10 + boots * 35 + ships * 100 + powerLevel * 10."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last fleet update."
+        }
+      },
+      "required": [
+        "uid",
+        "starterBoat",
+        "extraBoats",
+        "boots",
+        "ships",
+        "power",
+        "updatedAt"
+      ]
+    },
+    "FleetAttack": {
+      "title": "FleetAttack",
+      "description": "Fleet-to-fleet attack event between accepted friends with 3-hour shatter duration when attacker power exceeds defender power.",
+      "type": "object",
+      "properties": {
+        "attackerId": {
+          "type": "string",
+          "description": "UID of attacking friend.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attackerUsername": {
+          "type": "string",
+          "description": "Username of attacking friend.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "attackerDisplayName": {
+          "type": "string",
+          "description": "Display name of attacking friend.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "targetId": {
+          "type": "string",
+          "description": "UID of targeted friend.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetUsername": {
+          "type": "string",
+          "description": "Username of targeted friend.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "attackerPower": {
+          "type": "integer",
+          "description": "Total fleet power of attacker at launch."
+        },
+        "defenderPower": {
+          "type": "integer",
+          "description": "Total fleet power of defender at launch."
+        },
+        "defenderShattered": {
+          "type": "boolean",
+          "description": "True if attackerPower > defenderPower."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client epoch ms when fleet attack occurred."
+        },
+        "expiresAtMs": {
+          "type": "integer",
+          "description": "Epoch ms when 3-hour fleet shatter expires (0 if defended)."
+        },
+        "acknowledged": {
+          "type": "boolean",
+          "description": "Whether target player dismissed the incoming attack alert."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "attackerId",
+        "attackerUsername",
+        "attackerDisplayName",
+        "targetId",
+        "targetUsername",
+        "attackerPower",
+        "defenderPower",
+        "defenderShattered",
+        "createdAtMs",
+        "expiresAtMs",
+        "acknowledged",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/usernames/{usernameLower}": {
+      "schema": { "$ref": "#/entities/UsernameClaim" },
+      "description": "Unique lowercase username claims mapping handle -> UID."
+    },
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public player profile with username and cloud bestScore."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateAccount" },
+      "description": "Strictly private per-user account metadata."
+    },
+    "/friendships/{pairId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Friend requests and accepted friendships keyed by sorted UID pair."
+    },
+    "/arsenals/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerArsenal" },
+      "description": "Per-player sea vessel attack item inventory."
+    },
+    "/attacks/{attackId}": {
+      "schema": { "$ref": "#/entities/MenuAttack" },
+      "description": "Menu attack events between accepted friends."
+    },
+    "/fleets/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerFleet" },
+      "description": "Publicly readable per-player attack fleet composition and power."
+    },
+    "/fleetAttacks/{attackId}": {
+      "schema": { "$ref": "#/entities/FleetAttack" },
+      "description": "Fleet battle events and 3-hour shatter state between accepted friends."
+    }
+  }
+}

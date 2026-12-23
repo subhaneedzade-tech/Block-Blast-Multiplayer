@@ -1,7 +1,27 @@
-import { Gamepad2, Play, Settings, Trophy, Users } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import {
+  Anchor,
+  Clock,
+  Gamepad2,
+  Play,
+  Settings,
+  Ship,
+  Swords,
+  Trophy,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { PlayerProfile } from '../game/accountService';
 import type { Translations } from '../game/i18n';
+import {
+  type MenuAttackRecord,
+  formatRemainingDuration,
+} from '../game/seaAttackService';
+import { soundFX } from '../game/soundFx';
 import type { BlockMaterialTheme } from '../game/themes';
+import { PlayerAvatar } from './PlayerAvatar';
+import { ShatterInTwo } from './ShatterInTwo';
 
 interface MainMenuProps {
   t: Translations;
@@ -9,13 +29,30 @@ interface MainMenuProps {
   savedSoloScore: number | null;
   materialTheme: BlockMaterialTheme;
   activeRoomsCount: number;
+  accountProfile?: PlayerProfile | null;
+  pendingRequestsCount?: number;
+  arsenalCount?: number;
+  activeBoatAttack?: MenuAttackRecord | null;
+  activeShipAttack?: MenuAttackRecord | null;
+  brokenUntilMs?: number;
+  sunkUntilMs?: number;
+  activeAttacksBadge?: number;
+  lootToast?: { id: number; text: string } | null;
+  onDismissBoatAttack?: (attackId: string) => void;
   onStartSinglePlayer: () => void;
   onOpenMultiplayer: () => void;
   onOpenMoreGames: () => void;
+  onOpenProfile: () => void;
+  onOpenFriends: () => void;
+  onOpenAttacksLog: () => void;
+  onOpenArsenal: () => void;
   onOpenSettings: () => void;
 }
 
 type MenuItemId =
+  | 'account'
+  | 'arsenal'
+  | 'friends'
   | 'settings'
   | 'emblem'
   | 'title'
@@ -26,6 +63,9 @@ type MenuItemId =
   | 'hint';
 
 const MENU_ITEM_IDS: MenuItemId[] = [
+  'account',
+  'arsenal',
+  'friends',
   'settings',
   'emblem',
   'title',
@@ -172,18 +212,79 @@ function FrontFacingProfileSvg() {
   );
 }
 
+function CrackOverlaySvg() {
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 w-full h-full z-20"
+    >
+      <path
+        d="M12 4 L34 32 L26 48 L54 64 L48 94"
+        fill="none"
+        stroke="#131C33"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 4 L34 32 L26 48 L54 64 L48 94"
+        fill="none"
+        stroke="#FEF08A"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M78 8 L58 34 L68 50 L38 72"
+        fill="none"
+        stroke="#131C33"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M34 32 L58 34 M54 64 L84 78"
+        fill="none"
+        stroke="#131C33"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function MainMenu({
   t,
   bestScore,
   savedSoloScore,
   activeRoomsCount,
+  accountProfile = null,
+  pendingRequestsCount = 0,
+  arsenalCount = 0,
+  activeBoatAttack = null,
+  activeShipAttack = null,
+  brokenUntilMs = 0,
+  sunkUntilMs = 0,
+  activeAttacksBadge = 0,
+  lootToast = null,
+  onDismissBoatAttack,
   onStartSinglePlayer,
   onOpenMultiplayer,
   onOpenMoreGames,
+  onOpenProfile,
+  onOpenFriends,
+  onOpenAttacksLog,
+  onOpenArsenal,
   onOpenSettings,
 }: MainMenuProps) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [dismissedShipKey, setDismissedShipKey] = useState<string | null>(null);
   const elRefs = useRef<Partial<Record<MenuItemId, HTMLElement | null>>>({});
   const bodiesRef = useRef<Partial<Record<MenuItemId, MenuFloatBody>>>({});
+  const scatterFnRef = useRef<(() => void) | null>(null);
+  const handledBoatAttackIdRef = useRef<string | null>(null);
   const dragRef = useRef<{
     id: MenuItemId;
     pointerId: number;
@@ -197,6 +298,27 @@ export function MainMenu({
     vy: number;
   } | null>(null);
   const suppressClickIdRef = useRef<MenuItemId | null>(null);
+
+  const isMenuSunk = sunkUntilMs > nowMs;
+  const isProfileBroken = !isMenuSunk && brokenUntilMs > nowMs;
+  const sunkRemainingMs = Math.max(0, sunkUntilMs - nowMs);
+  const brokenRemainingMs = Math.max(0, brokenUntilMs - nowMs);
+  const currentSunkKey = isMenuSunk
+    ? activeShipAttack?.id ?? String(sunkUntilMs)
+    : null;
+  const showSunkPopup =
+    isMenuSunk && currentSunkKey !== null && dismissedShipKey !== currentSunkKey;
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    if (sunkUntilMs <= Date.now() && brokenUntilMs <= Date.now()) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sunkUntilMs, brokenUntilMs]);
 
   useEffect(() => {
     MENU_ITEM_IDS.forEach((id, idx) => {
@@ -248,6 +370,26 @@ export function MainMenu({
       el.style.position = 'relative';
       el.style.zIndex = '30';
       ensureLoop();
+    };
+
+    scatterFnRef.current = () => {
+      const blastTargets: MenuItemId[] = [
+        'account',
+        'arsenal',
+        'settings',
+        'emblem',
+        'title',
+        'bestScore',
+        'btnSolo',
+        'btnMulti',
+        'btnMore',
+        'hint',
+      ];
+      blastTargets.forEach((id, i) => {
+        const angle = (Math.PI * 2 * i) / blastTargets.length + 0.35;
+        const speed = 260 + (i % 3) * 90;
+        detachBody(id, Math.cos(angle) * speed, Math.sin(angle) * speed);
+      });
     };
 
     const handlePointerMove = (e: PointerEvent) => {
@@ -437,6 +579,7 @@ export function MainMenu({
     tickFn = tick;
 
     return () => {
+      scatterFnRef.current = null;
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('touchmove', handleTouchMove);
@@ -445,7 +588,21 @@ export function MainMenu({
     };
   }, []);
 
+  // Trigger scatter blast when an incoming boat attack arrives
+  useEffect(() => {
+    if (!activeBoatAttack || isMenuSunk) return;
+    if (handledBoatAttackIdRef.current === activeBoatAttack.id) return;
+    handledBoatAttackIdRef.current = activeBoatAttack.id;
+    scatterFnRef.current?.();
+    soundFX.playInvalid();
+    const timer = window.setTimeout(() => {
+      onDismissBoatAttack?.(activeBoatAttack.id);
+    }, 6500);
+    return () => window.clearTimeout(timer);
+  }, [activeBoatAttack, isMenuSunk, onDismissBoatAttack]);
+
   const beginDragCandidate = (id: MenuItemId, e: React.PointerEvent) => {
+    if (isMenuSunk) return;
     dragRef.current = {
       id,
       pointerId: e.pointerId,
@@ -461,6 +618,7 @@ export function MainMenu({
   };
 
   const guardActionClick = (id: MenuItemId, action: () => void) => {
+    if (isMenuSunk && id !== 'friends') return;
     if (suppressClickIdRef.current === id) {
       suppressClickIdRef.current = null;
       return;
@@ -468,137 +626,453 @@ export function MainMenu({
     action();
   };
 
+  const totalFriendsBadge = pendingRequestsCount + activeAttacksBadge;
+  const sunkItemClass = isMenuSunk
+    ? 'pointer-events-none opacity-85 translate-y-[46px] transition-all duration-700'
+    : '';
+
   return (
     <div className="relative z-10 min-h-[100dvh] w-full flex flex-col items-center justify-center px-5 pt-[max(3.5rem,calc(env(safe-area-inset-top)+2rem))] pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.5rem))] sm:py-8 select-none overflow-hidden">
-      {/* Top-Right Settings Gear Button */}
-      <button
-        ref={(el) => {
-          elRefs.current.settings = el;
-        }}
-        data-no-bg-drag="true"
-        type="button"
-        onPointerDown={(e) => beginDragCandidate('settings', e)}
-        onClick={() => guardActionClick('settings', onOpenSettings)}
-        aria-label={t.settings}
-        className="absolute top-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] right-5 sm:top-6 sm:right-6 z-20 min-w-[44px] min-h-[44px] rounded-xl bg-[#FFFDF5] hover:bg-white border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none transition-colors cursor-pointer touch-none"
-      >
-        <Settings className="w-5 h-5" />
-      </button>
+      {/* Sunken Sea Overlay when hit by a Ship attack (24 hours) */}
+      {isMenuSunk && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 bottom-0 h-[86dvh] z-10 overflow-hidden"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(14, 165, 233, 0.34) 0%, rgba(12, 74, 110, 0.62) 28%, rgba(15, 23, 42, 0.84) 72%, rgba(7, 13, 29, 0.94) 100%)',
+          }}
+        >
+          {/* Animated Wavy Waterline Surface */}
+          <svg
+            viewBox="0 0 1200 60"
+            preserveAspectRatio="none"
+            className="w-full h-9 -mt-1 opacity-90"
+          >
+            <path
+              d="M0,26 C180,52 360,2 540,26 C720,50 900,4 1080,26 C1140,34 1175,30 1200,26 L1200,0 L0,0 Z"
+              fill="#2255D6"
+              fillOpacity="0.1"
+            />
+            <path
+              d="M0,28 C160,8 320,46 480,26 C640,6 800,46 960,26 C1080,12 1150,24 1200,28"
+              fill="none"
+              stroke="#BAE6FD"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+          </svg>
+
+          {/* Subtle Underwater Light Beams */}
+          <div
+            className="absolute top-0 left-[12%] w-24 h-[72%] -skew-x-12 opacity-20"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(186,230,253,0.7) 0%, rgba(186,230,253,0) 100%)',
+            }}
+          />
+          <div
+            className="absolute top-0 right-[18%] w-16 h-[65%] -skew-x-12 opacity-15"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(186,230,253,0.7) 0%, rgba(186,230,253,0) 100%)',
+            }}
+          />
+
+          {/* Underwater Bubbles */}
+          {[
+            { left: '14%', bottom: '18%', size: 12, cls: 'animate-backdrop-float-a' },
+            { left: '26%', bottom: '44%', size: 8, cls: 'animate-backdrop-float-b' },
+            { left: '42%', bottom: '28%', size: 14, cls: 'animate-backdrop-float-a' },
+            { left: '58%', bottom: '56%', size: 9, cls: 'animate-backdrop-float-b' },
+            { left: '72%', bottom: '22%', size: 11, cls: 'animate-backdrop-float-a' },
+            { left: '84%', bottom: '48%', size: 7, cls: 'animate-backdrop-float-b' },
+          ].map((b, idx) => (
+            <span
+              key={idx}
+              className={`absolute rounded-full border border-cyan-100/55 bg-cyan-200/20 ${b.cls}`}
+              style={{
+                left: b.left,
+                bottom: b.bottom,
+                width: `${b.size}px`,
+                height: `${b.size}px`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Top-Left Account Profile Button */}
+      {accountProfile && (
+        <div
+          className={`absolute top-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] left-5 sm:top-6 sm:left-6 z-20 ${sunkItemClass}`}
+        >
+          <ShatterInTwo broken={isMenuSunk} variant={0}>
+            <button
+              ref={(el) => {
+                elRefs.current.account = el;
+              }}
+              data-no-bg-drag="true"
+              type="button"
+              disabled={isMenuSunk}
+              onPointerDown={(e) => beginDragCandidate('account', e)}
+              onClick={() => guardActionClick('account', onOpenProfile)}
+              className={`min-h-[44px] max-w-[185px] pl-2 pr-3 rounded-xl bg-[#FFFDF5] hover:bg-white border-2 flex items-center gap-2 text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer touch-none overflow-hidden relative ${
+                isProfileBroken
+                  ? 'border-[#DC2626] -rotate-3 bg-rose-50'
+                  : 'border-[#131C33]'
+              }`}
+            >
+              {isProfileBroken && <CrackOverlaySvg />}
+              <PlayerAvatar
+                avatarId={accountProfile.avatarId}
+                avatarColor={accountProfile.avatarColor}
+                avatarPhoto={accountProfile.avatarPhoto}
+                size="xs"
+              />
+              <span className="font-display text-xs font-extrabold truncate">
+                {accountProfile.displayName || `@${accountProfile.username}`}
+              </span>
+            </button>
+          </ShatterInTwo>
+        </div>
+      )}
+
+      {/* Top-Right Arsenal, Friends & Settings Buttons */}
+      <div className="absolute top-[max(2.5rem,calc(env(safe-area-inset-top)+1rem))] right-5 sm:top-6 sm:right-6 z-30 flex items-center gap-2">
+        <div className={sunkItemClass}>
+          <ShatterInTwo broken={isMenuSunk} variant={1}>
+            <button
+              ref={(el) => {
+                elRefs.current.arsenal = el;
+              }}
+              data-no-bg-drag="true"
+              type="button"
+              disabled={isMenuSunk}
+              onPointerDown={(e) => beginDragCandidate('arsenal', e)}
+              onClick={() => guardActionClick('arsenal', onOpenArsenal)}
+              aria-label={t.arsenalTitle}
+              className="relative min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] flex items-center justify-center gap-1 text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none transition-colors cursor-pointer touch-none"
+            >
+              <Swords className="w-5 h-5" />
+              {arsenalCount > 0 && (
+                <span className="absolute -top-2 -right-2 min-w-[20px] h-[20px] px-1 rounded-full bg-[#131C33] border-2 border-[#FFFDF5] text-[10px] font-extrabold text-[#FFD22E] flex items-center justify-center tabular-nums">
+                  {arsenalCount}
+                </span>
+              )}
+            </button>
+          </ShatterInTwo>
+        </div>
+
+        <button
+          ref={(el) => {
+            elRefs.current.friends = el;
+          }}
+          data-no-bg-drag="true"
+          type="button"
+          onPointerDown={(e) => beginDragCandidate('friends', e)}
+          onClick={() =>
+            guardActionClick(
+              'friends',
+              activeAttacksBadge > 0 ? onOpenAttacksLog : onOpenFriends
+            )
+          }
+          aria-label={t.friendsTitle}
+          className={`relative min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#06D6FA] hover:bg-[#38E2FF] border-2 border-[#131C33] flex items-center justify-center gap-1.5 text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none transition-colors cursor-pointer touch-none ${
+            isMenuSunk ? 'ring-2 ring-[#FFD22E]' : ''
+          }`}
+        >
+          <UserPlus className="w-5 h-5" />
+          {totalFriendsBadge > 0 && (
+            <span className="absolute -top-2 -right-2 min-w-[20px] h-[20px] px-1 rounded-full bg-[#FF5A4E] border-2 border-[#131C33] text-[10px] font-extrabold text-white flex items-center justify-center tabular-nums">
+              {totalFriendsBadge}
+            </span>
+          )}
+        </button>
+
+        <div className={sunkItemClass}>
+          <ShatterInTwo broken={isMenuSunk} variant={2}>
+            <button
+              ref={(el) => {
+                elRefs.current.settings = el;
+              }}
+              data-no-bg-drag="true"
+              type="button"
+              disabled={isMenuSunk}
+              onPointerDown={(e) => beginDragCandidate('settings', e)}
+              onClick={() => guardActionClick('settings', onOpenSettings)}
+              aria-label={t.settings}
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-[#FFFDF5] hover:bg-white border-2 border-[#131C33] flex items-center justify-center text-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none transition-colors cursor-pointer touch-none"
+            >
+              <Settings className="w-5 h-5" />
+            </button>
+          </ShatterInTwo>
+        </div>
+      </div>
 
       {/* Main centered menu stack */}
-      <div className="relative z-10 w-full max-w-[340px] flex flex-col items-center text-center">
+      <div
+        className={`relative z-10 w-full max-w-[340px] flex flex-col items-center text-center ${
+          isMenuSunk ? 'translate-y-[36px] transition-transform duration-700' : ''
+        }`}
+      >
         {/* Straight Front-Facing Interlocking Pop-Art Block Blast Profile */}
-        <div
-          ref={(el) => {
-            elRefs.current.emblem = el;
-          }}
-          data-no-bg-drag="true"
-          onPointerDown={(e) => beginDragCandidate('emblem', e)}
-          className="mb-4 w-[96px] h-[96px] sm:w-[104px] sm:h-[104px] rounded-[26px] overflow-hidden border-[3px] border-[#131C33] shadow-[0_6px_0_#0B1120] shrink-0 cursor-grab active:cursor-grabbing touch-none"
+        <ShatterInTwo
+          broken={isMenuSunk}
+          variant={0}
+          className="mb-4"
         >
-          <FrontFacingProfileSvg />
-        </div>
-
-        <h1
-          ref={(el) => {
-            elRefs.current.title = el;
-          }}
-          data-no-bg-drag="true"
-          onPointerDown={(e) => beginDragCandidate('title', e)}
-          style={{ textShadow: '0 3px 0 #131C33' }}
-          className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white flex items-baseline justify-center gap-2 flex-wrap cursor-grab active:cursor-grabbing touch-none"
-        >
-          <span>{t.appTitle}</span>
-          <span
-            style={{ textShadow: '0 2px 0 #131C33' }}
-            className="text-[0.46em] font-extrabold tracking-normal text-[#FFD22E]"
+          <div
+            ref={(el) => {
+              elRefs.current.emblem = el;
+            }}
+            data-no-bg-drag="true"
+            onPointerDown={(e) => beginDragCandidate('emblem', e)}
+            className={`relative w-[96px] h-[96px] sm:w-[104px] sm:h-[104px] rounded-[26px] overflow-hidden border-[3px] shadow-[0_6px_0_#0B1120] shrink-0 cursor-grab active:cursor-grabbing touch-none transition-transform ${
+              isProfileBroken
+                ? 'border-[#DC2626] -rotate-6 grayscale-[0.35]'
+                : 'border-[#131C33]'
+            }`}
           >
-            Multiplayer
-          </span>
-        </h1>
+            <FrontFacingProfileSvg />
+            {isProfileBroken && <CrackOverlaySvg />}
+          </div>
+        </ShatterInTwo>
 
-        <div
-          ref={(el) => {
-            elRefs.current.bestScore = el;
-          }}
-          data-no-bg-drag="true"
-          onPointerDown={(e) => beginDragCandidate('bestScore', e)}
-          className="mt-3 inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-xs sm:text-sm text-[#131C33] cursor-grab active:cursor-grabbing touch-none"
-        >
-          <Trophy className="w-4 h-4 text-[#EAB308] shrink-0" />
-          <span className="font-semibold text-slate-700">{t.bestScore}:</span>
-          <span className="font-display font-extrabold text-[#131C33] tabular-nums">
-            {bestScore}
-          </span>
-        </div>
+        <ShatterInTwo broken={isMenuSunk} variant={1}>
+          <h1
+            ref={(el) => {
+              elRefs.current.title = el;
+            }}
+            data-no-bg-drag="true"
+            onPointerDown={(e) => beginDragCandidate('title', e)}
+            style={{ textShadow: '0 3px 0 #131C33' }}
+            className={`relative font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white flex items-baseline justify-center gap-2 flex-wrap cursor-grab active:cursor-grabbing touch-none px-3 py-1 rounded-xl ${
+              isProfileBroken ? 'rotate-3 bg-rose-950/35 border-2 border-[#FF5A4E]/80' : ''
+            }`}
+          >
+            {isProfileBroken && <CrackOverlaySvg />}
+            <span className={isProfileBroken ? 'line-through decoration-[#FF5A4E] decoration-[3px]' : ''}>
+              {t.appTitle}
+            </span>
+            <span
+              style={{ textShadow: '0 2px 0 #131C33' }}
+              className="text-[0.46em] font-extrabold tracking-normal text-[#FFD22E]"
+            >
+              Multiplayer
+            </span>
+          </h1>
+        </ShatterInTwo>
+
+        {isProfileBroken && (
+          <button
+            type="button"
+            onClick={onOpenAttacksLog}
+            className="mt-2 px-3 py-1.5 rounded-xl bg-[#FEF2F2] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-[11px] font-extrabold text-[#DC2626] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Anchor className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {t.attackBrokenBadge} · {formatRemainingDuration(brokenRemainingMs)}
+            </span>
+          </button>
+        )}
+
+        <ShatterInTwo broken={isMenuSunk} variant={2} className="mt-3">
+          <div
+            ref={(el) => {
+              elRefs.current.bestScore = el;
+            }}
+            data-no-bg-drag="true"
+            onPointerDown={(e) => beginDragCandidate('bestScore', e)}
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] text-xs sm:text-sm text-[#131C33] cursor-grab active:cursor-grabbing touch-none"
+          >
+            <Trophy className="w-4 h-4 text-[#EAB308] shrink-0" />
+            <span className="font-semibold text-slate-700">{t.bestScore}:</span>
+            <span className="font-display font-extrabold text-[#131C33] tabular-nums">
+              {bestScore}
+            </span>
+          </div>
+        </ShatterInTwo>
 
         {/* Pop-Arcade Menu Buttons */}
         <nav
           aria-label={t.backToMenu}
           className="mt-6 w-full max-w-[254px] sm:max-w-[276px] flex flex-col gap-3"
         >
-          <button
-            ref={(el) => {
-              elRefs.current.btnSolo = el;
-            }}
-            data-no-bg-drag="true"
-            type="button"
-            onPointerDown={(e) => beginDragCandidate('btnSolo', e)}
-            onClick={() => guardActionClick('btnSolo', onStartSinglePlayer)}
-            className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] active:translate-y-[2px] active:shadow-none border-2 border-[#131C33] text-[#131C33] font-display text-sm font-extrabold flex items-center justify-center gap-2 shadow-[0_4px_0_#131C33] transition-colors cursor-pointer whitespace-nowrap touch-none"
-          >
-            <Play className="w-4 h-4 fill-current text-[#131C33] shrink-0" />
-            <span>
-              {savedSoloScore !== null && savedSoloScore > 0
-                ? `${t.continueGame} · ${savedSoloScore}`
-                : t.singlePlayer}
-            </span>
-          </button>
+          <ShatterInTwo broken={isMenuSunk} variant={0} className="w-full">
+            <button
+              ref={(el) => {
+                elRefs.current.btnSolo = el;
+              }}
+              data-no-bg-drag="true"
+              type="button"
+              disabled={isMenuSunk}
+              onPointerDown={(e) => beginDragCandidate('btnSolo', e)}
+              onClick={() => guardActionClick('btnSolo', onStartSinglePlayer)}
+              className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] active:translate-y-[2px] active:shadow-none border-2 border-[#131C33] text-[#131C33] font-display text-sm font-extrabold flex items-center justify-center gap-2 shadow-[0_4px_0_#131C33] transition-colors cursor-pointer whitespace-nowrap touch-none"
+            >
+              <Play className="w-4 h-4 fill-current text-[#131C33] shrink-0" />
+              <span>
+                {savedSoloScore !== null && savedSoloScore > 0
+                  ? `${t.continueGame} · ${savedSoloScore}`
+                  : t.singlePlayer}
+              </span>
+            </button>
+          </ShatterInTwo>
 
-          <button
-            ref={(el) => {
-              elRefs.current.btnMulti = el;
-            }}
-            data-no-bg-drag="true"
-            type="button"
-            onPointerDown={(e) => beginDragCandidate('btnMulti', e)}
-            onClick={() => guardActionClick('btnMulti', onOpenMultiplayer)}
-            className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#FFFDF5] hover:bg-white active:translate-y-[2px] active:shadow-none border-2 border-[#131C33] text-[#131C33] font-display text-sm font-bold flex items-center justify-center gap-2 shadow-[0_4px_0_#131C33] transition-colors cursor-pointer whitespace-nowrap touch-none"
-          >
-            <Users className="w-4 h-4 text-[#2563EB] shrink-0" />
-            <span>
-              {t.multiplayer}
-              {activeRoomsCount > 0 ? ` (${activeRoomsCount})` : ''}
-            </span>
-          </button>
+          <ShatterInTwo broken={isMenuSunk} variant={1} className="w-full">
+            <button
+              ref={(el) => {
+                elRefs.current.btnMulti = el;
+              }}
+              data-no-bg-drag="true"
+              type="button"
+              disabled={isMenuSunk}
+              onPointerDown={(e) => beginDragCandidate('btnMulti', e)}
+              onClick={() => guardActionClick('btnMulti', onOpenMultiplayer)}
+              className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#FFFDF5] hover:bg-white active:translate-y-[2px] active:shadow-none border-2 border-[#131C33] text-[#131C33] font-display text-sm font-bold flex items-center justify-center gap-2 shadow-[0_4px_0_#131C33] transition-colors cursor-pointer whitespace-nowrap touch-none"
+            >
+              <Users className="w-4 h-4 text-[#2563EB] shrink-0" />
+              <span>
+                {t.multiplayer}
+                {activeRoomsCount > 0 ? ` (${activeRoomsCount})` : ''}
+              </span>
+            </button>
+          </ShatterInTwo>
 
-          <button
-            ref={(el) => {
-              elRefs.current.btnMore = el;
-            }}
-            data-no-bg-drag="true"
-            type="button"
-            onPointerDown={(e) => beginDragCandidate('btnMore', e)}
-            onClick={() => guardActionClick('btnMore', onOpenMoreGames)}
-            className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#FFFDF5] hover:bg-white active:translate-y-[2px] active:shadow-none border-2 border-[#131C33] text-[#131C33] font-display text-sm font-bold flex items-center justify-center gap-2 shadow-[0_4px_0_#131C33] transition-colors cursor-pointer whitespace-nowrap touch-none"
-          >
-            <Gamepad2 className="w-4 h-4 text-[#16A34A] shrink-0" />
-            <span>{t.moreGames}</span>
-          </button>
+          <ShatterInTwo broken={isMenuSunk} variant={2} className="w-full">
+            <button
+              ref={(el) => {
+                elRefs.current.btnMore = el;
+              }}
+              data-no-bg-drag="true"
+              type="button"
+              disabled={isMenuSunk}
+              onPointerDown={(e) => beginDragCandidate('btnMore', e)}
+              onClick={() => guardActionClick('btnMore', onOpenMoreGames)}
+              className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#FFFDF5] hover:bg-white active:translate-y-[2px] active:shadow-none border-2 border-[#131C33] text-[#131C33] font-display text-sm font-bold flex items-center justify-center gap-2 shadow-[0_4px_0_#131C33] transition-colors cursor-pointer whitespace-nowrap touch-none"
+            >
+              <Gamepad2 className="w-4 h-4 text-[#16A34A] shrink-0" />
+              <span>{t.moreGames}</span>
+            </button>
+          </ShatterInTwo>
         </nav>
 
-        <p
-          ref={(el) => {
-            elRefs.current.hint = el;
-          }}
-          data-no-bg-drag="true"
-          onPointerDown={(e) => beginDragCandidate('hint', e)}
-          style={{ textShadow: '0 1px 0 rgba(19,28,51,0.55)' }}
-          className="mt-6 text-[11px] font-medium text-blue-100/90 cursor-grab active:cursor-grabbing touch-none"
-        >
-          {t.menuHint}
-        </p>
+        <ShatterInTwo broken={isMenuSunk} variant={0} className="mt-6">
+          <p
+            ref={(el) => {
+              elRefs.current.hint = el;
+            }}
+            data-no-bg-drag="true"
+            onPointerDown={(e) => beginDragCandidate('hint', e)}
+            style={{ textShadow: '0 1px 0 rgba(19,28,51,0.55)' }}
+            className="text-[11px] font-medium text-blue-100/90 cursor-grab active:cursor-grabbing touch-none"
+          >
+            {t.menuHint}
+          </p>
+        </ShatterInTwo>
       </div>
+
+      {/* Persistent Underwater Repair Timer inside the sea */}
+      {isMenuSunk && (
+        <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] inset-x-0 z-20 flex justify-center px-4 pointer-events-none">
+          <div className="pointer-events-auto px-4 py-2.5 rounded-2xl bg-[#07152B]/90 border-2 border-[#38BDF8]/80 shadow-[0_5px_0_#020617] flex items-center gap-3 text-white">
+            <div className="w-9 h-9 rounded-xl bg-[#0E7490] border border-[#7DD3FC]/70 flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5 text-[#FFD22E]" />
+            </div>
+            <div className="text-left">
+              <div className="text-[11px] font-bold text-cyan-200 leading-tight">
+                {t.attackUnderwaterTimerLabel}
+              </div>
+              <div className="font-display text-lg font-extrabold text-[#FFD22E] tabular-nums leading-tight">
+                {formatRemainingDuration(sunkRemainingMs)}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissedShipKey(null)}
+              aria-label={t.attackSunkTitle}
+              className="min-w-[38px] min-h-[38px] px-2.5 rounded-xl bg-[#06D6FA] hover:bg-[#38E2FF] border-2 border-[#131C33] text-[#131C33] flex items-center justify-center cursor-pointer"
+            >
+              <Ship className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Friendly Attack Notice Popup with X button (dismiss to view underwater pieces) */}
+      {showSunkPopup && (
+        <div className="fixed inset-x-0 top-1/2 -translate-y-1/2 z-40 flex justify-center px-5">
+          <div className="relative w-full max-w-[345px] rounded-2xl bg-[#FFFDF5] border-[3px] border-[#131C33] p-5 shadow-[0_8px_0_#131C33] text-center flex flex-col items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.playPickup();
+                setDismissedShipKey(currentSunkKey);
+              }}
+              aria-label={t.closeLabel}
+              className="absolute top-3 right-3 min-w-[40px] min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 border-2 border-[#131C33] text-[#131C33] flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="w-11 h-11 rounded-xl bg-[#06D6FA] border-2 border-[#131C33] text-[#131C33] flex items-center justify-center">
+              <Ship className="w-6 h-6" />
+            </div>
+
+            <h2 className="font-display text-base font-extrabold text-[#131C33] px-7 text-balance">
+              {activeShipAttack
+                ? `${activeShipAttack.attackerDisplayName} (@${activeShipAttack.attackerUsername}) ${t.attackFriendVerb}`
+                : t.attackSunkTitle}
+            </h2>
+
+            <p className="text-xs font-semibold text-slate-600 leading-relaxed">
+              {t.attackSunkNoticeBody}
+            </p>
+
+            <div className="px-3.5 py-1.5 rounded-xl bg-[#131C33] text-[#FFD22E] font-display text-base font-extrabold tabular-nums">
+              {formatRemainingDuration(sunkRemainingMs)}
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenAttacksLog}
+              className="mt-1 w-full min-h-[44px] px-3 rounded-xl bg-[#FFD22E] hover:bg-[#FFDF5E] border-2 border-[#131C33] shadow-[0_3px_0_#131C33] active:translate-y-[2px] active:shadow-none text-xs font-extrabold text-[#131C33] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Swords className="w-4 h-4 shrink-0" />
+              <span>{t.attackCheckFriendsHint}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Boat Scatter Toast */}
+      {!isMenuSunk && activeBoatAttack && (
+        <div className="fixed bottom-5 inset-x-0 z-30 flex justify-center px-4 pointer-events-none">
+          <button
+            type="button"
+            onClick={() => {
+              onDismissBoatAttack?.(activeBoatAttack.id);
+              onOpenAttacksLog();
+            }}
+            className="pointer-events-auto px-3.5 py-2.5 rounded-xl bg-[#FFFDF5] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] text-xs font-extrabold text-[#131C33] inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Swords className="w-4 h-4 text-[#DC2626] shrink-0" />
+            <span>
+              @{activeBoatAttack.attackerUsername} {t.attackScatterNotice}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Floating Loot Toast on Sea Vessel Capture */}
+      {lootToast && (
+        <div className="fixed top-20 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+          <div className="px-3.5 py-2 rounded-xl bg-[#FFD22E] border-2 border-[#131C33] shadow-[0_4px_0_#131C33] font-display text-xs font-extrabold text-[#131C33] animate-bounce">
+            {lootToast.text}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

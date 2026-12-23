@@ -156,6 +156,12 @@ export class BlockBlastEngine {
     saveBestScore(0);
   }
 
+  setBestScore(nextBest: number): void {
+    const clean = Math.max(0, Math.round(nextBest));
+    this.bestScore = clean;
+    saveBestScore(clean);
+  }
+
   exportSoloState(colorStageIndex: number): SavedSoloGame {
     return {
       board: this.board.map((row) => [...row]),

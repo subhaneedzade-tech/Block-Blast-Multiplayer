@@ -77,10 +77,11 @@ export function Connect4Game({
     return onlineRoom.players.find((p) => p.id === clientId) ?? null;
   }, [onlineRoom, clientId]);
 
-  const myColor: 'R' | 'Y' | null = useMemo(() => {
+  const myColor: 'R' | 'Y' | 'G' | null = useMemo(() => {
     if (!isOnline || !onlineRoom?.connect4 || !clientId) return null;
     if (onlineRoom.connect4.redPlayerId === clientId) return 'R';
     if (onlineRoom.connect4.yellowPlayerId === clientId) return 'Y';
+    if (onlineRoom.connect4.greenPlayerId === clientId) return 'G';
     return null;
   }, [isOnline, onlineRoom, clientId]);
 
@@ -179,7 +180,12 @@ export function Connect4Game({
               </h1>
               {isOnline && (
                 <div className="text-[11px] font-bold text-white/85 truncate">
-                  {t.c4Title} · {myColor === 'R' ? t.c4Red : t.c4Gold}
+                  {t.c4Title} ·{' '}
+                  {myColor === 'R'
+                    ? t.c4Red
+                    : myColor === 'G'
+                    ? t.c4Green
+                    : t.c4Gold}
                 </div>
               )}
             </div>
@@ -266,29 +272,41 @@ export function Connect4Game({
             </div>
           </section>
         ) : (
-          <section className="grid grid-cols-2 gap-2 shrink-0">
+          <section
+            className={`grid gap-2 shrink-0 ${
+              onlineRoom!.players.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
+          >
             {onlineRoom!.players.map((p) => {
               const color =
-                p.id === onlineRoom!.connect4!.redPlayerId ? 'R' : 'Y';
+                p.id === onlineRoom!.connect4!.redPlayerId
+                  ? 'R'
+                  : p.id === onlineRoom!.connect4!.greenPlayerId
+                  ? 'G'
+                  : 'Y';
               const isTurn = !isTerminal && state.turn === color && !waitingForOpponent;
               return (
                 <div
                   key={p.id}
-                  className={`px-3 py-2 rounded-xl border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-between text-xs tabular-nums ${
+                  className={`px-2.5 py-2 rounded-xl border-2 border-[#131C33] shadow-[0_3px_0_#131C33] flex items-center justify-between text-xs tabular-nums ${
                     isTurn
                       ? 'bg-[#FFF6D6] text-[#131C33]'
                       : 'bg-[#FFFDF5] text-[#131C33]'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     <span
                       className={`w-3.5 h-3.5 rounded-full border border-[#131C33] shrink-0 ${
-                        color === 'R' ? 'bg-[#FF5A4E]' : 'bg-[#FFD22E]'
+                        color === 'R'
+                          ? 'bg-[#FF5A4E]'
+                          : color === 'G'
+                          ? 'bg-[#34D366]'
+                          : 'bg-[#FFD22E]'
                       }`}
                     />
                     <span className="truncate font-bold">{p.name}</span>
                   </div>
-                  <span className="font-display font-black text-[#16A34A]">
+                  <span className="font-display font-black text-[#16A34A] shrink-0">
                     {p.score}
                   </span>
                 </div>
@@ -306,6 +324,8 @@ export function Connect4Game({
               <span className="text-rose-600">{t.c4RedWins}</span>
             ) : state.winner === 'Y' ? (
               <span className="text-[#D97706]">{t.c4GoldWins}</span>
+            ) : state.winner === 'G' ? (
+              <span className="text-[#16A34A]">{t.c4GreenWins}</span>
             ) : state.winner === 'DRAW' ? (
               <span className="text-[#131C33]">{t.chessDraw}</span>
             ) : isOnline ? (
@@ -316,7 +336,11 @@ export function Connect4Game({
               >
                 {state.turn === myColor
                   ? t.yourTurn
-                  : `${state.turn === 'R' ? t.c4Red : t.c4Gold}`}
+                  : state.turn === 'R'
+                  ? t.c4Red
+                  : state.turn === 'G'
+                  ? t.c4Green
+                  : t.c4Gold}
               </span>
             ) : (
               <span className={state.turn === 'R' ? 'text-rose-600' : 'text-[#D97706]'}>
@@ -360,6 +384,8 @@ export function Connect4Game({
                           } ${
                             val === 'R'
                               ? 'bg-gradient-to-b from-[#FF756B] to-[#FF4236] border-[#B81D13]'
+                              : val === 'G'
+                              ? 'bg-gradient-to-b from-[#4ADE80] to-[#16A34A] border-[#15803D]'
                               : 'bg-gradient-to-b from-[#FFE059] to-[#F5B800] border-[#B47D00]'
                           } ${isWin ? 'ring-3 ring-white animate-match-bounce' : ''}`}
                         />
@@ -381,6 +407,8 @@ export function Connect4Game({
                       ? t.c4RedWins
                       : state.winner === 'Y'
                       ? t.c4GoldWins
+                      : state.winner === 'G'
+                      ? t.c4GreenWins
                       : t.chessDraw}
                   </h2>
                   <div className="w-full flex flex-col gap-2">

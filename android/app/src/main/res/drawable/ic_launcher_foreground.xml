@@ -4,53 +4,160 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Subtle dark board container card -->
-    <path
-        android:fillColor="#161F33"
-        android:pathData="M30,22 L78,22 A8,8 0 0,1 86,30 L86,78 A8,8 0 0,1 78,86 L30,86 A8,8 0 0,1 22,78 L22,30 A8,8 0 0,1 30,22 Z" />
-    <path
-        android:strokeColor="#2A3B5E"
-        android:strokeWidth="1.5"
-        android:fillColor="#00000000"
-        android:pathData="M30,22.75 L78,22.75 A7.25,7.25 0 0,1 85.25,30 L85.25,78 A7.25,7.25 0 0,1 78,85.25 L30,85.25 A7.25,7.25 0 0,1 22.75,78 L22.75,30 A7.25,7.25 0 0,1 30,22.75 Z" />
 
-    <!-- Subtle empty slots on 3x2 grid -->
-    <path
-        android:fillColor="#0E1525"
-        android:pathData="M65,37 L77,37 A3,3 0 0,1 80,40 L80,50 A3,3 0 0,1 77,53 L65,53 A3,3 0 0,1 62,50 L62,40 A3,3 0 0,1 65,37 Z" />
-    <path
-        android:fillColor="#0E1525"
-        android:pathData="M31,55 L43,55 A3,3 0 0,1 46,58 L46,68 A3,3 0 0,1 43,71 L31,71 A3,3 0 0,1 28,68 L28,58 A3,3 0 0,1 31,55 Z" />
+    <!-- Scaled 0.56x and centered inside 66dp Android adaptive safe zone -->
+    <group
+        android:translateX="18.16"
+        android:translateY="18.16"
+        android:scaleX="0.56"
+        android:scaleY="0.56">
 
-    <!-- Top-Left Pure White Ceramic Block -->
-    <path
-        android:fillColor="#CBD5E1"
-        android:pathData="M31,37 L43,37 A3,3 0 0,1 46,40 L46,50 A3,3 0 0,1 43,53 L31,53 A3,3 0 0,1 28,50 L28,40 A3,3 0 0,1 31,37 Z" />
-    <path
-        android:fillColor="#F8FAFC"
-        android:pathData="M31,37 L43,37 A3,3 0 0,1 46,40 L46,48.5 A2.5,2.5 0 0,1 43.5,51 L30.5,51 A2.5,2.5 0 0,1 28,48.5 L28,40 A3,3 0 0,1 31,37 Z" />
+        <!-- Soft Inner Halo Behind Cluster -->
+        <path
+            android:fillAlpha="0.24"
+            android:fillColor="#93C5FD"
+            android:pathData="M64,18 A46,46 0 1,1 63.99,18 Z" />
 
-    <!-- Top-Center Pure White Ceramic Block -->
-    <path
-        android:fillColor="#CBD5E1"
-        android:pathData="M48,37 L60,37 A3,3 0 0,1 63,40 L63,50 A3,3 0 0,1 60,53 L48,53 A3,3 0 0,1 45,50 L45,40 A3,3 0 0,1 48,37 Z" />
-    <path
-        android:fillColor="#F8FAFC"
-        android:pathData="M48,37 L60,37 A3,3 0 0,1 63,40 L63,48.5 A2.5,2.5 0 0,1 60.5,51 L47.5,51 A2.5,2.5 0 0,1 45,48.5 L45,40 A3,3 0 0,1 48,37 Z" />
+        <!-- Dark Ink Tray Backing Frame -->
+        <path
+            android:fillColor="#131C33"
+            android:pathData="M36,20 H92 A17,17 0 0,1 109,37 V95 A17,17 0 0,1 92,112 H36 A17,17 0 0,1 19,95 V37 A17,17 0 0,1 36,20 Z" />
+        <path
+            android:fillColor="#1E3163"
+            android:pathData="M36,22 H92 A14,14 0 0,1 106,36 V92 A14,14 0 0,1 92,106 H36 A14,14 0 0,1 22,92 V36 A14,14 0 0,1 36,22 Z"
+            android:strokeAlpha="0.35"
+            android:strokeColor="#60A5FA"
+            android:strokeWidth="1.5" />
 
-    <!-- Bottom-Center Pure White Ceramic Block -->
-    <path
-        android:fillColor="#CBD5E1"
-        android:pathData="M48,55 L60,55 A3,3 0 0,1 63,58 L63,68 A3,3 0 0,1 60,71 L48,71 A3,3 0 0,1 45,68 L45,58 A3,3 0 0,1 48,55 Z" />
-    <path
-        android:fillColor="#F8FAFC"
-        android:pathData="M48,55 L60,55 A3,3 0 0,1 63,58 L63,66.5 A2.5,2.5 0 0,1 60.5,69 L47.5,69 A2.5,2.5 0 0,1 45,66.5 L45,58 A3,3 0 0,1 48,55 Z" />
+        <!-- PIECE 1: Coral Red L-Triomino -->
+        <path
+            android:fillColor="#B91C1C"
+            android:pathData="M29,29 H73 C76,29 78,31 78,34 V52 C78,55 76,57 73,57 H51 V78 C51,81 49,83 46,83 H29 C26,83 24,81 24,78 V34 C24,31 26,29 29,29 Z"
+            android:strokeColor="#131C33"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2.8" />
+        <path
+            android:fillColor="#FF5A4E"
+            android:pathData="M29,25 H73 C76,25 78,27 78,30 V48 C78,51 76,53 73,53 H51 V74 C51,77 49,79 46,79 H29 C26,79 24,77 24,74 V30 C24,27 26,25 29,25 Z"
+            android:strokeColor="#131C33"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2.8" />
+        <path
+            android:pathData="M29,29.5 H73"
+            android:strokeColor="#FFB4AE"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.2" />
+        <path
+            android:pathData="M51,27 V52 M26,52 H50"
+            android:strokeAlpha="0.28"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2" />
+        <path
+            android:fillColor="#FFFDF5"
+            android:pathData="M30,31.7 A2.3,2.3 0 1,1 29.99,31.7 Z" />
 
-    <!-- Bottom-Right Sky Blue Multiplayer Accent Block -->
-    <path
-        android:fillColor="#0284C7"
-        android:pathData="M65,55 L77,55 A3,3 0 0,1 80,58 L80,68 A3,3 0 0,1 77,71 L65,71 A3,3 0 0,1 62,68 L62,58 A3,3 0 0,1 65,55 Z" />
-    <path
-        android:fillColor="#38BDF8"
-        android:pathData="M65,55 L77,55 A3,3 0 0,1 80,58 L80,66.5 A2.5,2.5 0 0,1 77.5,69 L64.5,69 A2.5,2.5 0 0,1 62,66.5 L62,58 A3,3 0 0,1 65,55 Z" />
+        <!-- PIECE 2: Electric Cyan Vertical Twin -->
+        <path
+            android:fillColor="#0369A1"
+            android:pathData="M86,29 H98 A6,6 0 0,1 104,35 V77 A6,6 0 0,1 98,83 H86 A6,6 0 0,1 80,77 V35 A6,6 0 0,1 86,29 Z"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2.8" />
+        <path
+            android:fillColor="#06D6FA"
+            android:pathData="M86,25 H98 A6,6 0 0,1 104,31 V73 A6,6 0 0,1 98,79 H86 A6,6 0 0,1 80,73 V31 A6,6 0 0,1 86,25 Z"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2.8" />
+        <path
+            android:pathData="M84.5,29.5 H99.5"
+            android:strokeColor="#B8F6FF"
+            android:strokeLineCap="round"
+            android:strokeWidth="3" />
+        <path
+            android:pathData="M82,52 H102"
+            android:strokeAlpha="0.28"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2" />
+        <path
+            android:fillColor="#FFFDF5"
+            android:pathData="M85.5,31.9 A2.1,2.1 0 1,1 85.49,31.9 Z" />
+
+        <!-- PIECE 3: Sunny Gold Core Square -->
+        <path
+            android:fillColor="#B45309"
+            android:pathData="M59,57 H72 A6,6 0 0,1 78,63 V77 A6,6 0 0,1 72,83 H59 A6,6 0 0,1 53,77 V63 A6,6 0 0,1 59,57 Z"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2.8" />
+        <path
+            android:fillColor="#FFD22E"
+            android:pathData="M59,53 H72 A6,6 0 0,1 78,59 V73 A6,6 0 0,1 72,79 H59 A6,6 0 0,1 53,73 V59 A6,6 0 0,1 59,53 Z"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2.8" />
+        <path
+            android:pathData="M57.5,57.5 H73.5"
+            android:strokeColor="#FFF6B3"
+            android:strokeLineCap="round"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#FFFDF5"
+            android:pathData="M58.5,59.9 A2.1,2.1 0 1,1 58.49,59.9 Z" />
+
+        <!-- PIECE 4: Emerald Mint Horizontal Twin -->
+        <path
+            android:fillColor="#15803D"
+            android:pathData="M30,85 H72 A6,6 0 0,1 78,91 V101 A6,6 0 0,1 72,107 H30 A6,6 0 0,1 24,101 V91 A6,6 0 0,1 30,85 Z"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2.8" />
+        <path
+            android:fillColor="#34D366"
+            android:pathData="M30,81 H72 A6,6 0 0,1 78,87 V97 A6,6 0 0,1 72,103 H30 A6,6 0 0,1 24,97 V87 A6,6 0 0,1 30,81 Z"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2.8" />
+        <path
+            android:pathData="M29,85.5 H73"
+            android:strokeColor="#B4F8C8"
+            android:strokeLineCap="round"
+            android:strokeWidth="3" />
+        <path
+            android:pathData="M51,82.5 V101.5"
+            android:strokeAlpha="0.28"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2" />
+        <path
+            android:fillColor="#FFFDF5"
+            android:pathData="M30,87.4 A2.1,2.1 0 1,1 29.99,87.4 Z" />
+
+        <!-- PIECE 5: Violet Pop Jewel Cube -->
+        <path
+            android:fillColor="#6D28D9"
+            android:pathData="M86,85 H98 A6,6 0 0,1 104,91 V101 A6,6 0 0,1 98,107 H86 A6,6 0 0,1 80,101 V91 A6,6 0 0,1 86,85 Z"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2.8" />
+        <path
+            android:fillColor="#A855F7"
+            android:pathData="M86,81 H98 A6,6 0 0,1 104,87 V97 A6,6 0 0,1 98,103 H86 A6,6 0 0,1 80,97 V87 A6,6 0 0,1 86,81 Z"
+            android:strokeColor="#131C33"
+            android:strokeWidth="2.8" />
+        <path
+            android:pathData="M84.5,85.5 H99.5"
+            android:strokeColor="#E9D5FF"
+            android:strokeLineCap="round"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#FFFDF5"
+            android:pathData="M85.5,87.4 A2.1,2.1 0 1,1 85.49,87.4 Z" />
+
+        <!-- Pop-Art White & Gold Sparkle Stars -->
+        <path
+            android:fillColor="#FFFDF5"
+            android:pathData="M106,10 L108.4,17.6 L116,20 L108.4,22.4 L106,30 L103.6,22.4 L96,20 L103.6,17.6 Z"
+            android:strokeColor="#131C33"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2" />
+        <path
+            android:fillColor="#FFD22E"
+            android:pathData="M18,96 L19.6,101.4 L25,103 L19.6,104.6 L18,110 L16.4,104.6 L11,103 L16.4,101.4 Z"
+            android:strokeColor="#131C33"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.8" />
+    </group>
 </vector>

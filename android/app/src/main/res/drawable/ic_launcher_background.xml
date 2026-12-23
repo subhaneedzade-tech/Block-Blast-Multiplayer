@@ -1,10 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Vivid Cobalt-Azure Burst Backdrop -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="41"
+                android:gradientRadius="74"
+                android:type="radial">
+                <item android:color="#38BDF8" android:offset="0" />
+                <item android:color="#2563EB" android:offset="0.45" />
+                <item android:color="#17389A" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle Pop Sunburst Rays -->
+    <path android:fillAlpha="0.09" android:fillColor="#FFFFFF" android:pathData="M54,54 L22,-7 L41,-7 Z" />
+    <path android:fillAlpha="0.09" android:fillColor="#FFFFFF" android:pathData="M54,54 L67,-7 L86,-7 Z" />
+    <path android:fillAlpha="0.09" android:fillColor="#FFFFFF" android:pathData="M54,54 L115,20 L115,41 Z" />
+    <path android:fillAlpha="0.09" android:fillColor="#FFFFFF" android:pathData="M54,54 L115,67 L115,88 Z" />
+    <path android:fillAlpha="0.09" android:fillColor="#FFFFFF" android:pathData="M54,54 L67,115 L86,115 Z" />
+    <path android:fillAlpha="0.09" android:fillColor="#FFFFFF" android:pathData="M54,54 L22,115 L41,115 Z" />
+    <path android:fillAlpha="0.09" android:fillColor="#FFFFFF" android:pathData="M54,54 L-7,67 L-7,88 Z" />
+    <path android:fillAlpha="0.09" android:fillColor="#FFFFFF" android:pathData="M54,54 L-7,20 L-7,41 Z" />
+
+    <!-- Crisp Studio Blueprint Grid -->
     <path
-        android:fillColor="#0D1321"
-        android:pathData="M0,0h108v108h-108z" />
+        android:pathData="M27,0 V108 M54,0 V108 M81,0 V108 M0,27 H108 M0,54 H108 M0,81 H108"
+        android:strokeAlpha="0.11"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1" />
 </vector>

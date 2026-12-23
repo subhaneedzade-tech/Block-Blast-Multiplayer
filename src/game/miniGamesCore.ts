@@ -8,18 +8,20 @@ export function createSeededRng(seed: number): () => number {
   };
 }
 
-// ==================== TIC-TAC-TOE (3x3) ====================
+// ==================== TIC-TAC-TOE (3x3 or 4x4 for 3P) ====================
 
-export type TttMark = 'X' | 'O' | null;
+export type TttPlayerMark = 'X' | 'O' | 'T';
+export type TttMark = TttPlayerMark | null;
 
 export interface TicTacToeState {
-  board: TttMark[]; // length 9
-  turn: 'X' | 'O';
-  winner: 'X' | 'O' | 'DRAW' | null;
+  board: TttMark[]; // length 9 (3x3) or 16 (4x4)
+  gridSize?: 3 | 4;
+  turn: TttPlayerMark;
+  winner: TttPlayerMark | 'DRAW' | null;
   winLine: number[] | null;
 }
 
-const TTT_LINES: number[][] = [
+const TTT_LINES_3X3: number[][] = [
   [0, 1, 2],
   [3, 4, 5],
   [6, 7, 8],
@@ -30,20 +32,68 @@ const TTT_LINES: number[][] = [
   [2, 4, 6],
 ];
 
-export function createTicTacToeState(): TicTacToeState {
+const TTT_LINES_4X4: number[][] = (() => {
+  const lines: number[][] = [];
+  const size = 4;
+  const dirs = [
+    [0, 1],
+    [1, 0],
+    [1, 1],
+    [1, -1],
+  ];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      for (const [dr, dc] of dirs) {
+        const r2 = r + dr * 2;
+        const c2 = c + dc * 2;
+        if (r2 >= 0 && r2 < size && c2 >= 0 && c2 < size) {
+          lines.push([
+            r * size + c,
+            (r + dr) * size + (c + dc),
+            r2 * size + c2,
+          ]);
+        }
+      }
+    }
+  }
+  return lines;
+})();
+
+export function createTicTacToeState(gridSize: 3 | 4 = 3): TicTacToeState {
   return {
-    board: Array(9).fill(null),
+    board: Array(gridSize * gridSize).fill(null),
+    gridSize,
     turn: 'X',
     winner: null,
     winLine: null,
   };
 }
 
+export function expandTicTacToeTo4x4(state: TicTacToeState): TicTacToeState {
+  if ((state.gridSize ?? 3) === 4 || state.board.length === 16) {
+    return state;
+  }
+  const nextBoard: TttMark[] = Array(16).fill(null);
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      nextBoard[r * 4 + c] = state.board[r * 3 + c] ?? null;
+    }
+  }
+  return {
+    board: nextBoard,
+    gridSize: 4,
+    turn: state.turn,
+    winner: state.winner,
+    winLine: null,
+  };
+}
+
 export function evaluateTicTacToe(board: TttMark[]): {
-  winner: 'X' | 'O' | 'DRAW' | null;
+  winner: TttPlayerMark | 'DRAW' | null;
   winLine: number[] | null;
 } {
-  for (const line of TTT_LINES) {
+  const lines = board.length === 16 ? TTT_LINES_4X4 : TTT_LINES_3X3;
+  for (const line of lines) {
     const [a, b, c] = line;
     if (board[a] && board[a] === board[b] && board[a] === board[c]) {
       return { winner: board[a], winLine: line };
@@ -57,17 +107,28 @@ export function evaluateTicTacToe(board: TttMark[]): {
 
 export function applyTicTacToeMove(
   state: TicTacToeState,
-  index: number
+  index: number,
+  activeMarks: TttPlayerMark[] = ['X', 'O']
 ): TicTacToeState | null {
-  if (state.winner || index < 0 || index >= 9 || state.board[index] !== null) {
+  if (
+    state.winner ||
+    index < 0 ||
+    index >= state.board.length ||
+    state.board[index] !== null
+  ) {
     return null;
   }
   const nextBoard = [...state.board];
   nextBoard[index] = state.turn;
   const evalRes = evaluateTicTacToe(nextBoard);
+  const cycle = activeMarks.length >= 2 ? activeMarks : (['X', 'O'] as TttPlayerMark[]);
+  const curIdx = cycle.indexOf(state.turn);
+  const nextTurn = cycle[(curIdx >= 0 ? curIdx + 1 : 0) % cycle.length];
+
   return {
     board: nextBoard,
-    turn: state.turn === 'X' ? 'O' : 'X',
+    gridSize: nextBoard.length === 16 ? 4 : 3,
+    turn: nextTurn,
     winner: evalRes.winner,
     winLine: evalRes.winLine,
   };
@@ -111,7 +172,7 @@ export function chooseTicTacToeBotMove(
     return open[Math.floor(Math.random() * open.length)];
   }
 
-  const botMark = state.turn;
+  const botMark: 'X' | 'O' = state.turn === 'T' ? 'O' : state.turn;
   const humanMark = botMark === 'X' ? 'O' : 'X';
   const copy = [...state.board];
   let bestScore = -Infinity;
@@ -135,7 +196,7 @@ export function chooseTicTacToeBotMove(
 
 export const C4_ROWS = 6;
 export const C4_COLS = 7;
-export type C4Color = 'R' | 'Y'; // R = Red/Rose, Y = Yellow/Amber
+export type C4Color = 'R' | 'Y' | 'G'; // R = Red/Rose, Y = Yellow/Amber, G = Green/Emerald
 
 export interface Connect4State {
   board: (C4Color | null)[][]; // 6 x 7
@@ -216,7 +277,8 @@ function checkConnect4Win(board: (C4Color | null)[][]): {
 
 export function applyConnect4Move(
   state: Connect4State,
-  col: number
+  col: number,
+  activeColors: C4Color[] = ['R', 'Y']
 ): Connect4State | null {
   if (state.winner) return null;
   const row = findConnect4DropRow(state.board, col);
@@ -225,9 +287,13 @@ export function applyConnect4Move(
   const nextBoard = state.board.map((r) => [...r]);
   nextBoard[row][col] = state.turn;
   const evalRes = checkConnect4Win(nextBoard);
+  const cycle = activeColors.length >= 2 ? activeColors : (['R', 'Y'] as C4Color[]);
+  const curIdx = cycle.indexOf(state.turn);
+  const nextTurn = cycle[(curIdx >= 0 ? curIdx + 1 : 0) % cycle.length];
+
   return {
     board: nextBoard,
-    turn: state.turn === 'R' ? 'Y' : 'R',
+    turn: nextTurn,
     winner: evalRes.winner,
     winCells: evalRes.winCells,
     lastDrop: { row, col },

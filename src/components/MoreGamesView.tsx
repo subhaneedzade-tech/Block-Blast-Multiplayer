@@ -13,6 +13,8 @@ interface MoreGamesViewProps {
   onSelectConnect4: () => void;
   onSelectCheckers: () => void;
   onSelectRocketLeague: () => void;
+  onSelectRaftDuel: () => void;
+  onSelectMonopoly: () => void;
   onBack: () => void;
 }
 
@@ -27,6 +29,8 @@ export function MoreGamesView({
   onSelectConnect4,
   onSelectCheckers,
   onSelectRocketLeague,
+  onSelectRaftDuel,
+  onSelectMonopoly,
   onBack,
 }: MoreGamesViewProps) {
   const cards: {
@@ -39,6 +43,16 @@ export function MoreGamesView({
     metaClass: string;
     delay: number;
   }[] = [
+    {
+      key: 'monopoly',
+      onClick: onSelectMonopoly,
+      title: t.monopolyTitle,
+      desc: t.monopolyDesc,
+      metaLeft: '2–4',
+      metaRight: `${t.chessVsBot} · Online`,
+      metaClass: 'text-[#16A34A]',
+      delay: 0,
+    },
     {
       key: '2048',
       onClick: onSelect2048,
@@ -90,6 +104,16 @@ export function MoreGamesView({
       delay: 140,
     },
     {
+      key: 'raft',
+      onClick: onSelectRaftDuel,
+      title: t.raftTitle,
+      desc: t.raftDesc,
+      metaLeft: '1v1',
+      metaRight: t.chessVsBot,
+      metaClass: 'text-[#0284C7]',
+      delay: 175,
+    },
+    {
       key: 'rocket',
       onClick: onSelectRocketLeague,
       title: t.rocketTitle,
@@ -97,7 +121,7 @@ export function MoreGamesView({
       metaLeft: '90s',
       metaRight: `${t.chessVsBot} · ${t.chessLocal2P}`,
       metaClass: 'text-[#0284C7]',
-      delay: 175,
+      delay: 210,
     },
     {
       key: 'memory',
